@@ -241,6 +241,92 @@ class Output(unittest.TestCase):
         self.assertEqual(ordered[-1].group, "")
         self.assertEqual(len(ordered), len(tickets))
 
+    def test_group_uses_the_same_confirmed_steps_across_wording(self):
+        tickets = [
+            self.candidate(1, "Nimbus notifications are missing",
+                           "Open Nimbus preferences. Choose Notifications. Enable desktop alerts."),
+            self.candidate(2, "Unable to see Nimbus alerts",
+                           "Launch Nimbus preferences, click Notifications, then turn on desktop alerts."),
+            self.candidate(3, "Nimbus notifications do not appear",
+                           "Open Nimbus preferences, select Notifications and enable desktop alerts there."),
+        ]
+        ordered, strongest = rank(tickets)
+        self.assertEqual(len(strongest), 1)
+        self.assertEqual({ticket.group for ticket in ordered}, set(strongest))
+        self.assertEqual(rank(list(reversed(tickets))), (ordered, strongest))
+
+    def test_distinct_apps_and_distinct_workflows_stay_separate(self):
+        tickets = [
+            self.candidate(1, "Lost access to the Nimbus workspace",
+                           "Sign in again at okta.example.org. Check for the Nimbus tile and open Nimbus."),
+            self.candidate(2, "Unable to sign in to the Harbor workspace",
+                           "Sign in again at okta.example.org. Check for the Harbor tile and open Harbor."),
+            self.candidate(3, "Nimbus tile was missing",
+                           "After provisioning is complete, refresh the Okta dashboard and open Nimbus."),
+            self.candidate(4, "Harbor app tile did not appear",
+                           "Refresh the Okta dashboard after assignment. Check that the Harbor tile appears."),
+        ]
+        ranked, strongest = rank(tickets)
+        self.assertEqual({row.key for row in ranked if row.group}, {"LAB-3", "LAB-4"})
+        self.assertEqual(len(strongest), 1)
+
+    def test_different_role_platform_parameter_or_prerequisite_stays_separate(self):
+        for left, right, left_context, right_context in [
+            ("Open Shared drives and select Manage members. Add the work account and select Viewer.",
+             "Open Shared drives and select Manage members. Add the work account and select Editor.", "", ""),
+            ("Open Nimbus settings and enable desktop alerts on Windows.",
+             "Open Nimbus settings and enable desktop alerts on macOS.", "", ""),
+            ("Open Nimbus settings. Select alerts and set the delay to 10 seconds.",
+             "Open Nimbus settings. Select alerts and set the delay to 30 seconds.", "", ""),
+            ("Refresh the Okta dashboard and open the assigned Nimbus tile.",
+             "Reload the Okta dashboard and select the assigned Nimbus tile.",
+             "Do this only after IT assigns the tile.", "Do this before IT assigns the tile."),
+        ]:
+            with self.subTest(left=left, right=right):
+                _, strongest = rank([self.candidate(1, "Missing Nimbus app tile", left, left_context),
+                                     self.candidate(2, "Missing Nimbus app tile", right, right_context)])
+                self.assertEqual(strongest, [])
+
+    def test_opposite_actions_stay_separate_despite_matching_topic(self):
+        tickets = [
+            self.candidate(1, "Nimbus keeps sending unwanted alerts",
+                           "Open Nimbus preferences. Select Notifications. Turn off desktop alerts."),
+            self.candidate(2, "Nimbus alerts are missing",
+                           "Open Nimbus preferences. Select Notifications. Enable desktop alerts."),
+        ]
+        self.assertEqual(rank(tickets)[1], [])
+
+    def test_matching_controls_do_not_hide_an_extra_required_change(self):
+        tickets = [
+            self.candidate(1, "Needed to report a suspicious email",
+                           "In mail, report the message using the Phish Alert button."),
+            self.candidate(2, "Needed to report a suspicious email after mail froze",
+                           "Restart the computer. In mail, report the message using the Phish Alert button."),
+        ]
+        self.assertEqual(rank(tickets)[1], [])
+
+    def test_identical_generic_instructions_do_not_merge_unrelated_problems(self):
+        steps = "Open the company portal, choose the correct resource, select Settings, and confirm the default options displayed there."
+        tickets = [self.candidate(1, "Microphone does not work", steps),
+                   self.candidate(2, "Missing printer driver", steps)]
+        self.assertEqual(rank(tickets)[1], [])
+
+    def test_adding_a_bridge_cannot_join_two_incompatible_endpoints(self):
+        tickets = [self.candidate(1, "First variant", "Restart the service."),
+                   self.candidate(2, "Middle variant", "Restart the service."),
+                   self.candidate(3, "Last variant", "Restart the service.")]
+
+        def score(left, right):
+            return 1 if "middle" in left.problem + right.problem else 0
+
+        with patch("itsd_report.grouping.similarity", side_effect=score):
+            ordered, _ = rank(tickets)
+        self.assertEqual([bool(row.group) for row in ordered], [True, True, False])
+
+    @staticmethod
+    def candidate(number, problem, solution, conditions=""):
+        return Candidate(f"LAB-{number}", "", problem, solution, conditions, "", "", True)
+
     def test_identical_rerun_replaces_rows_and_shrinking_clears_tail(self):
         fake = FakeSheets()
         ranked, _ = intake(FakeJira([issue("LAB-1"), issue("LAB-2")]))

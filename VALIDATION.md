@@ -2,14 +2,25 @@
 
 ## Synthetic suite
 
-**Passed.** 20 tests passed with Python 3.11.9 using:
+**Passed.** 27 tests passed with Python 3.11.9 using:
 
 ~~~bash
 python -m unittest discover -s tests -v
 python -m compileall -q itsd_report tests
 ~~~
 
-The integration tests invoke the normal command handler and report pipeline with synthetic Jira pages, local redaction stubs and a fake Google endpoint. Included scenarios cover a second date range, midnight membership in New York and Kolkata, 23-hour and 25-hour DST days, a skipped local date, repeated Jira pages, unresolved and contradictory evidence, redaction, ranking and an identical write rerun. Synthetic tests do not verify credentials, the production NLP model, or an actual Google Sheets API write.
+The integration tests invoke the normal command handler and report pipeline with synthetic Jira pages, local redaction stubs and a fake Google endpoint. Included scenarios cover a second date range, midnight membership in New York and Kolkata, 23-hour and 25-hour DST days, a skipped local date, repeated Jira pages, unresolved and contradictory evidence, redaction, ranking and an identical write rerun. Grouping tests cover paraphrases, unrelated fixes with similar wording, incompatible roles and platforms, conflicting parameters or prerequisites, opposite actions, extra required actions, and matches that would only connect through a third ticket. Synthetic tests do not verify credentials, the production NLP model, or an actual Google Sheets API write.
+
+## Grouping replay against the historical workbook
+
+**Passed for group membership on the 79 published rows.** The ticket key, redacted problem, redacted solution, and reference group in the saved input matched the live Weekly intake tab. Running the ordinary grouping function on those columns reproduced all 21 pairs in the workbook's nine recurring groups. Running it again with the saved applicability notes produced the same memberships.
+
+| Pair comparison across all 3,081 pairs | Original exact-text rule, workbook columns | Updated matcher, workbook columns | Updated matcher with applicability notes |
+| --- | ---: | ---: | ---: |
+| Historical same-fix pairs recovered | 1 of 21 | 21 of 21 | 21 of 21 |
+| Pairs grouped across different reference groups or ungrouped rows | 0 of 3,060 | 0 of 3,060 | 0 of 3,060 |
+
+The replay retained all 79 keys and returned five priority groups. The group names and ordering can differ from the manual workbook. Single-ticket labels in the workbook remain blank in generator output. The historical examples informed the workflow rules. This replay tests grouping on previously reviewed wording; it does not measure how the criteria generalize to new tickets or verify a fresh Jira scan or a Sheets write. No historical ticket data is included in the repository.
 
 ## Historical date settings
 

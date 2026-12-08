@@ -1,13 +1,12 @@
 """Normal report pipeline. Inputs remain in Jira and process memory."""
 
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass
-from hashlib import sha256
-import re
 from zoneinfo import ZoneInfo
 
 from .core import ScanError, evidence_url, timestamp
 from .evidence import body_text, native_origin, populated, select_pair
+from .grouping import clusters
 from .jira import conversation, request_channel, search
 
 HEADERS = (
@@ -45,27 +44,15 @@ class Candidate:
                 self.analyst_link, self.employee_link, "Yes"]
 
 
-def normalize(text):
-    return " ".join(re.findall(r"\w+", text.casefold()))
-
-
 def rank(candidates):
-    clusters = defaultdict(list)
-    for row in candidates:
-        fingerprint = tuple(normalize(t) for t in (row.problem, row.conditions, row.solution))
-        clusters[fingerprint].append(row)
-
     named, singletons = [], []
-    for fingerprint, rows in clusters.items():
-        if len(rows) == 1:
-            rows[0].group = ""
-            singletons.extend(rows)
-            continue
-        tag = sha256("\0".join(fingerprint).encode()).hexdigest()[:8]
-        label = min(" ".join(r.problem.split()) for r in rows)[:84]
+    for label, rows in clusters(candidates):
         for row in rows:
-            row.group = f"{label} [{tag}]"
-        named.append(rows)
+            row.group = label
+        if not label:
+            singletons.extend(rows)
+        else:
+            named.append(rows)
 
     named.sort(key=lambda rows: (-len(rows), -sum(r.explicit for r in rows),
                                  rows[0].group.casefold(), min(r.key for r in rows)))
