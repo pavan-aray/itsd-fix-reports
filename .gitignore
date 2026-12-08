@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env*
+!.env.example
+.credentials/
+token*.json
+credentials*.json
+client_secret*.json
+history/
+runs/
+reports/
+*.xlsx
+*.csv
