@@ -78,6 +78,8 @@ The scanner compares account IDs with assignment and reporter history at the tim
 
 After a failed attempt, the next success requires a fresh method or intervention. The analyst link should open that later explanation. A public acknowledgement following an intervening private action stays under review. A result accompanied by a request to close can count when it describes completed work. Closure requests alone remain insufficient.
 
+Check the order of events. A submission can close a problem with submitting the form. When the original request was for access, submission alone leaves the outcome open. If IT completes an update after that submission, look for a new employee confirmation. A retraction, an employee's independent workaround or a vendor resolution can invalidate an earlier apparent success. Keep the evidence in Jira and record the missing check in the private draft.
+
 Check what the employee actually completed. A named navigation path can appear in an analyst's question. A general access check supplies no step. An employee who reports a message has completed a reporting request. Opening that message is only progress. An apology about a delayed reply can accompany an explicit confirmation.
 
 For employee instructions, a short response such as “This helped” qualifies as a brief confirmation when it directly answers a request to confirm resolution. Review that pair carefully. A qualified answer, a continuing limitation or a third party taking credit for the result cannot establish that the suggested action worked.
@@ -93,7 +95,10 @@ The private Held tab may show these reasons. Read the full conversation in Jira 
 | `check_written_action` | Which written action the employee confirmed after any earlier failure |
 | `check_conflicting_outcome` | Whether the employee reported a limitation or another failure alongside progress |
 | `check_intervention` | Whether the employee confirmed the most recent intervention |
-| `check_after_change` | Whether the employee replied after a new access change when an image refers to earlier work |
+| `check_intermediate_step` | Whether the employee finished the requested task after a milestone or temporary workaround |
+| `check_after_change` | Whether the employee confirmed the result after the latest change or instructions |
+| `check_outcome_only` | Which action led to the resolution reported by the employee and who performed it |
+| `check_employee_correction` | Which correction the employee made independently, what support verified and whether there was a later change |
 | `check_external_result` | Whether a separate party resolved the issue and which action actually worked |
 | `check_automated_reply` | Whether a human reply describes an automation or is itself automated |
 | `screenshot_only` | Whether the actions are available in writing |

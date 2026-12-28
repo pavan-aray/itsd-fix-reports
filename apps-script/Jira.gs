@@ -146,6 +146,8 @@ var JiraReader = (function () {
       .replace(/(?:,? (?:and )?(?:let me know|see if (?:it|that)|tell me if|if you can|to see if|to check if|and confirm if)\b.*)$/i, '')
       .replace(/^(?:please |can you |could you |would you |kindly |try (?:to )?|go ahead and |just |i suggest |i recommend |mind )+/i, '')
       .replace(/\?$/, '').trim();
+    // Recheck after removing a salutation and polite request.
+    if (/^(?:check|verify|confirm) (?:your |the )?(?:access|permissions?|login|status)(?: (?:now|again))?[.!]*$/i.test(part)) return '';
     if (!part || (!EMPLOYEE.test(part) && !/^(?:look for|locate|find|scroll to|report|go into|head to|pick|copy|join|request access to|fill out|create|drag|uncheck|switch to|reinstalling|deleting|switching|removing|uninstalling|navigating to|signing out|logging out|adding|turning off|turning on) \S+/i.test(part))) return '';
     if (s.includes('?') && !/\b(?:can you|could you|would you|please|try)\b/i.test(s)) return '';
     if (/^(?:open|submit|create) (?:an? |the )?(?:new )?(?:ticket|request|support case)\b/i.test(part) &&
@@ -231,12 +233,35 @@ var JiraReader = (function () {
       /\b(?:see|getting|got|received?|seeing|encountered|reporting)\b[^.!?\n]{0,55}\b(?:errors?|failure|exception|denied|warning)\b/i.test(rest);
   }
 
+  // A submission or provisional workaround can precede the requested
+  // outcome. Do not use it to confirm a later grant or an unrelated fix.
+  const WAITING = /\b(?:approval (?:is )?(?:still )?pending|pending (?:review|approval)|(?:still )?(?:waiting|awaiting) (?:for )?(?:the |my )?(?:access|approval|activation|permission|provisioning))\b/i;
+  const UNCERTAIN_RESULT = /\b(?:i (?:guess|suppose) (?:it|that|this) worked|i spoke too soon|false alarm|i take (?:it|that) back|(?:my|our) (?:manager|colleague|coworker|teammate) (?:says?|said|thinks?|reports?|confirmed))\b/i;
+  const SELF_CHANGE = /\bi(?:'ve| have)? (?:manually |just )?(?:updated|changed|corrected|replaced|added|fixed|reconfigured) (?:the |my |a )?\S+/i;
+  const FOLLOWUP = /\b(?:everything|your (?:profile|account|settings?|permissions?)) (?:is|has been|are|have been) (?:now )?(?:updated|ready|provisioned|enabled)(?: now)?\b/i;
+
+  function intermediate(body, summary) {
+    if (WAITING.test(body)) return true;
+    if (/\b(?:for now|temporarily|trying to figure out|still need to|still trying to)\b/i.test(body) &&
+        /\b(?:should work|i (?:found|submitted|scheduled|managed|installed|downloaded)|i(?:'ve| have) (?:found|submitted|scheduled)|it (?:works|shows|is now showing)|link|form)\b/i.test(body)) return true;
+    return /\b(?:submitted|able to submit) (?:my |the |a |an )?[^.!?\n]{0,55}\b(?:access|permission|role|license) request\b/i.test(body) &&
+      !/\b(?:submit|submitting|submission|file|filing)\b/i.test(summary || '') &&
+      !/\b(?:i (?:can now|now have|have) access|i can (?:now )?(?:open|sign in|log in)|access (?:is |was )?(?:granted|restored))\b/i.test(body);
+  }
+
+  function confirmsCorrection(body) {
+    return /\b(?:thanks|thank you) for (?:adding|updating|changing|correcting|replacing|fixing) \S+/i.test(body) &&
+      /\b(?:i|we)(?:'ve| have)? (?:now )?(?:verified|confirmed|validated|tested)\b/i.test(body);
+  }
+
   function externalResult(text) {
-    return /\b(?:issue|problem|it|this|that|request) (?:has been |was |is |got )?(?:now )?(?:resolved|fixed|solved) by (?!me\b|us\b|you\b|(?:the |a |an )?(?:steps?|reboot|restart|reset|update|change|instructions?|fix|solution)\b|\w+ing\b)(?:the )?[a-z][\w-]*/i.test(text);
+    return /\b(?:vendor|provider|supplier|third party) (?:has |just )?(?:fixed|resolved|patched|corrected) (?:it|this|that|the (?:issue|problem|error))\b/i.test(text) ||
+      /\b(?:issue|problem|it|this|that|request) (?:has been |was |is |got )?(?:now )?(?:resolved|fixed|solved) by (?!me\b|us\b|you\b|(?:the |a |an )?(?:steps?|reboot|restart|reset|update|change|instructions?|fix|solution)\b|\w+ing\b)(?:the )?[a-z][\w-]*/i.test(text);
   }
 
   function differentFix(text) {
     return UNLINKED.test(text) || INDIRECT.test(text) || externalResult(text) ||
+      /\bi (?:figured it out|fixed it|solved it) by (?:changing|using|switching|replacing|adding|updating|removing)\b/i.test(text) ||
       /\b(?:used|tried|switched to|opened|connected (?:to|via))\b[^.!?\n]{0,70}\binstead\b|\b(?:instead of|another way|another device)\b/i.test(text);
   }
 
@@ -271,7 +296,7 @@ var JiraReader = (function () {
   function reviewReason(fields, comments, history = []) {
     if (!human(fields.reporter) || PROXY.test(adf(fields.description))) return '';
     const reopen = lastReopen(history);
-    let seenSupport = false, owner = '', reason = '';
+    let seenSupport = false, owner = '', reason = '', employeeChange = false, limited = false;
     const employee = fields.reporter.accountId;
     for (const c of comments) {
       if (time(c.created) <= reopen) continue;
@@ -291,23 +316,44 @@ var JiraReader = (function () {
       }
       if (id !== employee) {
         const fix = action(body);
+        if (employeeChange && confirmsCorrection(body)) {
+          owner = '';
+          reason = 'check_employee_correction';
+          continue;
+        }
+        if (seenSupport && WAITING.test(body) && reason) reason = 'check_intermediate_step';
+        if (seenSupport && FOLLOWUP.test(body) && reason) reason = 'check_after_change';
         if (!fix && closureOnly(body)) continue;
         if (id === fields.assignee?.accountId || fix) seenSupport = true;
         if (fix) {
-          if (reason) reason = 'check_intervention';
+          if (limited) reason = 'check_after_change';
+          else if (reason && !['check_employee_correction','check_after_change'].includes(reason)) reason = 'check_intervention';
           owner = id;
+          employeeChange = limited = false;
         } else if (owner && id !== fields.assignee?.accountId &&
             confirms(body, fields.summary || '')) reason = 'check_employee_identity';
         if (id === fields.assignee?.accountId && /\b(?:i|we)(?:'ve| have)? (?:just |now )?(?:granted|assigned|enabled)\b/i.test(body) && /\b(?:screenshot|screen shot)\b/i.test(body) && !picturedSteps(body)) reason = 'check_after_change';
         continue;
       }
       if (!seenSupport) continue;
+      if (SELF_CHANGE.test(body)) employeeChange = true;
+      if (UNCERTAIN_RESULT.test(body)) {
+        reason = 'check_conflicting_outcome';
+        owner = '';
+        continue;
+      }
+      if (intermediate(body, fields.summary)) {
+        reason = 'check_intermediate_step';
+        continue;
+      }
+      if (reason === 'check_employee_correction' && !owner && !contradiction(body) && !differentFix(body)) continue;
       if (differentFix(body)) {
         if (externalResult(body)) { owner = ''; reason = 'check_external_result'; continue; }
         owner = reason = '';
         continue;
       }
       if (contradiction(body)) {
+        limited = /\b(?:only allow(?:s)? me to|i (?:downloaded|installed|submitted|completed) .{1,90} but)\b/i.test(body);
         reason = (owner || /\bi can now\b/i.test(body)) && /\b(?:i can now|now i can|worked|working now|able to|resolved|fixed|it works)\b/i.test(body)
           ? 'check_conflicting_outcome' : '';
         owner = '';
@@ -316,7 +362,9 @@ var JiraReader = (function () {
       const positive = confirms(body, fields.summary || '');
       const possible = /\b(?:worked|works|fixed|resolved|solved|working now|i (?:can (?:now )?(?:access|open|see|use|edit|view|sign in|log in)|found|managed|clicked|installed|submitted|did it)|able to|it shows|all set|all good|good to go|good now|looks good|successfully|back in|completed|submitted|i see it|that helped)\b/i.test(body);
       if (positive || (possible && !/\b(?:working on|will try|plan to|going to try)\b/i.test(body))) {
-        if (owner && owner !== fields.assignee?.accountId) reason = 'check_analyst_identity';
+        if (!owner && !reason && /\b(?:resolved|fixed|restored|enabled|activated)\b/i.test(body) &&
+            /\b(?:please close|can close|ok to close)\b/i.test(body)) reason = 'check_outcome_only';
+        else if (owner && owner !== fields.assignee?.accountId) reason = 'check_analyst_identity';
         else if (!owner && reason !== 'check_intervention') reason = 'check_written_action';
         else if (!owner) continue;
         else reason = positive ? 'check_action_and_confirmation' : 'check_employee_followup';
@@ -451,13 +499,17 @@ var JiraReader = (function () {
       if (c.jsdPublic === false || c.visibility || !human(c.author) || automatic(body) ||
           /^(?:routing recommendation|suggested resolution|automated message)\b/i.test(body)) {
         // A private intervention can break attribution, but can never be evidence.
-        if (action(body) || UNLINKED.test(body)) pending = pair = null;
+        if (action(body) || differentFix(body)) pending = pair = null;
         continue;
       }
       const id = c.author.accountId;
       if (id === reporter.accountId) {
-        if (contradiction(body) || differentFix(body)) {
+        if (contradiction(body) || differentFix(body) || UNCERTAIN_RESULT.test(body)) {
           pending = pair = null;
+          continue;
+        }
+        if (intermediate(body, fields.summary)) {
+          pair = null;
           continue;
         }
         const result = pending && (!pending.awaitAssignment ||
@@ -474,8 +526,11 @@ var JiraReader = (function () {
       // A new intervention supersedes any earlier instructions. Do not credit
       // an employee restart if the analyst subsequently restored access.
       const fix = action(body);
-      if (pending && !fix && !UNLINKED.test(body) && closureOnly(body)) continue;
-      if (fix || picturedSteps(body) || UNLINKED.test(body) ||
+      if (confirmsCorrection(body) || WAITING.test(body) || FOLLOWUP.test(body)) {
+        pending = pair = null;
+      }
+      if (pending && !fix && !differentFix(body) && closureOnly(body)) continue;
+      if (fix || picturedSteps(body) || differentFix(body) ||
           /\b(?:i|we)(?:'ll| will| can| need to| plan to)\b|\b(?:remote session|on a call)\b/i.test(body)) {
         pair = pending = null;
         imageOnly = !fix && picturedSteps(body);
