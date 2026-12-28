@@ -74,6 +74,10 @@ I–P give the rank, recommendation history, new count, distinct four-week count
 
 The scanner checks the public conversation after the most recent reopening. It preserves completed IT work when the analyst asks the employee to verify access. It accepts a link with a written operation, a completed search followed by a close request and an explicit successful submission. A link alone, a plan to test or a request to close cannot confirm a fix. A routine closure or offer to reopen preserves earlier evidence. Later failures, a different workaround or another intervention require a fresh check. A discussion of an out-of-office feature can qualify when the writer is human and the message contains no absence notice.
 
+The scanner compares account IDs with assignment and reporter history at the time of each comment. A documented assignment before the employee replied can corroborate the first reply to an unassigned request. A later handoff cannot establish authorship of an earlier action. A verified person listed in `ANALYST_IDS` can also provide instructions. For a connected review, verify support roles independently before supplying any extra analyst IDs for that run. Names or participation alone do not establish roles.
+
+After a failed attempt, the next success requires a fresh method or intervention. The analyst link should open that later explanation. A public acknowledgement following an intervening private action stays under review. A result accompanied by a request to close can count when it describes completed work. Closure requests alone remain insufficient.
+
 The private Held tab may show these reasons. Read the full conversation in Jira before rechecking a case.
 
 | Reason | What to check |

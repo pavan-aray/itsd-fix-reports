@@ -112,7 +112,7 @@ var JiraReader = (function () {
   // Identify instructions independently of completed analyst work. A polite
   // request to perform a concrete action can end in a question mark.
   const EMPLOYEE = /^(?:(?:please|kindly|you can|you should|you need to|you'll need to|you will need to|try(?: to)?|then|next|first|finally|can you|could you|would you|would you mind|make sure to|be sure to|you may need to) +)*(?:open|launch|select|click|choose|go to|navigate to|search for|sign in|log in|log out|sign out|type|enter|restart|reboot|reinstall|install|update|enable|disable|add|remove|clear|switch|run|paste|download|connect|submit|refresh|reset|replace|uninstall|approve|press|tap|check|change|set|use|turn on|turn off|right[- ]click|visit|reconnect|sync|accept|move|close|save|follow|relaunch|access|reopen|disconnect|uncheck|uninstalling|clearing|restarting|rebooting|refreshing|signing in|logging in|opening|clicking|going to|updating|using|selecting)\s+\S+/i;
-  const COMPLETED = '(?:granted|assigned|added|removed|enabled|disabled|updated|restored|changed|corrected|reset|cleared|restarted|installed|reinstalled|unlocked|approved|provisioned|configured|reassigned|repaired|deployed|replaced|reconnected|revoked|synchronized|synced|reactivated|fixed|adjusted|whitelisted|unblocked|re-enabled|reconfigured|recreated|reissued|refreshed|activated|set up)';
+  const COMPLETED = '(?:granted|assigned|added|removed|enabled|disabled|updated|restored|changed|corrected|reset|cleared|restarted|installed|reinstalled|unlocked|approved|provisioned|configured|reassigned|repaired|deployed|replaced|reconnected|revoked|synchronized|synced|reactivated|created|fixed|adjusted|whitelisted|unblocked|re-enabled|reconfigured|recreated|reissued|refreshed|activated|set up)';
   const ACTIVE = new RegExp("^(?:i|we|it|support|the team)(?:'ve| have| has)? (?:just |already |now |successfully )*" +
     COMPLETED + '\\s+\\S+', 'i');
   const PASSIVE = new RegExp('\\b(?:access|permissions?|assignment|account|password|membership|license|role|settings?|profile|calendar|group|configuration|device|application|client|app|policy|mailbox|folder|driver|software) (?:was|were|has been|have been|is now) (?:successfully |now )?' + COMPLETED + '\\b', 'i');
@@ -123,10 +123,14 @@ var JiraReader = (function () {
     // A check on the outcome of IT work is not a new employee step.
     if (/^(?:access to|access (?:is|has)|(?:can|could|are) you (?:please )?(?:now )?(?:able to |access |see |log in|sign in|open |use |connect to )|(?:please )?(?:verify|check|confirm) (?:that|whether|if) )/i.test(s)) return '';
     if (/\b(?:what did you|share your screen|send (?:me|us)|(?:send|share|provide|take|attach|upload) (?:a |the |your )?(?:screen ?shot|image|logs?)|check (?:if|whether)|see if you can|close (?:the|this) (?:ticket|issue)|your availability|another ticket)\b/i.test(s)) return '';
+    // A second explanation can include a concrete method without using
+    // the imperative. Keep only the concrete operation and its method.
+    const method = s.match(/\byou(?:'re|'ll)?\b[^.?!\n]{0,36}?\b(?:able to|can|should|need to) ((?:add|remove|update|change|edit|submit|open|install|use) [^.!?\n]{1,100}\b(?:using|by clicking|by selecting|via) \S+.*)$/i);
+    if (method && !/\?|\b(?:if|whether|tell me|let me know|wondering|checking|confirm|unsure|not|tried|hope|might|you would|you said|you told|earlier|used to|previously|you tried|you did)\b/i.test(s)) return method[1];
     const part = s.replace(/^(?:step \d+|solution|workaround|instructions|next|first) *[:.)-] */i, '')
+      .replace(/^(?:you can|you should be able to|you should now be able to|you are able to) (?:now )?(?=(?:add|remove|edit|update|submit|install) .{1,95}\b(?:using|by|via) )/i, '')
       .replace(/^(?:for (?:this|that)|in this case|to (?:do|resolve|fix) (?:that|this)|as a workaround|alternatively),? +/i, '')
-      .replace(/^you (?:should|will) (?:now )?be able to (?=(?:add|edit|open|update|submit|install|remove) .{1,95}\b(?:by |using |through |via ))/i, '')
-      .replace(/^you(?:'re| are) (?:now )?able to (?=(?:add|edit|open|update|submit|install|remove) .{1,95}\b(?:by |using |through |via ))/i, '')
+      .replace(/^you(?:(?: should| will) (?:now )?be|'re| are) (?:now )?able to (?=(?:add|edit|open|update|submit|install|remove) .{1,95}\b(?:by |using |through |via ))/i, '')
       .replace(/^(?:could|can|would) you (?:please )?(?:try to |try )?/i, '')
       .replace(/^.{1,95}?\b(?=(?:please|kindly|you can|you'll need to|you will need to|you need to|you should|could you|would you|can you|try to) )/i, '')
       .replace(/(?:,? (?:and )?(?:let me know|see if (?:it|that)|tell me if|if you can|to see if|to check if|and confirm if)\b.*)$/i, '')
@@ -160,6 +164,7 @@ var JiraReader = (function () {
         part = part.replace(/(?:[, –—-]+(?:and |so )?)(?=(?:please )?(?:let me know|can you (?:now |confirm)|you should|if you (?:still |have |need )|i can (?:close|resolve)|we can (?:close|resolve))\b).*$/i, '').trim();
       }
       if (!part || /\b(?:do not|don't|never|cannot|can't|couldn't|haven't|did not|not yet|avoid|send me|your availability|will be|might be|plan to|i will|i'll|we will|we'll|would not|should not|shouldn't|tried to|you said|i tried)\b/i.test(part)) continue;
+      if (/\b(?:created|submitted|opened|updated) (?:a |an |your |this |the )?(?:new )?(?:support |service )?(?:ticket|case|request|incident)\b/i.test(part)) continue;
       const step = part;
       let condition;
       if (/^(?:when|if|after|before|on|for|once|to)\s+/i.test(part) && part.includes(',')) {
@@ -167,6 +172,7 @@ var JiraReader = (function () {
         part = part.replace(/^[^,]{1,120},\s*/, '');
       }
       if (!condition && !part.includes('?') && (ACTIVE.test(part) || PASSIVE.test(part) ||
+          /^(?:(?:we |i )?(?:have )?added \S.{0,95} to \S|(?:i|we) (?:was|were|have been) (?:now |successfully )?able to (?:add|remove|enable|disable|update|assign|grant|reset|restore|create) \S+)/i.test(part) ||
           /^(?:granted|updated|reassigned|reconfigured|restored|unlocked|reactivated|provisioned|enabled|disabled|reinstalled|restarted) \S+/i.test(part)) &&
           !/\b(?:whether|if|when|once|looks like|appears|it seems|should|may have|ticket|request status|the issue|the problem)\b/i.test(part)) {
         assisted = true;
@@ -254,7 +260,7 @@ var JiraReader = (function () {
       if (!body) continue;
       if (c.jsdPublic === false || c.visibility || !human(c.author)) {
         if (action(body) || differentFix(body)) {
-          if (reason) reason = 'check_intervention';
+          if (reason || owner) reason = 'check_intervention';
           owner = '';
         }
         continue;
@@ -290,7 +296,8 @@ var JiraReader = (function () {
       const possible = /\b(?:worked|works|fixed|resolved|solved|working now|i (?:can (?:now )?(?:access|open|see|use|edit|view|sign in|log in)|found|managed|clicked|installed|submitted|did it)|able to|it shows|all set|all good|good to go|good now|looks good|successfully|back in|completed|submitted|i see it|that helped)\b/i.test(body);
       if (positive || (possible && !/\b(?:working on|will try|plan to|going to try)\b/i.test(body))) {
         if (owner && owner !== fields.assignee?.accountId) reason = 'check_analyst_identity';
-        else if (!owner) reason = 'check_written_action';
+        else if (!owner && reason !== 'check_intervention') reason = 'check_written_action';
+        else if (!owner) continue;
         else reason = positive ? 'check_action_and_confirmation' : 'check_employee_followup';
       } else if (!reason && owner && !/^(?:thank(?:s| you)|really appreciate|please close)\b/i.test(body) &&
           !/\?|\b(?:still|will|plan to|i'll|going to)\b/i.test(body) &&
@@ -331,11 +338,61 @@ var JiraReader = (function () {
     return reopened;
   }
 
+  // Work back from the current account. Require a continuous chain of
+  // assignments and fail closed on missing IDs or changes at the same time.
+  function roleAt(fields, history, field, created) {
+    let value = fields[field]?.accountId || null;
+    const changes = [];
+    for (const change of history) {
+      for (const item of change.items) {
+        if (String(item.fieldId || item.field).toLowerCase() !== field) continue;
+        const at = time(change.created);
+        if (at === created) return null;
+        if (at > created) changes.push({at, item});
+      }
+    }
+    changes.sort((a, b) => b.at - a.at);
+    for (let i = 0; i < changes.length; i++) {
+      const {at, item} = changes[i];
+      if ((i && at === changes[i - 1].at) || (item.to || null) !== value ||
+          (!item.from && item.fromString) ||
+          (!item.to && typeof item.toString === 'string' && item.toString)) return null;
+      value = item.from || null;
+    }
+    return value || '';
+  }
+
+  // Short responses can refer to a completed intervention. Require the
+  // service desk to have asked for verification before accepting a visual
+  // check. A plan or a general acknowledgement alone never suffices.
+  function response(body, fields, pending) {
+    const context = fields.summary + '\n' + pending.solution;
+    if (/\b(?:test|try|verify|check) (?:it |that )?(?:later|tomorrow)\b|\b(?:plan|proposal|idea|schedule|draft|meeting|example|preview) (?:looks|sounds) good\b/i.test(body)) return '';
+    if (confirms(body, context)) return BRIEF.test(body) || /\blooks good\b/i.test(body) ? 'brief' : 'direct';
+    if (contradiction(body) || differentFix(body) ||
+        /\?|\b(?:if|when|once|but|however|still|think|maybe|seems?|except|might|will|i'll|we'll|going to|hope|test later|plan|proposal|suggestion|tomorrow|try later|before|briefly|should|need to|ticket status)\b/i.test(body)) return '';
+    if (/^(?:that did it|that took care of it|that sorted it|that solved it)[.!,\s]*(?:thanks?|thank you)?[.!\s]*$/i.test(body)) return 'brief';
+    const agent = fresh(pending.analyst.body);
+    if (pending.actor === 'IT' && /\b(?:can you|are you|let me know|verify|confirm|check|please try)\b/i.test(agent) &&
+        /^[^.!?\n]{0,22}\blooks good\b[^.!?\n]{0,21}(?:[.!]|$)/im.test(body) &&
+        body.length <= 116 && !/\b(?:in theory|potential|preview|draft|version|not yet|later today|will check|to try|I can try|should work)\b/i.test(body) &&
+        !/\b(?:later|idea|wording|example|design|schedule|timing|date|meeting|on paper|for now|so far|enough|probably)\b/i.test(body)) return 'brief';
+    if (/^(?:[\w -]{1,38} )?(?:is |has been |was |now )*(?:resolved|fixed|solved)[.! ]*(?:\n|[!.] )/i.test(body) &&
+        /\b(?:please (?:go ahead and )?close|you can close|can be closed)\b/i.test(body) &&
+        !/\b(?:can|may|might|please|would|mark|consider|to|must|want|needs?|could|should|be)\b/i.test(body.split(/[.!\n]/)[0])) return 'brief';
+    if (/\b(?:i|we)(?:'ve| have)? (?:just |now |successfully |already )*(?:completed|submitted|finished)\b/i.test(body) &&
+        /\b(?:submit|complete|finish|fill out)\b/i.test(pending.solution) &&
+        !/\b(?:support ticket|issue|error|problem|test|feedback|screenshot|survey|in progress|pending)\b/i.test(body)) {
+      const subject = new Set(terms(context));
+      if (terms(body).some(w => subject.has(w) && !/^(?:submit|complet|finish|request|form|detail|today|confirm|already|just|support|ticket)/.test(w))) return 'direct';
+    }
+    return '';
+  }
+
   function select(fields, comments, history, analysts) {
     const reporter = fields.reporter;
     if (!human(reporter) || PROXY.test(adf(fields.description))) return null;
     const permitted = new Set(analysts);
-    if (human(fields.assignee)) permitted.add(fields.assignee.accountId);
     permitted.delete(reporter.accountId);
     const reopen = lastReopen(history);
     let pending = null, pair = null, imageOnly = false;
@@ -355,10 +412,13 @@ var JiraReader = (function () {
           pending = pair = null;
           continue;
         }
-        if (pending && time(pending.analyst.updated || pending.analyst.created) < time(c.created) &&
-            confirms(body, fields.summary + '\n' + pending.solution)) {
+        const result = pending && (!pending.awaitAssignment ||
+          roleAt(fields, history, 'assignee', time(c.created)) === pending.analyst.author.accountId) &&
+          roleAt(fields, history, 'reporter', time(c.created)) === id &&
+          time(pending.analyst.updated || pending.analyst.created) < time(c.created) && response(body, fields, pending);
+        if (result) {
           pair = Object.assign({}, pending, {
-            employee: c, explicit: !BRIEF.test(body)
+            employee: c, explicit: result === 'direct'
           });
         }
         continue;
@@ -371,7 +431,14 @@ var JiraReader = (function () {
           /\b(?:i|we)(?:'ll| will| can| need to| plan to)\b|\b(?:remote session|on a call)\b/i.test(body)) {
         pair = pending = null;
         imageOnly = !fix && picturedSteps(body);
-        if (fix && permitted.has(id)) pending = Object.assign({analyst: c}, fix);
+        if (!fix || roleAt(fields, history, 'reporter', time(c.created)) !== reporter.accountId) continue;
+        const owner = roleAt(fields, history, 'assignee', time(c.created));
+        // An analyst can answer an unassigned request and take ownership
+        // before the employee replies. Do not infer this from a later handoff.
+        const awaitAssignment = owner === '' && id === fields.assignee?.accountId && !permitted.has(id);
+        if (permitted.has(id) || owner === id || awaitAssignment) {
+          pending = Object.assign({analyst: c, awaitAssignment}, fix);
+        }
       }
     }
     return pair || (imageOnly ? {imageOnly: true} : null);

@@ -607,6 +607,110 @@ test('an explicit submission is distinct from opening a support ticket', () => {
   assert.notEqual(reader.assess(key).kind,'eligible');
 });
 
+test('a proven previous assignee can supply evidence after a handoff', () => {
+  const data = sample();
+  data.comments[0].author = people.other;
+  data.history = [{id:'18',created:'2030-03-09T20:10:00Z',
+    items:[{fieldId:'assignee',from:'o',to:'a'}]}];
+  const {reader} = sandbox(data);
+  assert.equal(reader.assess(key).kind,'eligible');
+  for (const time of ['2030-03-09T19:55:00Z','2030-03-09T20:00:00Z']) {
+    data.history[0].created = time;
+    assert.notEqual(reader.assess(key).kind,'eligible');
+  }
+  data.history[0].created = '2030-03-09T20:10:00Z';
+  for (const item of [{from:'o',to:'someone-else'}, {from:null,to:'a'},
+    {fromString:'Kim Fiction',to:'a'}]) {
+    data.history[0].items = [{field:'assignee',...item}];
+    assert.notEqual(reader.assess(key).kind,'eligible');
+  }
+});
+
+test('a later reporter change must not retroactively grant employee identity', () => {
+  const data=sample();
+  data.history=[{id:'19',created:'2030-03-09T20:03:00Z',
+    items:[{fieldId:'reporter',from:'o',to:'e'}]}];
+  assert.notEqual(sandbox(data).reader.assess(key).kind,'eligible');
+});
+
+test('a separately verified analyst can establish an action but never self-confirm it', () => {
+  const data=sample();
+  data.comments[0].author=people.other;
+  data.comments[0].body='Added the employee to the Nimbus team.';
+  data.comments[1].body='That did it!';
+  assert.notEqual(sandbox(data).reader.assess(key).kind,'eligible');
+  const {reader}=sandbox(data,()=>null,{...config,analystIds:['o','e']});
+  const result=reader.assess(key);
+  assert.equal(result.candidate.actor,'IT');
+  assert.equal(result.candidate.explicit,false);
+  data.comments[0].author=people.employee;
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('creating a resource is different from opening a support request', () => {
+  const data=sample();
+  const {reader}=sandbox(data);
+  data.comments[0].body='I created your Nimbus workspace.';
+  data.comments[1].body='Problem resolved. Please close this ticket.';
+  assert.equal(reader.assess(key).candidate.actor,'IT');
+  for (const reply of ['Please mark this resolved. Please close the ticket.', 'I hope this is resolved.',
+    'This should be resolved. Please close this ticket.', 'I will verify tomorrow.']) {
+    data.comments[1].body=reply;
+    assert.notEqual(reader.assess(key).kind,'eligible',reply);
+  }
+  data.comments[1].body='That worked!';
+  data.comments[0].body='I created a new support ticket.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('accept positive verification after a completed IT action and reject a plan', () => {
+  const data=sample();
+  data.comments[0].body='I granted your Nimbus permissions. Can you verify the console?';
+  data.comments[1].body='Everything looks good from here. Thank you!';
+  const {reader}=sandbox(data);
+  assert.equal(reader.assess(key).candidate.actor,'IT');
+  for (const reply of ['The plan looks good.', 'Looks good. I will test later.',
+    'Everything looks good, but I still cannot open Nimbus.', 'That did it for a few minutes.']) {
+    data.comments[1].body=reply;
+    assert.notEqual(reader.assess(key).kind,'eligible',reply);
+  }
+});
+
+test('first reply on an unassigned issue requires assignment before confirmation', () => {
+  const data=sample();
+  data.history=[{id:'20',created:'2030-03-09T20:00:30Z',
+    items:[{field:'assignee',from:null,to:'a'}]}];
+  const {reader}=sandbox(data);
+  assert.equal(reader.assess(key).kind,'eligible');
+  data.history[0].created='2030-03-09T20:01:30Z';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+  data.history[0].created='2030-03-09T20:00:30Z';
+  data.history[0].items[0].from='o';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('after failure require a fresh method before counting the later success', () => {
+  const data=sample();
+  data.comments[1].body='I still cannot sign in.';
+  data.comments.push(comment('employee','That worked!',4));
+  const {reader}=sandbox(data);
+  assert.notEqual(reader.assess(key).kind,'eligible');
+  data.comments.splice(2,0,comment('analyst','You should be able to add the workspace using the directory panel.',2));
+  const result=reader.assess(key);
+  assert.equal(result.candidate.actor,'Employee');
+  assert.match(result.candidate.analystLink,/comment-3$/);
+  data.comments[2].body='Can you confirm whether you are able to add the workspace using the directory panel?';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a private access change invalidates even a positive public follow-up', () => {
+  const data=sample();
+  data.comments=[comment('analyst','I restored access. Can you confirm?',0),
+    {...comment('analyst','Added the employee to Nimbus.',1),jsdPublic:false},
+    comment('employee','It looks good from here. Thanks!',2)];
+  assert.notEqual(sandbox(data).reader.assess(key).kind,'eligible');
+});
+
 test('preserve platform constraints on the solution and separately for matching', () => {
   const data = sample();
   data.comments[0].body='On macOS, please open Nimbus settings.';
