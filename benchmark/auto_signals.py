@@ -15,11 +15,13 @@ from .verify_run import FRESH, pinned, save
 NEW = "831989b393120a07aab905015771272837bb1d1508cb459d70a386961abd086d"
 TRANSFER = "896245798586dbae983c57ae931bf4d18a4ae966e359fb5628c66eb63dd9ebba"
 CONDITIONS = "b60f141d0fe8794ea619c2559e629aa9b6edb132c85b8e50e1ed579541ebd1c4"
+CHECK = "dbfaca1f3e3b8ac27176478f2a897b2bf83bb517187e63da9a1b73075e1b608d"
 # Evaluate earlier sets on their original corpus, then add one batch at a time.
 BATCHES = {
     "new": ("auto-holdout.json", NEW, 6),
     "transfer": ("auto-transfer.json", TRANSFER, 4),
     "conditions": ("auto-conditions.json", CONDITIONS, 6),
+    "check": ("auto-check.json", CHECK, 0),
 }
 DATASETS = ("prior", *BATCHES)
 MODELS = ROOT / ".models" / "qnli-electra"
@@ -47,9 +49,15 @@ def corpus(dataset):
             pages.extend(fresh["pages"])
             prior.extend(fresh["queries"])
         kinds = ("direct","contrast","compound","paraphrase","near","partial")
-        require(len(fresh["pages"]) == page_count and Counter((q["source"],q["kind"]) for q in fresh["queries"])
-                == Counter((p["id"], k) for p in fresh["pages"] for k in kinds), "Unbalanced holdout")
-        pages.extend(fresh["pages"])
+        added = fresh.get("pages", [])
+        targets = added
+        if dataset == "check":
+            # Independently written questions on the same six articles.
+            targets = pages[-BATCHES["conditions"][2]:]
+            kinds = ("direct","paraphrase","near","partial")
+        require(len(added) == page_count and Counter((q["source"],q["kind"]) for q in fresh["queries"])
+                == Counter((p["id"], k) for p in targets for k in kinds), "Unbalanced holdout")
+        pages.extend(added)
         queries = fresh["queries"]
         combined = prior + queries
         require(len({q["id"] for q in combined}) ==

@@ -94,7 +94,8 @@ ACTION = re.compile(r"\b(?:how (?:can|do|could|would) (?:i|we)|can (?:i|we|(?:an
 
 # A condition on an action needs local evidence. Page-level word overlap can
 # join an ordinary instruction to an unrelated audience or trigger.
-GATE = re.compile(r"\b(?:only\s+(?:if|when|after|once|for|to)|based on|depending on)\b", re.I)
+GATE = re.compile(r"\b(?:(?:only|just)\s+(?:if|when|after|once|for|to)|based on|depending on|"
+                  r"(?:to|for) (?=\w+ (?:who|whose)\b))\b", re.I)
 LINK = re.compile(r"\b(?:only (?:if|when|after|once|for|to)|if|when|whenever|once|after|"
                   r"based on|depending on|(?:to|for) \w+ (?:who|whose|with))\b", re.I)
 NEGATIVE = re.compile(r"\b(?:no|not|never|cannot|without|unable|unavailable|unsupported)\b|n['’]t\b", re.I)
@@ -104,6 +105,9 @@ ALIASES = {
         ("show", "show display reveal visible appear"),
         ("send", "send deliver sent"),
         ("choose", "select choose chose chosen pick"),
+        ("enroll", "enroll enrollment enrol enrolment"),
+        ("approval", "approve approved approval"),
+        ("withdraw", "cancel withdraw pull"),
         ("high", "high higher above over greater more exceed"),
         ("low", "low lower below under less fewer"),
     ) for word in group.split()
@@ -115,6 +119,7 @@ NUMBER = re.compile(r"\b\d+(?:\.\d+)?\b")
 
 
 def concepts(text):
+    text = re.sub(r"\bgreen light\b", "approval", text, flags=re.I)
     tokens = set(terms(NUMBER.sub(" ",text))) - FRAMING
     tokens.update(NUMBER.findall(text))
     tokens.update(re.findall(r"\b(?:under|over|more|one|two)\b", text.lower()))
@@ -135,6 +140,20 @@ def linked_clauses(text):
             yield action, condition
 
 
+def automatic_rule(query, source):
+    """An event-driven rule can document automation without saying 'automatic'."""
+    trigger = re.search(r"\b(?:once|when|whenever|after)\b(.+)",query,re.I)
+    if not trigger:
+        return False
+    subject, condition = concepts(query[:trigger.start()]), concepts(trigger[1])
+    for section in source.splitlines():
+        if re.search(r"\b(?:enable|rule|routing)\b",section,re.I):
+            for action, event in linked_clauses(section):
+                if not NEGATIVE.search(action) and subject & concepts(action) and condition & concepts(event):
+                    return True
+    return False
+
+
 def conditional_support(query, winner, chunks, selected):
     """Return a reason to hold, or ensure the result cites the qualifying rule."""
     match = GATE.search(query)
@@ -146,6 +165,7 @@ def conditional_support(query, winner, chunks, selected):
         condition, request = condition.split(",", 1)
     action = concepts(request)
     trigger = concepts(condition)
+    variable = re.match(r"\s*which\s+(\w+)",condition,re.I)
     # Keep the result object and any explicit direction or threshold. A
     # different action with the same audience is insufficient.
     verbs = (OPERATIONS | {"show","send","choose"}) & action
@@ -154,10 +174,23 @@ def conditional_support(query, winner, chunks, selected):
     subjects = trigger - required - PREDICATES
     remaining = [j for j,c in enumerate(chunks) if c["id"] == winner["page"] and j not in selected]
     for i in selected + remaining:
-        for result, rule in linked_clauses(chunks[i]["text"]):
+        passage = chunks[i]["text"]
+        for result, rule in linked_clauses(passage):
             if NEGATIVE.search(result) or bool(NEGATIVE.search(condition)) != bool(NEGATIVE.search(rule)):
                 continue
             outcome, facts = concepts(result), concepts(rule)
+            if variable:
+                # An event performed by a role is not a branch on its identity.
+                field = re.escape(variable[1])
+                if not re.search(rf"\b(?:{field}\s+(?:is|equals|matches|name|identity)|"
+                                 rf"(?:specific|particular|selected|which|by)\s+{field})\b",rule,re.I):
+                    continue
+            # Visibility may be set on the object before the publish step.
+            # Require that step in this section and resolve "that group" etc.
+            if "show" in outcome and "publish" in concepts(passage):
+                outcome.add("publish")
+            if re.search(r"\b(?:that|this|those|these) \w+", rule, re.I) and facts & outcome:
+                facts |= outcome & trigger
             if not verbs <= outcome or (objects and not objects & outcome):
                 continue
             if not action or not trigger or not required <= facts or len(trigger & facts)*2 < len(trigger):
@@ -191,10 +224,27 @@ def gap(query, a):
             context = set(terms(query))
             if len(context)>=4 and len(context & words) < .4*len(context):
                 return "The action matches but its object or operating context is missing."
-    if re.search(r"\b(?:set|configure|create|make|schedule|turn|enable)\b", query, re.I):
+    # Check requested side effects even in a statement followed by "How?".
+    for verb in re.findall(r"\b(?:and|then|also)\s+(\w+)\b",query,re.I):
+        if stem(verb.lower()) in OPERATIONS - words:
+            return "The procedure does not cover the linked operation."
+    extra = re.search(r"\bwhile (?:keeping|retaining|using|saving) .+? as an? (\w+)",query,re.I)
+    if extra and stem(extra[1].lower()) not in words:
+        return "The procedure does not establish the requested secondary use."
+    subset = re.search(r"\b(?:only|just) (?:\d+|one|two|three|four|five|some) of\b",query,re.I)
+    if subset:
+        task = concepts(re.split(r"\band\b", query[:subset.start()], flags=re.I)[-1])
+        action = task & OPERATIONS or task
+        if not any(action & concepts(section) and
+                   re.search(r"\b(?:individual(?:ly)?|mark|selected|subset|unmarked)\b",section,re.I)
+                   for section in source.splitlines()):
+            return "The procedure does not establish selection of a subset."
+    if re.search(r"\b(?:set|configure|create|make|schedule|turn|enable|with automatic)\b", query, re.I):
         query = re.split(r"\b(?:without|instead of|avoid)\b",query,flags=re.I)[0]
         for match in SCOPE.finditer(query):
             if match[0].lower() not in source:
+                if match[0].lower().startswith("automatic") and automatic_rule(query,source):
+                    continue
                 return "The requested setting or schedule lacks support."
     quantity = re.search(r"\bhow (?:many|much)\s+(\w+)",query,re.I)
     if quantity:
@@ -228,7 +278,11 @@ def gap(query, a):
         # Short requests for the result or indicator of the preceding action
         # often omit the referent. Check the complete request in those cases.
         referential = re.match(r"(?:what\b|(?:will|does|would|is) (?:that|this|it)\b)",part,re.I)
-        if not referential and len(targets)>=2 and a["probe"] < .40 and (
+        # A pronoun can refer back to a scheduled item. Look for a documented
+        # cancellation with the same timing rather than requiring a noun again.
+        withdrawal = (re.search(r"\b(?:cancel|pull|withdraw) (?:it|that|this) before\b",part,re.I)
+                      and any("withdraw" in concepts(s) and "before" in s for s in BOUNDARY.split(source)))
+        if not referential and not withdrawal and len(targets)>=2 and a["probe"] < .40 and (
                 not words.intersection(targets) or
                 (len(words.intersection(targets))<=1 and a["probe"] < .35) or
                 (targets[0] not in words and part.lower().startswith("how ")) or

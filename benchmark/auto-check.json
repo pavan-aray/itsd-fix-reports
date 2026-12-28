@@ -1,0 +1,208 @@
+{
+  "queries": [
+    {
+      "id": "h001",
+      "source": "p29",
+      "kind": "direct",
+      "text": "Will a customer with a blank subscription region get my regional outage notice?",
+      "section": 2,
+      "evidence": "An empty region field on a subscription excludes it from a regional mailing."
+    },
+    {
+      "id": "h002",
+      "source": "p29",
+      "kind": "paraphrase",
+      "text": "How do I stop a queued customer notice before it goes out?",
+      "section": 4,
+      "evidence": "To withdraw a scheduled mailing before it starts, open the clock menu and select Cancel delivery."
+    },
+    {
+      "id": "h003",
+      "source": "p29",
+      "kind": "near",
+      "text": "How do I send outage notices only to customers on a paid plan?",
+      "section": null,
+      "evidence": null,
+      "missing": "No customer audience rule checks the subscription's billing plan."
+    },
+    {
+      "id": "h004",
+      "source": "p29",
+      "kind": "partial",
+      "text": "How do I download the failed notice deliveries and schedule a retry for those addresses?",
+      "section": null,
+      "evidence": null,
+      "missing": "The failure report can be downloaded, but scheduling a retry for failed addresses is undocumented."
+    },
+    {
+      "id": "h005",
+      "source": "p30",
+      "kind": "direct",
+      "text": "Which delivery rule sends a shift reminder only if the handover is unsigned at shift start?",
+      "section": 3,
+      "evidence": "Under Delivery rule, choose Pending handover to send the reminder only if the linked handover is still unsigned at the start of the shift."
+    },
+    {
+      "id": "h006",
+      "source": "p30",
+      "kind": "paraphrase",
+      "text": "In shift Responses, how do I copy just the names of staff who haven't replied?",
+      "section": 5,
+      "evidence": "A hollow circle means the response is outstanding. Select Outstanding to see just the names with a hollow circle. Choose Copy names to put the displayed names on the clipboard."
+    },
+    {
+      "id": "h007",
+      "source": "p30",
+      "kind": "near",
+      "text": "How can Dispatch send a shift reminder only if the shift is understaffed?",
+      "section": null,
+      "evidence": null,
+      "missing": "No delivery rule compares actual staffing with required staffing."
+    },
+    {
+      "id": "h008",
+      "source": "p30",
+      "kind": "partial",
+      "text": "As shift lead, how do I edit a reminder and set it to repeat every hour?",
+      "section": null,
+      "evidence": null,
+      "missing": "Leads can edit reminder text, but hourly repetition is undocumented."
+    },
+    {
+      "id": "h009",
+      "source": "p31",
+      "kind": "direct",
+      "text": "Can two labels on my project board use the same color?",
+      "section": 1,
+      "evidence": "Two labels may share the same color."
+    },
+    {
+      "id": "h010",
+      "source": "p31",
+      "kind": "paraphrase",
+      "text": "How do I bring a retired project label back into the picker?",
+      "section": 5,
+      "evidence": "To make the label available again, open Retired labels, select the name and choose Restore."
+    },
+    {
+      "id": "h011",
+      "source": "p31",
+      "kind": "near",
+      "text": "How do I automatically label incoming cards only if the estimate exceeds eight hours?",
+      "section": null,
+      "evidence": null,
+      "missing": "Intake rules do not describe a condition based on estimated hours."
+    },
+    {
+      "id": "h012",
+      "source": "p31",
+      "kind": "partial",
+      "text": "How can I find cards with both labels and export those cards to a spreadsheet?",
+      "section": null,
+      "evidence": null,
+      "missing": "The filter can match both labels, but there are no instructions for exporting the matching cards."
+    },
+    {
+      "id": "h013",
+      "source": "p32",
+      "kind": "direct",
+      "text": "Can a card with no checklist enter a column with Checklist required turned on?",
+      "section": 2,
+      "evidence": "Turn on Checklist required to admit a card only when every item on its checklist is complete. A card with no checklist also fails this check."
+    },
+    {
+      "id": "h014",
+      "source": "p32",
+      "kind": "paraphrase",
+      "text": "How do I find a board coordinator's contact details from the shield on a protected column?",
+      "section": 4,
+      "evidence": "Open the shield to see the coordinators for that board and choose a name to view the person's contact details."
+    },
+    {
+      "id": "h015",
+      "source": "p32",
+      "kind": "near",
+      "text": "How can I block a card move unless the card has a due date?",
+      "section": null,
+      "evidence": null,
+      "missing": "The column admission requirements do not cover checking for a due date."
+    },
+    {
+      "id": "h016",
+      "source": "p32",
+      "kind": "partial",
+      "text": "How do I move a card to the top of another column and pin it there permanently?",
+      "section": null,
+      "evidence": null,
+      "missing": "A move can place the card at the top, but permanent pinning is undocumented."
+    },
+    {
+      "id": "h017",
+      "source": "p33",
+      "kind": "direct",
+      "text": "Does a title qualify for my collection if the chosen language is listed only as a secondary language?",
+      "section": 2,
+      "evidence": "The catalog uses the first language recorded on each title. A translation listed as a secondary language has no effect on the match."
+    },
+    {
+      "id": "h018",
+      "source": "p33",
+      "kind": "paraphrase",
+      "text": "I'm in Arrange. How do I put the books in my published collection in my own order?",
+      "section": 4,
+      "evidence": "For a handpicked sequence, select Manual and drag titles into place. Choose Save order to update the published list."
+    },
+    {
+      "id": "h019",
+      "source": "p33",
+      "kind": "near",
+      "text": "How can my collection automatically include only titles with a copy available to borrow?",
+      "section": null,
+      "evidence": null,
+      "missing": "Automatic selection does not describe checking current copy availability."
+    },
+    {
+      "id": "h020",
+      "source": "p33",
+      "kind": "partial",
+      "text": "How do I withdraw a collection and redirect its old link to a replacement collection?",
+      "section": null,
+      "evidence": null,
+      "missing": "Withdrawal is documented, but redirecting the saved link to another collection is unsupported."
+    },
+    {
+      "id": "h021",
+      "source": "p34",
+      "kind": "direct",
+      "text": "Who can manually add a reader to a library access group?",
+      "section": 4,
+      "evidence": "Only branch supervisors can add a reader by hand."
+    },
+    {
+      "id": "h022",
+      "source": "p34",
+      "kind": "paraphrase",
+      "text": "How can I see which books a reading room contains before giving my group access?",
+      "section": 3,
+      "evidence": "To inspect the list before granting access, select Preview titles beside the room name."
+    },
+    {
+      "id": "h023",
+      "source": "p34",
+      "kind": "near",
+      "text": "How do I automatically enroll readers in an access group only if they have no overdue loans?",
+      "section": null,
+      "evidence": null,
+      "missing": "Automatic enrollment does not document a test for overdue loans."
+    },
+    {
+      "id": "h024",
+      "source": "p34",
+      "kind": "partial",
+      "text": "How do I set an end date for a manually added reader and email them a week before it expires?",
+      "section": null,
+      "evidence": null,
+      "missing": "Membership end dates are described, but scheduling an advance email to the reader is undocumented."
+    }
+  ]
+}
