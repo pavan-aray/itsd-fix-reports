@@ -64,7 +64,7 @@ Choose **Confirm import and destination**. Verify the displayed count, destinati
 
 ## Reading the intake
 
-A–H keep the key, original resolution, group, redacted problem and solution, analyst and employee comment links, and complete evidence flag. The rules admit resolved email and portal requests, excluding Slack links and handoffs. A human analyst must document employee steps, completed IT work or both. A later explicit employee confirmation is required. A promise, generic thanks or an earlier suggestion superseded by an intervention is insufficient. Unverifiable screenshot-only fixes stay on hold.
+A–H keep the key, original resolution, group, redacted problem and solution, analyst and employee comment links, and complete evidence flag. The rules admit resolved email and portal requests, excluding Slack links and handoffs. A human analyst must document employee steps, completed IT work or both. The employee must subsequently confirm the result. A promise, generic thanks or an earlier suggestion superseded by an intervention is insufficient. Unverifiable screenshot-only fixes stay on hold.
 
 I–P give the rank, recommendation history, new count, distinct four-week count, actor, screenshot flag, possible coverage and suggested improvement. One new ticket can complete a recurring group with a previous case. The matcher compares problem, constraints, actor and action against every group member. It ranks up to five groups with at least two distinct cases and one fresh case. Unrecommended groups come first, then higher rolling count and more detailed confirmations. Every remaining eligible ticket follows. Older releases count only within the window and never increase the fresh count. Out-of-window releases show **Late addition** with zero counts.
 
@@ -78,6 +78,10 @@ The scanner compares account IDs with assignment and reporter history at the tim
 
 After a failed attempt, the next success requires a fresh method or intervention. The analyst link should open that later explanation. A public acknowledgement following an intervening private action stays under review. A result accompanied by a request to close can count when it describes completed work. Closure requests alone remain insufficient.
 
+Check what the employee actually completed. A named navigation path can appear in an analyst's question. A general access check supplies no step. An employee who reports a message has completed a reporting request. Opening that message is only progress. An apology about a delayed reply can accompany an explicit confirmation.
+
+For employee instructions, a short response such as “This helped” qualifies as a brief confirmation when it directly answers a request to confirm resolution. Review that pair carefully. A qualified answer, a continuing limitation or a third party taking credit for the result cannot establish that the suggested action worked.
+
 The private Held tab may show these reasons. Read the full conversation in Jira before rechecking a case.
 
 | Reason | What to check |
@@ -89,6 +93,8 @@ The private Held tab may show these reasons. Read the full conversation in Jira 
 | `check_written_action` | Which written action the employee confirmed after any earlier failure |
 | `check_conflicting_outcome` | Whether the employee reported a limitation or another failure alongside progress |
 | `check_intervention` | Whether the employee confirmed the most recent intervention |
+| `check_after_change` | Whether the employee replied after a new access change when an image refers to earlier work |
+| `check_external_result` | Whether a separate party resolved the issue and which action actually worked |
 | `check_automated_reply` | Whether a human reply describes an automation or is itself automated |
 | `screenshot_only` | Whether the actions are available in writing |
 

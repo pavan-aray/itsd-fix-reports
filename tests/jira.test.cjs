@@ -689,6 +689,22 @@ test('first reply on an unassigned issue requires assignment before confirmation
   assert.notEqual(reader.assess(key).kind,'eligible');
 });
 
+test('a handoff after confirmation preserves ownership at the time of the reply', () => {
+  const data = sample();
+  data.issue.fields.assignee = people.other;
+  data.history = [
+    {id:'20', created:'2030-03-09T20:00:30Z', items:[{field:'assignee',from:null,to:'a'}]},
+    {id:'21', created:'2030-03-09T20:10:00Z', items:[{field:'assignee',from:'a',to:'o'}]}
+  ];
+  const {reader} = sandbox(data);
+  assert.equal(reader.assess(key).kind, 'eligible');
+  data.history[1].created = '2030-03-09T20:00:45Z';
+  assert.notEqual(reader.assess(key).kind, 'eligible');
+  data.history[1].created = '2030-03-09T20:10:00Z';
+  data.history[0].items[0].to = 'someone-else';
+  assert.notEqual(reader.assess(key).kind, 'eligible');
+});
+
 test('after failure require a fresh method before counting the later success', () => {
   const data=sample();
   data.comments[1].body='I still cannot sign in.';
@@ -709,6 +725,92 @@ test('a private access change invalidates even a positive public follow-up', () 
     {...comment('analyst','Added the employee to Nimbus.',1),jsdPublic:false},
     comment('employee','It looks good from here. Thanks!',2)];
   assert.notEqual(sandbox(data).reader.assess(key).kind,'eligible');
+});
+
+test('negated communication delay is separate from a negated fix or a later failure', () => {
+  const data=sample();
+  data.comments[1].body='Apologies for not replying sooner. It worked!';
+  data.comments.push(comment('analyst','Thanks. We will get this request closed out.',2));
+  const {reader}=sandbox(data);
+  assert.equal(reader.assess(key).kind,'eligible');
+  for (const reply of ['Sorry for not updating the client. It did not work.',
+    'Apologies for not replying. That worked. The issue is back.', 'Sorry for not updating.']) {
+    data.comments[1].body=reply;
+    assert.notEqual(reader.assess(key).kind,'eligible',reply);
+  }
+  data.comments[1].body='It worked!';
+  data.comments[2].body='I will get this closed out and reset the device.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a question naming a specific path can be confirmed by successful use of that path', () => {
+  const data=sample();
+  const {reader}=sandbox(data);
+  data.comments[0].body='Have you clicked the Projects tile in Nimbus?';
+  data.comments[1].body='I can now open it through the tile in Nimbus. Everything seems restored.';
+  const result=reader.assess(key);
+  assert.equal(result.candidate.actor,'Employee');
+  assert.equal(result.candidate.solution,'Click the Projects tile in Nimbus');
+  for (const reply of ['I clicked the tile.', 'I can open it through the tile in Atlas. It seems restored.',
+    'I can now open it through the tile in Atlas.', 'I can now open it through the Finance tile in Nimbus.',
+    'I can now open it through the Projects menu in Nimbus.', 'I can now open it via a bookmark.',
+    'I can now open it through the tile in Nimbus, but it still fails.', 'I can now see an error on the tile in Nimbus.']) {
+    data.comments[1].body=reply;
+    assert.notEqual(reader.assess(key).kind,'eligible',reply);
+  }
+  data.comments[0].body='Can you check your access now?';
+  data.comments[1].body='It works now.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a completed message report matches the employee task, not a mere acknowledgement', () => {
+  const data=sample();
+  const {reader}=sandbox(data);
+  data.comments[0].body='Please report this message using the Shield button.';
+  data.comments[1].body='I have reported the message using Shield.';
+  assert.equal(reader.assess(key).kind,'eligible');
+  for (const reply of ['I opened the message.', 'I reported a different message.',
+    'I tried reporting the message but failed.', 'I will report the message.']) {
+    data.comments[1].body=reply;
+    assert.notEqual(reader.assess(key).kind,'eligible',reply);
+  }
+  data.comments[0].body='Open the Nimbus inbox.';
+  data.comments[1].body='I reported the message.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a direct positive answer to a resolution check is different from courtesy and partial relief', () => {
+  const data=sample();
+  const {reader}=sandbox(data);
+  data.comments[0].body='If you select Reports in Nimbus you can open Exports via the menu. Confirm whether that solves the issue.';
+  data.comments[1].body='This helped! Thanks.';
+  const result=reader.assess(key);
+  assert.equal(result.candidate.actor,'Employee');
+  assert.equal(result.candidate.explicit,false);
+  assert.match(result.candidate.solution,/select Reports in Nimbus, then open Exports/);
+  for (const reply of ['Thanks.', 'This helped a bit.', 'That helped but only works on mobile.', 'It only works when plugged in.']) {
+    data.comments[1].body=reply;
+    assert.notEqual(reader.assess(key).kind,'eligible',reply);
+  }
+  data.comments[0].body='Select Reports in Nimbus.';
+  data.comments[1].body='That helped!';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a third-party resolution cannot confirm an earlier intervention', () => {
+  const data=sample();
+  data.comments[1].body='The issue was resolved by our supplier.';
+  assert.equal(sandbox(data).reader.assess(key).reason,'check_external_result');
+  data.comments[1].body='The issue was resolved by following those steps. That worked!';
+  assert.equal(sandbox(data).reader.assess(key).kind,'eligible');
+});
+
+test('a screenshot describing a prior failed grant does not supply the new steps', () => {
+  const data=sample();
+  data.comments=[comment('analyst','I granted the role. I saw the screenshot of the previous attempt.',1)];
+  const result=sandbox(data).reader.assess(key);
+  assert.equal(result.kind,'hold');
+  assert.equal(result.reason,'check_after_change');
 });
 
 test('preserve platform constraints on the solution and separately for matching', () => {

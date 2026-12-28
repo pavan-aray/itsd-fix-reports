@@ -106,6 +106,7 @@ var JiraReader = (function () {
 
   function picturedSteps(body) {
     return body.split(/\n|(?<=[.!?]) +/).some(s => IMAGE.test(s) &&
+      !/\b(?:see|saw|have|reviewed|checked) (?:the |your |a )?(?:screen ?shot|image) (?:of|showing)\b.{0,120}\b(?:attempt|adding|granting|assigning|error|failed|failure|previous|missing|didn't|wasn't|was not)\b/i.test(s) &&
       !/\b(?:send|take|share|provide|attach|upload)\b.{0,45}\b(?:screenshot|image|picture)|\b(?:screenshot|image)\b.{0,30}\b(?:confirms?|proof|shows? the error)\b/i.test(s));
   }
 
@@ -120,7 +121,16 @@ var JiraReader = (function () {
   // Extract a concrete instruction even when it follows a greeting or a
   // short introduction. Keep conditional qualifiers in the displayed step.
   function instruction(s) {
+    // A past-tense prompt can identify a specific navigation route.
+    // A capability question by itself supplies no reproducible action.
+    const route = s.match(/(?:^|,\s*)have you (?:already )?clicked (?:on )?((?:the )?[^?!.]{1,80}\b(?:tile|button|menu|tab|icon|option)\b(?: (?:in|on|under|from) [^?!.]{1,55})?)\??$/i);
+    if (route && !/\b(?:error|wrong|unavailable|failed|not|instead|yet|before)\b/i.test(route[1])) return 'Click ' + route[1];
+    const path = s.match(/^if you (click|open|select|choose) (.{1,100}?)\s*,?\s*you (?:should be able to|can|will be able to) (go to|open|find|access|select|choose|navigate to) (\S+.*)$/i);
+    if (path && !/\?|\b(?:not|never|error|failed|might|ticket|screenshot|send me|tried)\b/i.test(s)) {
+      return path[1] + ' ' + path[2].replace(/,$/, '') + ', then ' + path[3] + ' ' + path[4];
+    }
     // A check on the outcome of IT work is not a new employee step.
+    if (/^(?:can|could|would) you (?:please )?(?:check|verify|confirm) (?:your |the )?(?:access|permissions?|login|status)(?: (?:now|again))?[?.!]*$/i.test(s)) return '';
     if (/^(?:access to|access (?:is|has)|(?:can|could|are) you (?:please )?(?:now )?(?:able to |access |see |log in|sign in|open |use |connect to )|(?:please )?(?:verify|check|confirm) (?:that|whether|if) )/i.test(s)) return '';
     if (/\b(?:what did you|share your screen|send (?:me|us)|(?:send|share|provide|take|attach|upload) (?:a |the |your )?(?:screen ?shot|image|logs?)|check (?:if|whether)|see if you can|close (?:the|this) (?:ticket|issue)|your availability|another ticket)\b/i.test(s)) return '';
     // A second explanation can include a concrete method without using
@@ -209,15 +219,24 @@ var JiraReader = (function () {
   // Mask only the resolved symptom. A second, unresolved clause must still
   // invalidate the earlier claim, including on a later message.
   function contradiction(text) {
-    const rest = text.replace(/\bi no longer (?:see|get|receive|encounter) (?:the |that |an )?(?:error|issue|problem)(?=[.!?,]|$)/gi, '')
+    const rest = text
+      // The apology concerns delayed communication. Keep every other
+      // negation, including "not updating the application".
+      .replace(/\b(?:sorry|apologies) for not (?:updating|replying|responding|following up|getting back to you)(?: sooner| earlier)?(?=[.!?,\n]|$)/gi, '')
+      .replace(/\bi no longer (?:see|get|receive|encounter) (?:the |that |an )?(?:error|issue|problem)(?=[.!?,]|$)/gi, '')
       .replace(/\b(?:the |that )?(?:error|issue|problem) (?:is gone|has disappeared|no longer (?:occurs|appears))\b/gi, '');
     return FAILURE.test(rest) || RECURRED.test(rest) ||
+      /\b(?:still (?:the )?same|only works? (?:on|when|at|if)|only allow(?:s)? me to|having (?:trouble|problems?) (?:with|getting|using))\b/i.test(rest) ||
       /\b(?:isn't|aren't|won't|wasn't|hasn't|couldn't|still failing|persists?|keeps? failing|stopped again|(?:worked|works|fixed) (?:only )?for (?:\d+|a|an|a few|one|two|five|ten|several) (?:seconds?|minutes?|hours?|days?))\b/i.test(rest) ||
       /\b(?:see|getting|got|received?|seeing|encountered|reporting)\b[^.!?\n]{0,55}\b(?:errors?|failure|exception|denied|warning)\b/i.test(rest);
   }
 
+  function externalResult(text) {
+    return /\b(?:issue|problem|it|this|that|request) (?:has been |was |is |got )?(?:now )?(?:resolved|fixed|solved) by (?!me\b|us\b|you\b|(?:the |a |an )?(?:steps?|reboot|restart|reset|update|change|instructions?|fix|solution)\b|\w+ing\b)(?:the )?[a-z][\w-]*/i.test(text);
+  }
+
   function differentFix(text) {
-    return UNLINKED.test(text) || INDIRECT.test(text) ||
+    return UNLINKED.test(text) || INDIRECT.test(text) || externalResult(text) ||
       /\b(?:used|tried|switched to|opened|connected (?:to|via))\b[^.!?\n]{0,70}\binstead\b|\b(?:instead of|another way|another device)\b/i.test(text);
   }
 
@@ -279,15 +298,17 @@ var JiraReader = (function () {
           owner = id;
         } else if (owner && id !== fields.assignee?.accountId &&
             confirms(body, fields.summary || '')) reason = 'check_employee_identity';
+        if (id === fields.assignee?.accountId && /\b(?:i|we)(?:'ve| have)? (?:just |now )?(?:granted|assigned|enabled)\b/i.test(body) && /\b(?:screenshot|screen shot)\b/i.test(body) && !picturedSteps(body)) reason = 'check_after_change';
         continue;
       }
       if (!seenSupport) continue;
       if (differentFix(body)) {
+        if (externalResult(body)) { owner = ''; reason = 'check_external_result'; continue; }
         owner = reason = '';
         continue;
       }
       if (contradiction(body)) {
-        reason = owner && /\b(?:i can now|now i can|worked|working now|able to|resolved|fixed|it works)\b/i.test(body)
+        reason = (owner || /\bi can now\b/i.test(body)) && /\b(?:i can now|now i can|worked|working now|able to|resolved|fixed|it works)\b/i.test(body)
           ? 'check_conflicting_outcome' : '';
         owner = '';
         continue;
@@ -313,6 +334,7 @@ var JiraReader = (function () {
     // reopen. A promise to do something else still supersedes the fix.
     if (!/\b(?:clos(?:e|ed|ing)|resolv(?:e|ed|ing)|mark(?:ing)? (?:this|the|your) (?:issue|case|ticket|request))\b/i.test(body)) return false;
     const rest = body
+      .replace(/\b(?:i|we)(?:'ll| will| can) (?:now )?get (?:this|that|the|your)(?: (?:ticket|request|issue|case))? (?:closed|resolved)(?: out)?\b/gi, '')
       .replace(/\b(?:i|we)(?:'ll| will| can| need to| plan to) ((?:[\w'-]+ ){0,5})(re-?open|clos(?:e|ing)|resolv(?:e|ing)|mark(?:ing)? (?:this|the|your) (?:ticket|case|request|issue) as (?:closed|resolved))\b/gi,
         (phrase, between) => /\b(?:and|then|after|before|until|once|when|if|not|never|reset|update|change|install|restore|reassign|grant|remove|restart|add|fix)\b/i.test(between) ? phrase : '')
       .replace(/\b(?:i|we)(?:'ll| will| can| am| are| would| need to| plan to) (?:now |go ahead and |be |going to |proceed to |also |just |move forward with )*(?:clos(?:e|ing)|resolv(?:e|ing)|reopen|mark(?:ing)? (?:this|the|your) (?:ticket|case|request|issue) as (?:closed|resolved))\b/gi, '')
@@ -368,11 +390,37 @@ var JiraReader = (function () {
   function response(body, fields, pending) {
     const context = fields.summary + '\n' + pending.solution;
     if (/\b(?:test|try|verify|check) (?:it |that )?(?:later|tomorrow)\b|\b(?:plan|proposal|idea|schedule|draft|meeting|example|preview) (?:looks|sounds) good\b/i.test(body)) return '';
+    const unresolved = /\b(?:still (?:the )?same|(?:only|just) works? (?:on|when|at|if)|still (?:waiting|unable|can't)|having (?:trouble|problems?)|trying to figure out|only allow(?:s)? me to|successful retest has not been confirmed)\b/i;
+    if (unresolved.test(body)) return '';
+    // A named route must match before generic success can be considered.
+    // Compare only the navigation phrase, excluding later status commentary.
+    const target = pending.solution.match(/^click .*?\b(tile|button|menu|tab|icon|option)\b/im);
+    const via = body.match(/\bi can (?:now )?(?:access|open|sign in|log in|connect) (?:it |again )?(?:via|through|using|from|with) ([^.!?,;\n]+)/i);
+    if (target && via) {
+      const route = target[1].toLowerCase();
+      const words = new Set(pending.solution.toLowerCase().match(/[a-z0-9_-]+/g));
+      const actual = via[1].toLowerCase().split(/\s+and (?:it|everything|this|that) /)[0];
+      const names = (actual.match(/[a-z0-9_-]+/g) || []).filter(w =>
+        !/^(?:the|a|an|my|your|it|in|from|on|under|using|via|through|with|again|now)$/.test(w));
+      if (!names.includes(route) || !names.some(w => w !== route) || !names.every(w => words.has(w))) return '';
+      if (!/\?|\b(?:if|but|except|however|might|will|only|think|hope|instead|still|not)\b/i.test(body) &&
+          !contradiction(body) && !differentFix(body)) return 'direct';
+    }
+    const reportTask = /^report (?:the |this |that |a |an )?(?:e-?mail|message)\b/im.test(pending.solution);
+    if (reportTask && !/\breported\b/i.test(body) &&
+        /\b(?:open(?:ed)?|read|saw|found|received|viewed|clicked|downloaded|can see)\b/i.test(body)) return '';
     if (confirms(body, context)) return BRIEF.test(body) || /\blooks good\b/i.test(body) ? 'brief' : 'direct';
     if (contradiction(body) || differentFix(body) ||
         /\?|\b(?:if|when|once|but|however|still|think|maybe|seems?|except|might|will|i'll|we'll|going to|hope|test later|plan|proposal|suggestion|tomorrow|try later|before|briefly|should|need to|ticket status)\b/i.test(body)) return '';
     if (/^(?:that did it|that took care of it|that sorted it|that solved it)[.!,\s]*(?:thanks?|thank you)?[.!\s]*$/i.test(body)) return 'brief';
     const agent = fresh(pending.analyst.body);
+    // Completing the requested task is stronger evidence than acknowledging
+    // an intermediate click. Reporting an error is not reporting a message.
+    if (reportTask &&
+        /\bi(?:'ve| have)? (?:just |now |successfully )?reported (?:the |this |that |a |an )?(?:e-?mail|message)\b/i.test(body) &&
+        !/\b(?:error|failed|different|another|instead|unsure|pending|attempt|already|trying)\b/i.test(body)) return 'direct';
+    if (pending.actor === 'Employee' && /\b(?:let me know|confirm) (?:if|whether) (?:this|it|that) (?:resolves|fixes|solves) (?:the |your )?(?:problem|issue)\b/i.test(agent) &&
+        /^(?:that|this|it) helped[.!,\s]*(?:thanks?|thank you)?[.!\s]*$/i.test(body)) return 'brief';
     if (pending.actor === 'IT' && /\b(?:can you|are you|let me know|verify|confirm|check|please try)\b/i.test(agent) &&
         /^[^.!?\n]{0,22}\blooks good\b[^.!?\n]{0,21}(?:[.!]|$)/im.test(body) &&
         body.length <= 116 && !/\b(?:in theory|potential|preview|draft|version|not yet|later today|will check|to try|I can try|should work)\b/i.test(body) &&
@@ -435,7 +483,7 @@ var JiraReader = (function () {
         const owner = roleAt(fields, history, 'assignee', time(c.created));
         // An analyst can answer an unassigned request and take ownership
         // before the employee replies. Do not infer this from a later handoff.
-        const awaitAssignment = owner === '' && id === fields.assignee?.accountId && !permitted.has(id);
+        const awaitAssignment = owner === '' && !permitted.has(id);
         if (permitted.has(id) || owner === id || awaitAssignment) {
           pending = Object.assign({analyst: c, awaitAssignment}, fix);
         }
