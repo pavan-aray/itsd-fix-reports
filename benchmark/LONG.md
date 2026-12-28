@@ -1,5 +1,7 @@
 # Which part of a KB article should we search?
 
+The [follow-up verification study](VERIFICATION.md) revisits all ten unsupported section matches and tests 108 additional questions.
+
 [Explore the 72 held-out questions](long-comparison.html) · [Inspect all scores and decisions](long-results.json) · [Short article benchmark](README.md)
 
 **Keep heading-based chunking.** In this longer synthetic set, section cosine retrieved the correct article for all 48 answerable questions. Whole-article cosine and revised hybrid each found 44. The advantage came mainly from specific steps buried in longer procedures. Keep short, single-procedure pages intact when they fit. For multi-step pages, index headings with the parent title and retain a link to the full article for prerequisites and context. For review, show the best one or two sections and check that the requested action is actually documented.

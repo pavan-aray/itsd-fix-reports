@@ -3,12 +3,11 @@
 from collections import Counter
 from hashlib import sha256
 import json
-from pathlib import Path
+import math
 import re
 import sys
 
-from . import long_eval as ev
-from . import hybrid as h
+from . import hybrid as h, long_eval as ev
 from .long_eval import ROOT, require
 
 FRESH = "09d5bd530de43366718d1bb2d6d6311e06c9e4dc526a6b8c3194dded3d3f7127"
@@ -33,7 +32,7 @@ def load_sets():
             == Counter((p["id"],k) for p in pages for k in KINDS), "Unbalanced fresh set")
     all_queries = fresh + old
     normalized = {" ".join(re.findall(r"\w+",q["text"].casefold())) for q in all_queries}
-    require(len(normalized) == len({q["id"] for q in all_queries}) == len(all_queries),
+    require("" not in normalized and len(normalized) == len({q["id"] for q in all_queries}) == len(all_queries),
             "Repeated question or identifier")
     for q in fresh:
         index = q["section"]
@@ -78,6 +77,14 @@ def cases():
     old_test = {r["id"]:r["methods"] for r in base["details"] if r["split"] == "test"}
     fresh_pred = ranks["predictions"]
     require(set(fresh_pred) == {q["id"] for q in fresh}, "Missing or unexpected predictions")
+    inventory = {p["id"] for p in pages}
+    for predictions in fresh_pred.values():
+        require(set(predictions) == set(ev.METHODS), "Missing retrieval method")
+        for result in predictions.values():
+            ranking = result["top"]
+            require(len(ranking) == len(set(ranking)) == h.DEPTH and set(ranking) <= inventory
+                    and math.isfinite(result["score"]),
+                    "Invalid ranking")
     rows = {}
     for dataset, questions, preds in (("original", old, old_test), ("fresh", fresh, fresh_pred)):
         for q in questions:

@@ -1,5 +1,7 @@
 # Synthetic article retrieval benchmark
 
+[Answer verification and recall checks](VERIFICATION.md) · [Manual review of ten unsupported returns](UNSUPPORTED.md) · [Explore all 180 evidence decisions](verification.html)
+
 [Long article results and chunking recommendation](LONG.md) · [Explore competing procedures and missing answers](long-comparison.html)
 
 [Explore both question sets](comparison.html) · [Read the manual review of all 16 misses](REVIEW.md) · [Revised rankings](revised-results.json) · [Original baseline](results.json)
