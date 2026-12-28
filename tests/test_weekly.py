@@ -34,6 +34,94 @@ def evaluate(comments, summary="Nimbus access", history=()):
 
 
 class WeeklyEvidence(unittest.TestCase):
+    def test_closure_preserves_confirmation_until_a_new_intervention(self):
+        pair = [comment(1, "analyst", "I granted Nimbus access."),
+                comment(2, "employee", "That worked!")]
+        for close in ("I'll close this ticket now.", "We will be closing your request."):
+            self.assertIsNotNone(evaluate([*pair, comment(3, "analyst", close)]))
+        self.assertIsNone(evaluate([*pair, comment(3, "analyst", "I'll close this and restart Nimbus.")]))
+
+    def test_polite_and_markdown_steps_with_clear_success(self):
+        for step, reply in [
+            ("Hi Alex, could you please try restarting Nimbus?", "Thanks! **That fixed it.**"),
+            ("Hello [person],\n1. **Open Nimbus Settings.**\n2. Click Sync.", "Working now, thank you."),
+            ("**Hi Sam**, as a workaround, please sign out of Nimbus and sign in again.",
+             "I was able to get in."),
+            ("Would you mind clearing the cache in Nimbus?", "I can get in now!"),
+            ("* To fix this, try logging in to Nimbus again.", "I am back in."),
+            ("On Windows, please close Nimbus and try again.", "That did the trick, thanks."),
+            ("If you cannot open Nimbus, restart the client.", "That worked for me."),
+            ("Steps: please reload Nimbus.", "I can open Nimbus now."),
+            ("Please open Task Manager and restart Nimbus.", "It's fixed now!"),
+            ("Please open Nimbus and choose Sync (screenshot attached).", "All working now!"),
+        ]:
+            with self.subTest(step=step, reply=reply):
+                result = evaluate([comment(1, "analyst", step), comment(2, "employee", reply)])
+                self.assertIsNotNone(result)
+                self.assertEqual(result.actor, "Employee")
+                self.assertFalse(result.screenshot_only)
+                self.assertNotIn("Hi ", result.solution)
+
+    def test_completed_interventions_and_incidental_images(self):
+        for text in [
+            "Hi Alex, I've gone ahead and restored your Nimbus assignment.",
+            "Your Nimbus access has now been granted.",
+            "Added your account to Nimbus. Screenshot attached for reference.",
+            "We just unlocked your Nimbus account. Please see the screenshot for context.",
+            "I granted access to Nimbus. Can you send me a screenshot if it still fails?",
+        ]:
+            with self.subTest(text=text):
+                result = evaluate([comment(1, "analyst", text), comment(2, "employee", "That fixed it!")])
+                self.assertIsNotNone(result)
+                self.assertEqual(result.actor, "IT")
+                self.assertFalse(result.screenshot_only)
+
+    def test_success_must_belong_to_the_reporter_and_the_current_fix(self):
+        for text in [
+            "Thanks so much for your help!",
+            "I hope that fixed it.",
+            "My coworker says that worked.",
+            "That worked for my teammate.",
+            "That worked for them.",
+            "It worked briefly, but the problem came back.",
+            "The bot said it worked.",
+            "I'm not sure it's fixed.",
+            "I am back in the office.",
+            "I was able to open the Nimbus instructions.",
+            "Thanks!\n> **That worked!**",
+            {"type": "doc", "content": [
+                {"type": "paragraph", "content": [{"type": "text", "text": "Thanks!"}]},
+                {"type": "blockquote", "content": [{"type": "text", "text": "That worked!"}]},
+            ]},
+            "Thanks.\nOn Monday, Example wrote:\nI can open Nimbus now.",
+            "I can open my calendar now.",
+        ]:
+            with self.subTest(reply=text):
+                self.assertIsNone(evaluate([
+                    comment(1, "analyst", "Open Nimbus settings."),
+                    comment(2, "employee", text),
+                ]))
+
+    def test_later_failures_and_private_interventions_invalidate_earlier_success(self):
+        first = [comment(1, "analyst", "Open Nimbus settings."), comment(2, "employee", "Working now.")]
+        for reply in ["The issue came back.", "Still not fixed.", "It broke again.",
+                      "I can't get in.", "The problem persists.", "It stopped working."]:
+            with self.subTest(reply=reply):
+                self.assertIsNone(evaluate(first + [comment(3, "employee", reply)]))
+        for role, private in [("analyst", True), ("bot", False), ("other", False)]:
+            intervention = comment(3, role, "I restored your Nimbus assignment.")
+            intervention["jsdPublic"] = not private
+            with self.subTest(role=role):
+                self.assertIsNone(evaluate(first + [intervention, comment(4, "employee", "That fixed it.")]))
+
+    def test_no_diagnostic_promises_or_status_checks_as_instructions(self):
+        for step in ["Can you send a screenshot?", "Can you share your availability?",
+                     "Please check the screenshot.", "I will grant access.", "Did you restart Nimbus?",
+                     "Going to reset your Nimbus account.", "Could you check if Nimbus is working?",
+                     "Can you confirm whether Nimbus works?", "Could you please send me the error?"]:
+            with self.subTest(step=step):
+                self.assertIsNone(evaluate([comment(1, "analyst", step), comment(2, "employee", "That worked.")]))
+
     def test_shared_examples(self):
         for case in fixture("evidence.json"):
             with self.subTest(case["name"]):

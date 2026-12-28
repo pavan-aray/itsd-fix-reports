@@ -64,11 +64,51 @@ Choose **Confirm import and destination**. Verify the displayed count, destinati
 
 ## Reading the intake
 
-A–H keep the key, original resolution, group, redacted problem and solution, analyst and employee comment links, and complete evidence flag. The rules admit resolved email and portal requests, excluding Slack links and handoffs. A human analyst must document employee steps, completed IT work or both. A later explicit employee confirmation is required. A promise, generic thanks or an earlier suggestion superseded by an intervention is insufficient. Unverifiable screenshot-only fixes stay on hold.
+A–H keep the key, original resolution, group, redacted problem and solution, analyst and employee comment links, and complete evidence flag. The rules admit resolved email and portal requests, excluding Slack links and handoffs. A human analyst must document employee steps, completed IT work or both. The employee must subsequently confirm the result. A promise, generic thanks or an earlier suggestion superseded by an intervention is insufficient. Unverifiable screenshot-only fixes stay on hold.
 
 I–P give the rank, recommendation history, new count, distinct four-week count, actor, screenshot flag, possible coverage and suggested improvement. One new ticket can complete a recurring group with a previous case. The matcher compares problem, constraints, actor and action against every group member. It ranks up to five groups with at least two distinct cases and one fresh case. Unrecommended groups come first, then higher rolling count and more detailed confirmations. Every remaining eligible ticket follows. Older releases count only within the window and never increase the fresh count. Out-of-window releases show **Late addition** with zero counts.
 
 **Coverage** accepts curated `Title`, `URL` and comma-separated `Keywords`. The optional FAQ tab uses those same plain-text headers in A–C and up to 500 rows. The optional Confluence lookup reads up to five pages of 100 titles. A failed, incomplete or oversized optional source is skipped. Matching runs against the snapshot taken when a week is queued. No ticket text goes to either source. A unique best match with two or more distinct terms yields a possible link. **Unknown** covers ties, unavailable sources and insufficient matches. A link does not demonstrate what a support assistant can answer. Review suggested process, provisioning and guidance changes in the normal decision queue.
+
+## Checking evidence before publication
+
+The scanner checks the public conversation after the most recent reopening. It preserves completed IT work when the analyst asks the employee to verify access. It accepts a link with a written operation, a completed search followed by a close request and an explicit successful submission. A link alone, a plan to test or a request to close cannot confirm a fix. A routine closure or offer to reopen preserves earlier evidence. Later failures, a different workaround or another intervention require a fresh check. A discussion of an out-of-office feature can qualify when the writer is human and the message contains no absence notice.
+
+The scanner compares account IDs with assignment and reporter history at the time of each comment. A documented assignment before the employee replied can corroborate the first reply to an unassigned request. A later handoff cannot establish authorship of an earlier action. A verified person listed in `ANALYST_IDS` can also provide instructions. For a connected review, verify support roles independently before supplying any extra analyst IDs for that run. Names or participation alone do not establish roles.
+
+After a failed attempt, the next success requires a fresh method or intervention. The analyst link should open that later explanation. A public acknowledgement following an intervening private action stays under review. A result accompanied by a request to close can count when it describes completed work. Closure requests alone remain insufficient.
+
+Check the order of events. A submission can close a problem with submitting the form. When the original request was for access, submission alone leaves the outcome open. If IT completes an update after that submission, look for a new employee confirmation. A retraction, an employee's independent workaround or a vendor resolution can invalidate an earlier apparent success. Keep the evidence in Jira and record the missing check in the private draft.
+
+Check what the employee actually completed. A named navigation path can appear in an analyst's question. A general access check supplies no step. An employee who reports a message has completed a reporting request. Opening that message is only progress. An apology about a delayed reply can accompany an explicit confirmation.
+
+For employee instructions, a short response such as “This helped” qualifies as a brief confirmation when it directly answers a request to confirm resolution. Review that pair carefully. A qualified answer, a continuing limitation or a third party taking credit for the result cannot establish that the suggested action worked.
+
+Check how a request entered Jira separately from how participants were notified. An app’s private delivery notice can mention Slack on an email or portal request. A bare channel address can also identify the target for an integration. A populated Slack Link field, a message permalink or a handoff marker still excludes the ticket. A bot's recommendation can never supply evidence of a completed action.
+
+For sign-in issues, a short first-person reply can confirm that the employee got in after a specific login step. An agreement about a meeting time cannot confirm the underlying fix. Query strings in signature links do not count as questions. A recap of the completed setup by the same analyst can preserve the earlier proof.
+
+The private Held tab may show these reasons. Read the full conversation in Jira before rechecking a case.
+
+| Reason | What to check |
+| --- | --- |
+| `check_action_and_confirmation` | Which action worked and whether a later reply changed the outcome |
+| `check_employee_followup` | Whether the employee reported success or just progress |
+| `check_employee_identity` | Whether the affected employee confirmed the result personally |
+| `check_analyst_identity` | Whether the person documenting the fix is an authorized analyst |
+| `check_written_action` | Which written action the employee confirmed after any earlier failure |
+| `check_conflicting_outcome` | Whether the employee reported a limitation or another failure alongside progress |
+| `check_intervention` | Whether the employee confirmed the most recent intervention |
+| `check_intermediate_step` | Whether the employee finished the requested task after a milestone or temporary workaround |
+| `check_after_change` | Whether the employee confirmed the result after the latest change or instructions |
+| `check_outcome_only` | Which action led to the resolution reported by the employee and who performed it |
+| `check_employee_correction` | Which correction the employee made independently, what support verified and whether there was a later change |
+| `check_reopen_reply` | A positive reply arrived within five seconds before an automated reopening. Check the timeline and obtain fresh confirmation before admitting it. |
+| `check_external_result` | Whether a separate party resolved the issue and which action actually worked |
+| `check_automated_reply` | Whether a human reply describes an automation or is itself automated |
+| `screenshot_only` | Whether the actions are available in writing |
+
+When comparing with an earlier report, evaluate its cases separately before applying duplicate exclusion to the next report. Count identical pairs, other verified pairs, holds and exclusions separately. A historic row alone cannot prove current eligibility. Keep the original keys and evidence in the authorized sources and use synthetic fixtures for local regression tests.
 
 ## Recovery
 

@@ -8,20 +8,38 @@ from .core import ScanError, timestamp
 EMAIL = re.compile(r"[\w.!#$%&'*+/=?^_^{|}~-]+@(?:[\w-]+\.)+[\w-]+", re.UNICODE)
 URL = re.compile(r"(?:https?://|mailto:|www\.)\S+", re.I)
 MENTION = re.compile(r"(?<!\w)@\w[\w.-]*", re.UNICODE)
-BOT = re.compile(r"\b(?:dottie|atlassian assist|automation for jira|routing agent|resolution agent|rovo)\b", re.I)
-BOT_TEXT = re.compile(r"^\s*(?:routing recommendation|suggested resolution|ITSD Resolution Agent|automated message)\b", re.I)
+BOT = re.compile(
+    r"\b(?:dottie|atlassian assist|automation|routing agent|resolution agent|rovo|bot|service account)\b", re.I)
+BOT_TEXT = re.compile(
+    r"^\s*(?:routing recommendation|suggested resolution|ITSD Resolution Agent|automated (?:message|reply)|"
+    r"auto[- ]?reply|bot:|automation:)", re.I)
 HANDOFF = re.compile(
     r"\b(?:sent|handed off|escalated|raised|submitted|started|opened|synced|reported|created|following up)"
     r".{0,48}\b(?:in|from|via|on)\s+(?:#it-techsupport|slack|dottie)\b"
     r"|\b(?:raised a private request for you|dottie.escalated|added via slack)\b", re.I)
 PROXY = re.compile(r"\bon behalf of\b|\bfor (?:another|my) (?:employee|coworker|colleague|user|manager)\b", re.I)
+GREETING = re.compile(
+    r"^(?:hi|hello|hey|good (?:morning|afternoon|evening))"
+    r"(?:\s+(?:\[person\]|@?[\w'’.-]+(?: [\w'’.-]+)?))?\s*[,!:–—-]\s*", re.I)
+LEAD_IN = re.compile(
+    r"^(?:(?:as a workaround|to (?:fix|resolve|address) [^,\n]{1,60}|"
+    r"if [^,\n]{1,100}|(?:when|for|on|after|before) [^,\n]{1,100})\s*,\s*|"
+    r"(?:steps?(?: \d+)?|solution|workaround|fix|instructions|here['’]s (?:the fix|what to do))\s*[:–-]\s*)", re.I)
+POLITE = re.compile(
+    r"^(?:(?:please|kindly|just|you can|you should|you(?:['’]ll| will) need to|"
+    r"(?:can|could|would) you(?: mind)?|i (?:recommend|suggest)|try(?: to)?|first|then|next|go ahead and)[,\s]+)+", re.I)
 ACTION = re.compile(
-    r"^(?:(?:please|kindly|you can|you should|try to|then|next)\s+)*"
-    r"(?:open|launch|select|click|choose|go to|navigate to|search for|sign in|log in|type|enter|restart|reboot|"
-    r"reinstall|install|update|enable|disable|add|remove|clear|switch|run|paste|download|connect|"
-    r"submit|verify|refresh|reset|replace|uninstall|approve|press|tap|check|send|change|set)\s+\S+", re.I)
+    r"^(?:open|launch|select|click|choose|go to|navigate to|search for|sign (?:in|out)|log (?:in|out)|"
+    r"type|enter|restart|reboot|reinstall|install|update|enable|disable|add|remove|clear|switch|run|"
+    r"paste|download|connect|reconnect|submit|verify|refresh|reset|replace|uninstall|approve|press|tap|"
+    r"check|send|change|set|close|reopen|reload|use|turn (?:on|off)|"
+    r"(?:open|launch|select|click|restart|reboot|reinstall|install|clear|switch|download|"
+    r"connect|reconnect|refresh|reopen|reload|updat|remov|us|clos|chang|resett)ing|"
+    r"(?:signing|logging) (?:in|out)|navigating to)\s+\S+", re.I)
 UNCERTAIN_STEPS = re.compile(
-    r"\b(?:what did you|could you confirm if|are you able|can you share|send (?:me |us )?(?:a |the )?screenshot|"
+    r"\b(?:what did you|could you confirm if|are you able|can you share|send (?:me|us)|"
+    r"(?:send|share|provide|attach|upload) (?:a |the |your )?screen ?shot|"
+    r"(?:check|verify|confirm) (?:if|whether)|"
     r"let me know your availability|could you send (?:a |the )?screenshot|automated message)\b", re.I)
 IT_VERBS = (
     r"granted|enabled|disabled|assigned|restored|provisioned|added|removed|unlocked|"
@@ -29,40 +47,57 @@ IT_VERBS = (
     r"corrected|reinstalled|reassigned|deployed|replaced|reconnected|synchronized|synced"
 )
 COMPLETED = re.compile(
-    rf"^(?:i|we|it|support|the team)(?:['’]ve| have| has)? (?:just |now |already )?(?:{IT_VERBS})\s+\S"
+    rf"^(?:i|we|it|support|the team|our team)(?:['’]ve| have| has)? "
+    rf"(?:just |now |already |successfully |went ahead and |gone ahead and )*(?:{IT_VERBS})\s+\S"
+    rf"|^(?!reset\b)(?:{IT_VERBS})\s+\S"
     rf"|\b(?:access|permissions?|assignment|account|password|membership|license|role|settings?) "
-    rf"(?:was|were|has been|have been|is now) (?:{IT_VERBS})\b", re.I)
+    rf"(?:was|were|has (?:now )?been|have (?:now )?been|is now) (?:successfully |now )?(?:{IT_VERBS})\b", re.I)
 PENDING = re.compile(
     r"\b(?:i|we|it|support)(?:['’]ll| (?:will|can|could|should|might|may|need to|plan to|tried to|"
     r"am going to|are going to|have to))\b|\b(?:do not|don['’]t|never|haven['’]t|not yet|did not)\b", re.I)
-IMAGE = re.compile(r"\b(?:screen ?shots?|attached image|pictured steps|image below)\b", re.I)
-BARE_WORK = re.compile(r"^\s*(?:that|this|it|those steps)\s+(?:worked|fixed it|works now|did the trick)\b", re.I)
+IMAGE_INSTRUCTIONS = re.compile(
+    r"\b(?:see|refer to|follow|check|open|use|look at)\b.{0,60}\b(?:screen ?shots?|image)\b"
+    r"|\b(?:steps|instructions|directions)\b.{0,40}\b(?:screen ?shots?|image)\b"
+    r"|\b(?:screen ?shots?|image)\b.{0,40}\b(?:steps|instructions|directions)\b", re.I)
+BARE_WORK = re.compile(
+    r"^(?:thanks[,.! ]+)?(?:(?:that|this|it|those steps)\s+(?:worked|fixed it|works now|did the trick)|"
+    r"(?:all )?working now)\b", re.I)
 DIRECT_ACK = re.compile(
     r"\b(?:it|that|this|the fix|the steps|the instructions|those steps) "
-    r"(?:worked|works now|did the trick|fixed (?:it|the issue))\b"
-    r"|\b(?:it|everything)(?: is|['’]s) (?:now )?working\b", re.I)
+    r"(?:worked|works now|did the trick|did it|fixed (?:it|the issue|the problem))\b"
+    r"|\b(?:it|everything)(?: is|['’]s) (?:now )?(?:working|fixed|resolved)\b"
+    r"|(?:^|[.!,:]\s*)(?:(?:all )?working now|works now|all good now|that resolved it)\b"
+    r"|\bi(?:['’]m| am) (?:back in|in now)(?=[!.,\s]*$|[!.,])"
+    r"|\bi(?: can|(?:['’]m| am| was) (?:now )?able to) (?:now )?get in(?: now| again)?(?=[.! ,]*$|[!.,])", re.I)
 HYPOTHETICAL = re.compile(
     r"\?|\b(?:if|once|when) i (?:can|(?:am|was) able)\b|"
-    r"\b(?:hopefully|briefly|initially|probably|maybe|but|except|still|will try|used to)\b", re.I)
+    r"\b(?:hope|hoping|hopefully|briefly|initially|probably|maybe|but|except|still|will try|used to|"
+    r"not sure|not certain|if everything|once it|when it|unless|until|no idea|"
+    r"might|seems?|only for|however|wish|wonder|if it|if that|whether|said|says|told me)\b", re.I)
 LOW_SIGNAL = set("able access after also another because does employee everything from have here into "
                  "issue just like now only open please problem restart retry sign something still steps "
                  "that their then there thanks this those ticket try until user when will with worked "
                  "working would your".split())
 SUCCESS = re.compile(
     r"\b(?:i(?:['’]m| am| was) (?:now )?able to|i can (?:now )?(?:open|sign in|log in|access|see|connect|"
-    r"print|send|use|launch|edit|find|approve)|i (?:found|successfully (?:opened|installed|signed in|logged in|"
-    r"connected|submitted|accessed|sent)|(?:signed|logged) in successfully)|"
-    r"(?:it|that|this|the fix|the steps|the instructions) (?:worked|works now|did the trick|fixed (?:it|the issue))|"
-    r"(?:it|everything) (?:is|['’]s) (?:now )?working)\b", re.I)
+    r"print|send|use|launch|edit|find|approve|download|save|submit|sync|share|install|join|upload)|"
+    r"i (?:found|successfully (?:opened|installed|signed in|logged in|"
+    r"connected|submitted|accessed|sent)|(?:signed|logged) in successfully))\b", re.I)
 FAILURE = re.compile(
     r"\b(?:did(?:n['’]t| not) work|still (?:can(?:not|['’]t)|unable|does(?:n['’]t| not) work|"
     r"(?:getting|seeing|receiving) (?:the|an) error|broken|failing|stuck)|"
-    r"(?:no longer|not) (?:working|able to)|can(?:not|['’]t) (?:open|log in|sign in|access|connect)|"
-    r"same (?:error|problem|issue)|(?:issue|error|problem) (?:is )?back|failed again|stopped working)\b", re.I)
+    r"(?:no longer|not) (?:working|able to|fixed|resolved)|(?:does|did)(?:n['’]t| not) (?:work|fix|help)|"
+    r"can(?:not|['’]t) (?:open|log in|sign in|access|connect|get in|use|print|save|launch|sync|send)|"
+    r"same (?:error|problem|issue)|(?:issue|error|problem) (?:is back|returned|came back)|"
+    r"(?:failed|broken|failing|stuck|broke|having trouble) again|stopped working|unable to|"
+    r"(?:issue|problem|error) (?:remains|persists)|still (?:does not|doesn't|not|getting|seeing|having))\b", re.I)
 UNLINKED = re.compile(
     r"\b(?:called me|over the phone|on (?:our|the) call|(?:had|did) a (?:zoom|teams|slack) call|"
     r"(?:fixed|solved|resolved) (?:it )?(?:myself|on my own)|someone else|figured it out myself|"
-    r"another workaround|different solution)\b", re.I)
+    r"another workaround|different solution|co[- ]?worker|colleague|teammate|my manager|"
+    r"(?:worked|works|fixed it) for (?!me\b)\w+|bot (?:said|fixed|did|suggested))\b", re.I)
+QUOTED = re.compile(
+    r"^[ \t]*(?:>|On .{1,500} wrote:|From:|[- ]+Original Message[- ]+|Begin forwarded message:|--\s*$)", re.I | re.M)
 CONDITIONS = re.compile(r"(?im)^\s*(?:if|when|for|on|after|before)\s+.+$")
 DONE_STATUS = re.compile(r"\b(?:closed|resolved|complete[d]?|done)\b", re.I)
 
@@ -87,6 +122,8 @@ def body_text(value):
     if not isinstance(content, list):
         return ""
     text = "".join(body_text(child) for child in content)
+    if kind == "blockquote":
+        return "\n> " + text + "\n"
     return text + "\n" if kind in ("paragraph", "heading", "listItem", "codeBlock") else text
 
 
@@ -125,7 +162,7 @@ def native_origin(channel, dropdown, description, comments):
 
 
 def human(author):
-    return (author.get("accountId") and author.get("accountType") != "app"
+    return (author.get("accountId") and author.get("accountType") in {"atlassian", "customer"}
             and not BOT.search(author.get("displayName") or ""))
 
 
@@ -150,25 +187,42 @@ class Action:
     screenshot_only: bool
 
 
+def fresh_text(text):
+    """Discard email history and strip presentation markup from the new reply."""
+    text = QUOTED.split(text.replace("\r\n", "\n"), maxsplit=1)[0]
+    text = re.sub(r"\*\*|__|\x60|(?<!\w)\*(?=\w)|(?<=\w)\*(?!\w)", "", text)
+    return GREETING.sub("", text.strip()).strip()
+
+
 def classify_action(text):
     """Identify the intervention, independently of the employee's confirmation."""
-    it = employee = False
+    it = employee = pictured = False
     evidence = []
-    for clause in re.split(r"[\r\n]+|(?<=[.!?;])\s+|,?\s+and\s+(?=please\s+)|,\s+(?=then |please )", text, flags=re.I):
+    for clause in re.split(r"[\r\n]+|(?<=[.!?;])\s+|,?\s+and\s+(?=please\s+)|,\s+(?=then |please )",
+                           fresh_text(text), flags=re.I):
         clause = re.sub(r"^(?:[-*•]|\d+[.)])\s*", "", clause.strip())
-        if (not clause or "?" in clause or clause.startswith(">") or BOT_TEXT.search(clause)
-                or PENDING.search(clause) or UNCERTAIN_STEPS.search(clause)):
+        if (not clause or BOT_TEXT.search(clause) or PENDING.search(clause)
+                or UNCERTAIN_STEPS.search(clause) or UNLINKED.search(clause)):
             continue
-        clause = re.sub(r"^(?:if|when|for|on|after|before)\s+[^,]{1,120},\s*", "", clause, flags=re.I)
-        if COMPLETED.search(clause):
+        clause = LEAD_IN.sub("", clause)
+        if FAILURE.search(clause) or ("?" in clause and not re.match(r"^(?:can|could|would) you\b", clause, re.I)):
+            continue
+        # A request to send an image or a screenshot supplied for context is
+        # different from directing the employee to steps visible only in an image.
+        if IMAGE_INSTRUCTIONS.search(clause) and not re.search(r"\bfor (?:reference|context)\b", clause, re.I):
+            pictured = True
+        if COMPLETED.search(clause) and "?" not in clause and not re.match(r"^(?:if|when|once)\b", clause, re.I):
             it = True
-        elif ACTION.search(clause) and not IMAGE.search(clause):
-            employee = True
         else:
-            continue
+            clause = POLITE.sub("", clause)
+            if not ACTION.search(clause) or re.match(
+                    r"^(?:check|open|use|download|click|send|follow) (?:on )?(?:the |this |attached |a )*"
+                    r"(?:screen ?shot|image|attachment|link|instructions)\b", clause, re.I):
+                continue
+            employee = True
         evidence.append(clause)
     actor = "Shared" if it and employee else "IT" if it else "Employee" if employee else "Unclear"
-    return Action(actor, "\n".join(evidence), bool(IMAGE.search(text)) and not employee)
+    return Action(actor, "\n".join(evidence), pictured and not employee)
 
 
 def signals(text):
@@ -188,6 +242,17 @@ class Pair:
     screenshot_only: bool
 
 
+def closure_only(text):
+    rest = re.sub(
+        r"\b(?:i|we)(?:'ll| will| can| am| are| would| need to| plan to) "
+        r"(?:now |go ahead and |be |going to |proceed to )*"
+        r"(?:clos(?:e|ing)|resolv(?:e|ing)|mark (?:this|the) (?:ticket|request|issue) as (?:closed|resolved))\b",
+        "", text, flags=re.I)
+    return rest != text and not PENDING.search(rest) and not re.search(
+        r"\b(?:reassign|reset|restore|grant|change|install|restart|failed|unsolved|unresolved|still broken)\b",
+        rest, re.I)
+
+
 def select_pair(fields, comments, history, analyst_ids):
     reporter = fields.get("reporter") or {}
     assignee = fields.get("assignee") or {}
@@ -203,17 +268,20 @@ def select_pair(fields, comments, history, analyst_ids):
     outstanding, accepted = None, None
     for comment in ordered:
         author = comment.get("author") or {}
-        text = body_text(comment.get("body")).strip()
+        text = fresh_text(body_text(comment.get("body")))
         if not text:
             continue
         if (not human(author) or BOT_TEXT.search(text) or comment.get("jsdPublic") is False
                 or comment.get("visibility")):
-            if classify_action(text).solution:
-                outstanding = None
+            if (classify_action(text).solution or COMPLETED.search(text)
+                    or UNLINKED.search(text) or BOT_TEXT.search(text)):
+                outstanding = accepted = None
             continue
         account = author.get("accountId")
         if account in permitted:
             action = classify_action(text)
+            if accepted and not action.solution and not UNLINKED.search(text) and closure_only(text):
+                continue
             if action.solution:
                 # The latest documented intervention supersedes earlier advice.
                 outstanding = (comment, action, "\n".join(CONDITIONS.findall(text)))
@@ -228,11 +296,15 @@ def select_pair(fields, comments, history, analyst_ids):
         if FAILURE.search(text) or UNLINKED.search(text):
             outstanding = accepted = None
             continue
-        if outstanding is None or HYPOTHETICAL.search(text) or not SUCCESS.search(text):
+        if outstanding is None or HYPOTHETICAL.search(text):
             continue
         analyst, action, conditions = outstanding
-        if not DIRECT_ACK.search(text) and not (signals(text) & signals(problem_context + "\n" + action.solution)):
-            continue
+        if not DIRECT_ACK.search(text):
+            if not SUCCESS.search(text) or re.search(
+                    r"\b(?:instructions?|link|screen ?shot|guide|article|attachment)\b", text, re.I):
+                continue
+            if not (signals(text) & signals(problem_context + "\n" + action.solution)):
+                continue
         earlier = timestamp(analyst["created"])
         later = timestamp(comment["created"])
         updated = timestamp(analyst.get("updated") or analyst["created"])
