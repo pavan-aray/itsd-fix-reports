@@ -1,5 +1,7 @@
 # Synthetic article retrieval benchmark
 
+[Long article results and chunking recommendation](LONG.md) · [Explore competing procedures and missing answers](long-comparison.html)
+
 [Explore both question sets](comparison.html) · [Read the manual review of all 16 misses](REVIEW.md) · [Revised rankings](revised-results.json) · [Original baseline](results.json)
 
 ## Results
@@ -36,7 +38,7 @@ The original ranker treated presence on both lists as stronger evidence than a l
 
 Development experiments also included a local MiniLM cross-encoder on the original synthetic candidates and a local generative model on the six shared errors. The final runner uses only the two pinned embedding models. It needs neither an extra model download nor a generative call.
 
-These are authored, answerable questions over short articles. There is no missing-answer class. The scores do not estimate real traffic or show whether Dottie ingested, retrieved or used these articles. A useful next evaluation would include long documents, stale versions, competing procedures and unanswerable requests. The live Jira job continues to use its existing BM25 review. No Slack, Confluence, Jira, employee or Dottie content enters this experiment.
+These are authored, answerable questions over short articles. The [separate long article test](LONG.md) includes competing procedures and unanswerable requests. Neither benchmark measures stale versions or shows whether Dottie ingested, retrieved or used these articles. The live Jira job continues to use its existing BM25 review. No Slack, Confluence, Jira, employee or Dottie content enters this experiment.
 
 ## Reproduce
 
