@@ -110,6 +110,35 @@ def dense(chunks, texts):
     return outputs
 
 
+def focus(text):
+    """Separate the requested operation from a rejected alternative or a second task."""
+    contrast = re.split(r"\b(?:instead of|rather than|as opposed to)\b",text,flags=re.I)
+    if len(contrast)>1 and len(contrast[0].split())>=4:
+        return "contrast",contrast[0].rstrip(", ?")+"?"
+    parts = re.split(r"\band\b|\?\s+",text,flags=re.I)
+    if len(parts)>1 and len(parts[-1].split())>=5 and "." not in parts[-1]:
+        return "additional", parts[-1].strip()
+    return "", ""
+
+
+def probes_for(chunks,texts,rankings):
+    """Score a focused probe against the same two complete sets of section vectors."""
+    from qdrant_client import QdrantClient
+    probes = [(i,focus(q)[1]) for i,q in enumerate(texts) if focus(q)[0]]
+    result = [None]*len(rankings)
+    if not probes:
+        return result
+    h.check_model(article=True)
+    docs = [{"id":c["id"],"title":c["title"],"body":c["heading"]+"\n"+c["text"]} for c in chunks]
+    with closing(QdrantClient(path=str(h.DB),check_compatibility=False)) as db:
+        name,_ = h.build_collection(db,docs,article=True)
+        vectors = h.embed([q for _,q in probes],query=True,article=True)
+        for (i,_),v in zip(probes,vectors,strict=True):
+            scores = h.dense_scores(db,name,v,docs)
+            result[i] = [round(scores[chunks[group[0][0]]["id"]],8) for group in rankings[i]]
+    return result
+
+
 def infer(chunks, texts, models):
     rankings = dense(chunks,texts)
     print("Ranked",len(texts),"questions. Running local cross-encoders.", flush=True)
@@ -121,7 +150,8 @@ def infer(chunks, texts, models):
             primary.append(models.score(query,chunks[primary[0]]["text"],entailment=True))
         if (j+1)%30 == 0:
             print(j+1,"questions checked",flush=True)
-    return {"identity":identity(chunks,texts),"features":rankings}
+    return {"identity":identity(chunks,texts),"features":rankings,
+            "probes":probes_for(chunks,texts,rankings)}
 
 
 def cache(dataset):
