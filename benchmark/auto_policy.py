@@ -94,9 +94,12 @@ ACTION = re.compile(r"\b(?:how (?:can|do|could|would) (?:i|we)|can (?:i|we|(?:an
 
 # A condition on an action needs local evidence. Page-level word overlap can
 # join an ordinary instruction to an unrelated audience or trigger.
+RESTRICTED_OBJECT = r"only (?=\w+ (?:with|who|whose|that|where|in|from)\b)"
 GATE = re.compile(r"\b(?:(?:only|just)\s+(?:if|when|after|once|for|to)|based on|depending on|"
+                  + RESTRICTED_OBJECT + r"|"
                   r"(?:to|for) (?=\w+ (?:who|whose)\b))\b", re.I)
 LINK = re.compile(r"\b(?:only (?:if|when|after|once|for|to)|if|when|whenever|once|after|"
+                  + RESTRICTED_OBJECT + r"|"
                   r"based on|depending on|(?:to|for) \w+ (?:who|whose|with))\b", re.I)
 NEGATIVE = re.compile(r"\b(?:no|not|never|cannot|without|unable|unavailable|unsupported)\b|n['’]t\b", re.I)
 ALIASES = {
@@ -106,6 +109,8 @@ ALIASES = {
         ("send", "send deliver sent"),
         ("choose", "select choose chose chosen pick"),
         ("enroll", "enroll enrollment enrol enrolment"),
+        ("question", "question prompt"),
+        ("rating", "score rating"),
         ("approval", "approve approved approval"),
         ("withdraw", "cancel withdraw pull"),
         ("high", "high higher above over greater more exceed"),
@@ -149,7 +154,9 @@ def automatic_rule(query, source):
     for section in source.splitlines():
         if re.search(r"\b(?:enable|rule|routing)\b",section,re.I):
             for action, event in linked_clauses(section):
-                if not NEGATIVE.search(action) and subject & concepts(action) and condition & concepts(event):
+                if (not NEGATIVE.search(action) and subject & concepts(action)
+                        and condition and condition <= concepts(event)
+                        and bool(NEGATIVE.search(trigger[1])) == bool(NEGATIVE.search(event))):
                     return True
     return False
 
@@ -165,13 +172,17 @@ def conditional_support(query, winner, chunks, selected):
         condition, request = condition.split(",", 1)
     action = concepts(request)
     trigger = concepts(condition)
+    if not trigger:  # A role on its own can be the intended restriction.
+        trigger = set(terms(condition))
     variable = re.match(r"\s*which\s+(\w+)",condition,re.I)
     # Keep the result object and any explicit direction or threshold. A
     # different action with the same audience is insufficient.
     verbs = (OPERATIONS | {"show","send","choose"}) & action
     objects = action - verbs
     required = {w for w in trigger if NUMBER.fullmatch(w) or w in ("low","high")}
-    subjects = trigger - required - PREDICATES
+    # An entity shared with the main request cannot establish a new predicate
+    # about that entity. "Device" alone says nothing about its charge level.
+    subjects = trigger - required - PREDICATES - action
     remaining = [j for j,c in enumerate(chunks) if c["id"] == winner["page"] and j not in selected]
     for i in selected + remaining:
         passage = chunks[i]["text"]
@@ -179,6 +190,7 @@ def conditional_support(query, winner, chunks, selected):
             if NEGATIVE.search(result) or bool(NEGATIVE.search(condition)) != bool(NEGATIVE.search(rule)):
                 continue
             outcome, facts = concepts(result), concepts(rule)
+            facts |= trigger & FRAMING & set(terms(rule))
             if variable:
                 # An event performed by a role is not a branch on its identity.
                 field = re.escape(variable[1])
@@ -203,6 +215,17 @@ def conditional_support(query, winner, chunks, selected):
     return "No cited instruction links the requested action to that condition or audience."
 
 
+def cancellation(request, source):
+    """A withdrawal can stop a pending operation before it starts."""
+    pending = re.search(r"\b(?:cancel|pull|withdraw|stop)\b(.+?)\bbefore\b",request,re.I)
+    if not pending:
+        return False
+    subject = concepts(pending[1])
+    return any("withdraw" in concepts(s) and "before" in s and not NEGATIVE.search(s)
+               and (not subject or subject & concepts(section))
+               for section in source.splitlines() for s in BOUNDARY.split(section))
+
+
 def gap(query, a):
     source, words = a["source"], a["words"]
     if a["dense"] < .39 and a["cross"] < 0:
@@ -219,15 +242,21 @@ def gap(query, a):
     asks = ACTION.findall(query)
     for verb in asks:
         if stem(verb.lower()) in OPERATIONS:
+            if verb.lower() == "stop" and cancellation(query,source):
+                continue
             if stem(verb.lower()) not in words:
                 return "The requested operation is absent from the procedure."
             context = set(terms(query))
             if len(context)>=4 and len(context & words) < .4*len(context):
                 return "The action matches but its object or operating context is missing."
     # Check requested side effects even in a statement followed by "How?".
-    for verb in re.findall(r"\b(?:and|then|also)\s+(\w+)\b",query,re.I):
-        if stem(verb.lower()) in OPERATIONS - words:
+    for verb, obj in re.findall(r"\b(?:and|then|also)\s+(\w+)(?:\s+an?\s+(\w+))?",query.lower()):
+        if stem(verb) not in OPERATIONS:
+            continue
+        if stem(verb) not in words:
             return "The procedure does not cover the linked operation."
+        if obj and not any({stem(verb),stem(obj)} <= set(terms(s)) for s in BOUNDARY.split(source)):
+            return "The linked operation applies to a different object."
     extra = re.search(r"\bwhile (?:keeping|retaining|using|saving) .+? as an? (\w+)",query,re.I)
     if extra and stem(extra[1].lower()) not in words:
         return "The procedure does not establish the requested secondary use."
@@ -259,6 +288,10 @@ def gap(query, a):
     request = re.match(r"how (?:do|can|could) (?:i|we) (change|modify|adjust|set|view|see|find) (.+)",query,re.I)
     if request:
         targets = terms(request[2])
+        # In a library context a list of titles is the list of books.
+        if targets and targets[0] == "book" and re.search(r"\b(?:library|reading room|catalog)\b",source):
+            if "book" not in words:
+                targets[0] = stem("title")
         if targets and targets[0] not in words and request[1].lower() in ("view","see","find"):
             return "The requested field is absent from the article."
         history = re.search(r"\b(?:last|first|most recently)\s+(\w+ed)\b",request[2],re.I)
@@ -280,8 +313,7 @@ def gap(query, a):
         referential = re.match(r"(?:what\b|(?:will|does|would|is) (?:that|this|it)\b)",part,re.I)
         # A pronoun can refer back to a scheduled item. Look for a documented
         # cancellation with the same timing rather than requiring a noun again.
-        withdrawal = (re.search(r"\b(?:cancel|pull|withdraw) (?:it|that|this) before\b",part,re.I)
-                      and any("withdraw" in concepts(s) and "before" in s for s in BOUNDARY.split(source)))
+        withdrawal = cancellation(part,source)
         if not referential and not withdrawal and len(targets)>=2 and a["probe"] < .40 and (
                 not words.intersection(targets) or
                 (len(words.intersection(targets))<=1 and a["probe"] < .35) or

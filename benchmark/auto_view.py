@@ -77,7 +77,10 @@ blockquote{margin:4px 0;padding:10px 14px;border-left:3px solid #65a995;backgrou
 was returned. Choosing the correct article and quoting the reference section are separate checks.</p>
 <div class="line">
 <nav aria-label="Question set">
-<button data-set="transfer" aria-pressed="true">Unseen</button>
+<button data-set="all" aria-pressed="true">All sets</button>
+<button data-set="check" aria-pressed="false">Follow-up</button>
+<button data-set="conditions" aria-pressed="false">Conditions</button>
+<button data-set="transfer" aria-pressed="false">Transfer</button>
 <button data-set="new" aria-pressed="false">First test</button>
 <button data-set="prior" aria-pressed="false">Prior</button>
 </nav>
@@ -105,7 +108,7 @@ was returned. Choosing the correct article and quoting the reference section are
 const byId = id => document.getElementById(id);
 const {details:rows,titles} = JSON.parse(byId("data").textContent);
 const sets = document.querySelectorAll("[data-set]");
-let dataset = "transfer";
+let dataset = "all";
 let choice = "All";
 
 const correct = (r, key) => r.expected != null && r[key] === r.expected;
@@ -213,8 +216,11 @@ function entry(row) {
   });
   return card;
 }
+function casesFor(name) {
+  return name === "all" ? rows : rows.filter(r => r.dataset === name);
+}
 function render() {
-  const group = rows.filter(r => r.dataset === dataset);
+  const group = casesFor(dataset);
   for (const btn of sets) btn.setAttribute("aria-pressed",btn.dataset.set === dataset);
   summary(group);
   for (const btn of byId("filters").children) {
@@ -236,7 +242,7 @@ function render() {
   matches.forEach((r,i) => { entry(r).open = i === 0; });
 }
 for (const btn of sets) {
-  btn.textContent += " · " + rows.filter(r => r.dataset === btn.dataset.set).length;
+  btn.textContent += " · " + casesFor(btn.dataset.set).length;
   btn.onclick = () => { dataset = btn.dataset.set; render(); };
 }
 for (const name of Object.keys(filters)) {

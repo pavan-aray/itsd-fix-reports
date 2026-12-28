@@ -104,6 +104,34 @@ class ValidationTest(TestCase):
         chunks[-1]["text"] = "Send an alert when stock drops below 1.5, and email the owner when fuel is low."
         self.assertEqual(policy.verify(query,self.pair,chunks)["page"],"a")
 
+    def test_visibility_depends_on_the_answer_not_just_field_order(self):
+        q = "Can I show a follow-up question only to people who gave a low rating?"
+        chunks = [dict(c,title="Feedback",heading="Fields",text="Make the second question optional.")
+                  for c in self.chunks]
+        for instruction, supported in (
+            ("Add a score and display the next question.",False),
+            ("Display the prompt when the score is high.",False),
+            ("When the score is low, display the prompt.",True),
+            ("Display the second question only if the rating is low.",True),
+        ):
+            with self.subTest(instruction=instruction):
+                chunks[0]["text"] = instruction
+                self.assertEqual(policy.verify(q,self.pair,chunks)["page"],"a" if supported else None)
+
+    def test_shared_entity_does_not_substitute_for_trigger(self):
+        chunks = [dict(c,title="Fleet",heading="Alerts",
+                       text="Send a vehicle alert only if the vehicle is parked.") for c in self.chunks]
+        for state, answer in (("parked","a"),("overheating",None)):
+            q = "Can I send a vehicle alert only if the vehicle is " + state + "?"
+            self.assertEqual(policy.verify(q,self.pair,chunks)["page"],answer)
+
+    def test_action_on_an_unrelated_object_cannot_satisfy_a_second_request(self):
+        chunks = [dict(c,title="Calendar",heading="Inspections",
+                       text="Download the plan. Schedule a meeting.") for c in self.chunks]
+        for obj, answer in (("meeting","a"),("delivery",None)):
+            q = "How do I download the plan and schedule a " + obj + "?"
+            self.assertEqual(policy.verify(q,self.pair,chunks,[.8,.2])["page"],answer)
+
     def test_missing_clause_and_contrast_are_independent_signals(self):
         self.assertEqual(signals.focus("How do I print at work instead of at home?"),
                          ("contrast","How do I print at work?"))
@@ -122,7 +150,8 @@ class ValidationTest(TestCase):
 class AutoReplayTest(TestCase):
     def test_full_command_scores_all_sources_then_saves_without_review(self):
         def local_scores(chunks, texts, models):
-            ds = {90:"prior",120:"new",140:"transfer",170:"conditions"}[len(chunks)]
+            ds = {(90,180):"prior",(120,36):"new",(140,24):"transfer",
+                  (170,36):"conditions",(170,24):"check"}[len(chunks),len(texts)]
             self.assertTrue(all(type(t) is str for t in texts))
             return json.loads(signals.cache(ds).read_text(encoding="utf-8"))
 
@@ -150,12 +179,12 @@ class AutoReplayTest(TestCase):
                 signals.h,"local_request",side_effect=AssertionError):
             results = auto.report()
         self.assertEqual(results,json.loads(auto.OUTPUT.read_text(encoding="utf-8")))
-        self.assertEqual(len({r["id"] for r in results["details"]}),276)
+        self.assertEqual(len({r["id"] for r in results["details"]}),300)
         survey = next(r for r in results["details"] if r["id"] == "t017")
         self.assertIsNone(survey["after"])
         self.assertIn("condition",survey["reason"])
         for subset, size, valid in (("prior",180,120), ("new",36,24), ("transfer",24,16),
-                                    ("conditions",36,24)):
+                                    ("conditions",36,24), ("check",24,12)):
             table = results["summary"][subset]["all"]
             self.assertEqual(table["answerable"],valid)
             self.assertEqual(table["unsupported"],size-valid)
