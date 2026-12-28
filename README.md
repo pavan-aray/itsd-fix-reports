@@ -1,8 +1,8 @@
 # ITSD fix reports
 
-The [daily Confluence check](connectors/kb-monitor.md) compares article fingerprints with a private local baseline. It runs independently of drafting and publication.
+The connected Monday job [refreshes Confluence](connectors/kb-monitor.md) before scanning Jira. It compares article fingerprints with a private local baseline and builds the weekly BM25 index in memory.
 
-The [private knowledge review](connectors/README.md) runs after the connected Jira draft. It compares fixes with current Confluence sections in memory and gives reviewers a separate weekly tab with article links and suggested actions.
+The [private knowledge review](connectors/README.md) reuses that index after draft verification. The separate [synthetic retrieval benchmark](benchmark/README.md) compares BM25, cosine search and hybrid retrieval in a local Qdrant database. Only the fictional test corpus enters the embedding model.
 
 For the **Monday scanner**, use the [Apps Script setup and operating guide](apps-script/README.md). It prepares a private draft from Jira, compares four completed weeks and publishes the existing **Weekly intake** only after the reviewer approves. Each newly qualifying ticket appears once. Up to five recurring groups lead the report. Review decisions stay in the existing queue.
 

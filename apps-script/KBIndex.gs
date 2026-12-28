@@ -82,7 +82,7 @@ var KBIndex = (function () {
     flush();
   }
 
-  function build(pages) {
+  function build(pages, options = {}) {
     check(Array.isArray(pages) && pages.length && pages.length <= 2000);
     const ids = new Set(), urls = new Set(), docs = [], postings = new Map();
     let size = 0, totalTerms = 0, indexedPages = 0;
@@ -142,7 +142,12 @@ var KBIndex = (function () {
           return {id, title, url, heading, text, score: scores.get(index)};
         });
     }
-    return {search, stats};
+    const index = {search, stats};
+    // Let offline comparisons reuse the exact indexed passages, in corpus order.
+    if (options.includePassages === true) {
+      index.passages = () => docs.map(({id, title, heading, text}) => ({id, title, heading, text}));
+    }
+    return index;
   }
 
   return {build};

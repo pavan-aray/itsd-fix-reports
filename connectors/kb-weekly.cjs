@@ -6,7 +6,17 @@ const KBWeekly = (() => {
   const check = ok => { if (!ok) throw Error('Verify private KB review state.'); };
   const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 
-  async function run(config, host, modules) {
+  async function run(config, host, modules, prepared) {
+    // A failed or discarded Monday refresh must never silently fall back to
+    // collecting live pages after Jira. Keep the standalone backfill path.
+    if (arguments.length > 3 || (modules.Monday && config.source?.label === 'Draft')) {
+      check(modules.Monday && prepared);
+      return modules.Monday.use(prepared,config,session => review(config,host,modules,session));
+    }
+    return review(config,host,modules);
+  }
+
+  async function review(config, host, modules, session) {
     const {Review, Catalog, Index, Sheet} = modules;
     const {week, privateId, site, space, source, firstRow, sheetId} = config;
     check(privateId && source && (source.label === 'Draft' ?
@@ -40,12 +50,13 @@ const KBWeekly = (() => {
       }
     }
     const inputs = Review.fromDraft(start.rows,firstRow,enrich);
-    const catalog = await Catalog.collect({site,space,search:host.search,readPage:host.readPage});
-    const report = Review.build({site,rows:inputs,catalog,index:Index});
+    const report = session ? await session.build(inputs) : Review.build({site,rows:inputs,index:Index,
+      catalog:await Catalog.collect({site,space,search:host.search,readPage:host.readPage})});
     const plan = Sheet.plan({report,sheetId,title,week,source});
     const summary = {counts:report.counts,stats:report.stats,fixes:inputs.length,
       links:report.rows.filter(r => r.article).length,sheetId};
     const before = await inspect();
+    if (session) session.validate();
     check(before.modified === start.modified && before.existing === start.existing &&
       JSON.stringify(before.rows) === baseline);
     if (!before.existing) {

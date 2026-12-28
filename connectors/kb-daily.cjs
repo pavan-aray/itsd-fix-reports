@@ -134,13 +134,14 @@ const KBDaily = (() => {
   }
   // Scheduled entry point. Pin setup to the separate, explicit first run.
   // Read back the ledger and return aggregates only to the scheduler.
-  async function scheduledCheck({site,space,workdir,exec,search,readPage,Monitor,Catalog,Digest}) {
-    const result = await run({site,space,workdir,exec,Monitor,Catalog,Digest,
+  async function scheduledCheck({site,space,workdir,exec,search,readPage,Monitor,Catalog,Digest,forceFull=false}) {
+    const result = await run({site,space,workdir,exec,Monitor,Catalog,Digest,forceFull,
       search:reader(search),readPage:reader(readPage)});
     const saved = await ledger({workdir,exec})('status');
     const counters = ['added','renamed','changed','versionOnly','missing','returned','unchanged',
       'visible','unseen'];
-    if (!saved.initialized || saved.lastRun?.run !== result.run ||
+    if (!saved.initialized || (forceFull && (!result.full || !saved.lastRun?.full)) ||
+        saved.lastRun?.run !== result.run ||
         saved.lastRun.status !== 'committed' || saved.revision !== result.revision ||
         saved.lastSuccess !== result.lastSuccess || saved.lastFull !== result.lastFull ||
         saved.visible !== result.counts.visible || saved.unseen !== result.counts.unseen ||

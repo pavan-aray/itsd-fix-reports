@@ -34,7 +34,8 @@ const KBCatalog = (() => {
     throw Error('Page limit');
   }
 
-  async function fetchBody(site, space, readPage, {id,title}) {
+  async function fetchBody(site, space, readPage, entry, matchesVersion) {
+    const {id,title} = entry;
     let doc;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -50,7 +51,8 @@ const KBCatalog = (() => {
         (doc.spaceKey != null && doc.spaceKey !== space) ||
         (doc.space?.key != null && doc.space.key !== space) ||
         doc.truncated || doc.isTruncated || doc.body?.truncated || doc.body?.isTruncated ||
-        typeof body !== 'string' || body.length > MAX_BODY || !body.trim()) return null;
+        typeof body !== 'string' || body.length > MAX_BODY || !body.trim() ||
+        (matchesVersion && !matchesVersion(entry,doc))) return null;
     // Keep intranet destinations, ticket references and personal contact
     // details out of the search terms. Only the approved page ID is linked.
     const filtered = body.replace(/\b[A-Z][A-Z0-9_]{1,14}-\d{3,}\b/g,'[ref]')
@@ -76,7 +78,7 @@ const KBCatalog = (() => {
   }
 
   async function collect(options) {
-    const {site, space, search, readPage} = options || {};
+    const {site, space, search, readPage, matchesVersion} = options || {};
     validate(site, space, search);
     if (typeof readPage !== 'function') throw Error('Invalid knowledge source settings.');
     try {
@@ -87,7 +89,7 @@ const KBCatalog = (() => {
       async function worker() {
         while (next < entries.length && size <= MAX_TOTAL) {
           const i = next++;
-          const page = await fetchBody(site, space, readPage, entries[i]);
+          const page = await fetchBody(site, space, readPage, entries[i], matchesVersion);
           if (page) size += page.body.length;
           results[i] = page;
         }

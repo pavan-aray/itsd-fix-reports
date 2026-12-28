@@ -129,7 +129,10 @@ test('weekly full audit detects silent link changes even before the previous com
   assert.equal(stats.overdue,false);
   assert.equal(stats.fetched,1);
   assert.notEqual(audit.rows[0].body,old.rows[0].body);
-  const delayed = await fixture(f.snapshot()).invoke({now:now+2*86400000});
+  const onTime = await fixture(f.snapshot()).invoke({now:now+7*86400000+300000});
+  assert.equal(onTime.overdue,false);
+  assert.equal(onTime.full,true);
+  const delayed = await fixture(f.snapshot()).invoke({now:now+9*86400000});
   assert.equal(delayed.overdue,true);
   assert.equal(delayed.full,true);
   assert.equal((await fixture(f.snapshot()).invoke({forceFull:true})).fetched,1);

@@ -127,7 +127,8 @@ const KBMonitor = (() => {
       throw Error('Check KB state or local clock.');
     // Compare calendar days. Last week's completion may be several minutes
     // later than today's scheduled start. Reconcile fully after missed runs.
-    const overdue = snapshot.initialized && now - Date.parse(snapshot.lastSuccess) > 1.5 * DAY;
+    // A Monday run can start a little later than the previous week's job.
+    const overdue = snapshot.initialized && now - Date.parse(snapshot.lastSuccess) > 8 * DAY;
     const full = initialize || forceFull || overdue ||
       Math.floor(now / DAY) - Math.floor(Date.parse(snapshot.lastFull) / DAY) >= 7;
     async function inventory() {

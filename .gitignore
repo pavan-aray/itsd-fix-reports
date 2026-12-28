@@ -18,3 +18,5 @@ reports/
 appsscript.local.json
 *.sqlite*
 local-only/
+benchmark/.qdrant/
+benchmark/.venv/

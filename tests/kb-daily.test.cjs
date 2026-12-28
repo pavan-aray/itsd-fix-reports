@@ -25,18 +25,20 @@ test('scheduled check requires a matching committed readback and exposes aggrega
     lastFull:modified,lastSuccess:modified,counts:{...counts,private:'sensitive'}};
   const saved = {initialized:true,revision:4,visible:2,unseen:0,pending:0,lastFull:modified,
     lastSuccess:modified,lastRun:result};
-  async function check(overrides) {
+  async function check(overrides,forceFull=false) {
     const io = host(cmd => {
       assert.equal(cmd,cli+'status');
       return reply({...saved,...overrides});
     });
-    return Daily.check({...io,initialize:true,Monitor:{run:async options => {
+    return Daily.check({...io,initialize:true,forceFull,Monitor:{run:async options => {
       assert.equal(options.initialize,false);
+      assert.equal(options.forceFull,forceFull);
       return result;
     }}});
   }
   const ok = await check();
   assert.deepEqual(ok.counts,counts);
+  await assert.rejects(check({},true),{code:'invalid_state'});
   assert.doesNotMatch(JSON.stringify(ok),/sensitive|private|abababab/);
   for (const input of [{revision:5},{lastRun:null},{lastRun:{...result,counts:{...counts,changed:1}}},
     {initialized:false},{lastRun:{...result,status:'failed'}},{visible:1}])

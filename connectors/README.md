@@ -1,46 +1,41 @@
-# Private KB review for the Jira weekly scanner
+# Monday KB refresh and private Jira review
 
-See the [daily change monitor](kb-monitor.md) for independent document checks, storage and recovery.
-
-The connected Monday job runs this step once after it has saved and verified the private draft. It does not run during Jira pagination, ranking, publication or hold operations. It leaves the shared sheet, ranks, history, approval and Dottie's knowledge unchanged. The standalone Apps Script deployment and the Python CLI are independent of this connected job.
+The weekly heartbeat calls [the KB job](kb-job.cjs) once, in the same transient invocation as the connected Jira scanner. First it verifies Confluence revisions and builds the in-memory index. Then it runs the existing Jira draft callback. Only after a verified draft does it use that same index to prepare the private KB review. No production embeddings, FAQ writes, Slack reads, shared report changes or automatic publication occur here. This path is separate from the deployed Apps Script and standalone Python report commands.
 
 ## Connected host
 
-Run in the same authorized, transient connector runtime as the Jira scanner. Load the files below as separate scripts, returning the named binding from each. Never send live inputs to Node, temporary files, console logs, a chat, a model or another index service. Tests use fictional examples.
-
-| Module key | Source | Binding |
-| --- | --- | --- |
-| Index | ../apps-script/KBIndex.gs | KBIndex |
-| Catalog | kb-source.cjs | KBCatalog |
-| Review | kb-review.cjs | KBReview |
-| Sheet | kb-sheet.cjs | KBSheet |
-| Host | kb-host.cjs | KBHost |
-| Weekly | kb-weekly.cjs | KBWeekly |
-
-Supply six operations to `Host.connect`. Each read returns a parsed object and throws on connector errors. Strip connector envelopes before use.
+Resolve the expected owner, private workbook ID, approved site and space before starting. Use the [connector loader](kb-monitor.md) to obtain `job`. The loader supplies raw Confluence reads for the pre-scan step. Pass only parsed Drive and Sheets operations as `io` in the draft callback.
 
 - `permissions(id)` returns Drive metadata including id, shared and permissions with type, role and emailAddress. Resolve the owner independently from the signed-in profile.
-- `metadata(id)` returns native Sheets metadata including modified_time and tab properties. Check the exact known private workbook identity before calling the job.
+- `metadata(id)` returns native Sheets metadata including modified_time and tab properties.
 - `cells(args)` passes the bounded native Sheets read through unchanged.
-- `search(args)` and `readPage(args)` call Confluence search and get-content respectively. Inputs are a fixed approved space query or a listed page ID. No employee text enters either request.
-- `write(args)` passes a native Sheets batch to the verified private ID only. It must not retry a write automatically. The runner reads the tab after an ambiguous response.
+- `write(args)` passes a native Sheets batch to the verified private ID only. Never retry automatically. The runner reads the tab after an ambiguous response.
 
-The following is the call site inside the connector runtime. `modules` has the six keys above. `verified` contains the final eligible objects from the existing Jira job before display shortening. The only temporary join uses their keys. Limit it to the final draft after manual holds.
+The following callback wraps the existing connected scanner. `scanAndVerifyPrivateJiraDraft` represents the host's Jira workflow, including the existing verification of the private draft and hold tabs. Pass the function itself and start pagination only inside the callback. Keep the results, catalog and index in one invocation. Do not serialize the prepared handle or transfer it between runtimes.
 
 ~~~js
-const cfg = {
-  privateId, privateTitle, owner, site, space, week,
-  draft: {title: draftTitle, sheetId: draftGid, headers: WeeklyRanking.headers, count: verified.length},
-  source: {label: 'Draft', spreadsheetId: privateId, sheetId: draftGid},
-  firstRow: 2,
-  sheetId: Number(week.replace(/-/g, '') + '05'),
-  evidence: verified.map(({key, problem, solution}) => ({key, problem, solution}))
-};
-const bound = modules.Host.connect(cfg, io);
-const summary = await modules.Weekly.run(cfg, bound, modules);
+const result = await job.modules.Job.run({
+  ...job, privateId, site, space, week,
+  runJira: async () => {
+    const draft = await scanAndVerifyPrivateJiraDraft();
+    if (!draft.verified) throw Error('Unverified private draft');
+    const {draftTitle, draftGid, verified} = draft;
+    const config = {
+      privateId, privateTitle, owner, site, space, week,
+      draft: {title: draftTitle, sheetId: draftGid, headers: WeeklyRanking.headers, count: verified.length},
+      source: {label: 'Draft', spreadsheetId: privateId, sheetId: draftGid},
+      firstRow: 2,
+      sheetId: Number(week.replace(/-/g, '') + '05'),
+      evidence: verified.map(({key, problem, solution}) => ({key, problem, solution}))
+    };
+    return {verified:true, config, io};
+  }
+});
 ~~~
 
-Use the completed week's Monday in YYYY-MM-DD format and the existing approved IT KB space key. Resolve the private draft title and GID from metadata. Match the expected 16 headers and current row order. A dated KB review tab is created only when absent. A matching rerun verifies it without writes. A collision, changed row, changed permissions or unrecognized layout requires reconciliation. Leave the existing tab and edits intact. For a separately authorized backfill only, use the Intake label, verified external source GID and first row after independently matching every row to the private draft. The backfill creates the undated KB review tab in the private file only.
+Use the final verified fixes before display shortening. The temporary join uses ticket keys only within this invocation. `result.refresh` reports the digest summary and index statistics. `result.review` has a verified or unchanged status on success. A skipped or unverified review must be flagged separately. Keep the Jira draft. Inspect the existing tab before any retry. If a page is unreadable, its version disagrees between the two formats or another run supersedes the ledger, the job withholds the KB review. Always release the in-memory index, including on error. The job implements this in its cleanup block.
+
+Use the completed week's Monday in YYYY-MM-DD format and the existing approved IT KB space key. Resolve the private draft title and GID from metadata. Match the expected 16 headers and current row order. A dated KB review tab is created only when absent. A matching rerun verifies it without writes. A collision, changed row, changed permissions or unrecognized layout requires reconciliation. Leave the existing tab and edits intact. For a separately authorized backfill only, call the three-argument Weekly.run with the Intake label, verified external source GID and first row after independently matching every row to the private draft. The backfill creates the undated KB review tab in the private file only.
 
 ## Interpretation
 
