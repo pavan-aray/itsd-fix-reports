@@ -60,6 +60,41 @@ class ValidationTest(TestCase):
         good = policy.verify("How do I check the device owner?",self.pair,chunks)
         self.assertEqual(good["page"],"a")
 
+    def test_eligibility_requires_linked_evidence(self):
+        query = "Can I show the badge only to members who chose a low budget?"
+        supported = "If the selected budget is low, display the badge."
+        chunks = [dict(c, title="Membership", heading="Choices", text="Open account settings.")
+                  for c in self.chunks]
+        # A rule on the runner-up must not be attributed to the winner.
+        chunks[3]["text"] = supported
+        for text in ("Show the badge. Choose a low budget for notifications.",
+                     "If the budget is low, display the balance. Show the badge by default.",
+                     "Show the badge only if a high budget is selected.",
+                     "Show the badge only if a low priority is selected.",
+                     "Do not show the badge when members choose a low budget.",
+                     "Send the badge when members choose a low budget."):
+            with self.subTest(text=text):
+                chunks[0]["text"] = text
+                decision = policy.verify(query,self.pair,chunks)
+                self.assertIsNone(decision["page"])
+                self.assertIn("condition",decision["reason"])
+        chunks[0]["text"] = supported
+        self.assertEqual(policy.verify(query,self.pair,chunks)["page"],"a")
+        chunks[0]["text"] = "Show only the badge."
+        self.assertEqual(policy.verify("How can I show only the badge?",self.pair,chunks)["page"],"a")
+
+    def test_qualifying_passage_outside_top_three_is_cited(self):
+        query = "Can I send an alert only when stock drops below 15?"
+        chunks = [dict(c,title="Inventory",heading="Stock",text="Send an alert. Stock drops below 15.")
+                  for c in self.chunks]
+        chunks.append(dict(chunks[0],text="Deliver an alert when stock drops under 50."))
+        self.assertIsNone(policy.verify(query,self.pair,chunks)["page"])
+        chunks[-1]["text"] = "Deliver an alert when stock drops under 15."
+        result = policy.verify(query,self.pair,chunks)
+        self.assertEqual(result["page"],"a")
+        self.assertIn(6,result["sections"])
+        self.assertLessEqual(len(result["sections"]),4)
+
     def test_missing_clause_and_contrast_are_independent_signals(self):
         self.assertEqual(signals.focus("How do I print at work instead of at home?"),
                          ("contrast","How do I print at work?"))

@@ -92,6 +92,80 @@ EXPIRY = re.compile(r"\b(?:after|past|beyond|once)\b[^.?]{0,85}\b(?:expir\w*|dea
 ACTION = re.compile(r"\b(?:how (?:can|do|could|would) (?:i|we)|can (?:i|we|(?:an?|the) \w+))\s+([a-z]+)",re.I)
 
 
+# A condition on an action needs local evidence. Page-level word overlap can
+# join an ordinary instruction to an unrelated audience or trigger.
+GATE = re.compile(r"\b(?:only\s+(?:if|when|after|once|for|to)|based on|depending on)\b", re.I)
+LINK = re.compile(r"\b(?:only (?:if|when|after|once|for|to)|if|when|whenever|once|after|"
+                  r"based on|depending on|(?:to|for) \w+ (?:who|whose|with))\b", re.I)
+NEGATIVE = re.compile(r"\b(?:no|not|never|cannot|without|unable|unavailable|unsupported)\b|n['’]t\b", re.I)
+ALIASES = {
+    stem(word): base
+    for base, group in (
+        ("show", "show display reveal visible appear"),
+        ("send", "send deliver sent"),
+        ("choose", "select choose chose chosen pick"),
+        ("high", "high higher above over greater more exceed"),
+        ("low", "low lower below under less fewer"),
+    ) for word in group.split()
+}
+FRAMING = set(terms("people person users members anyone everyone gave give given receive set"))
+
+
+def concepts(text):
+    tokens = set(terms(text)) - FRAMING
+    tokens.update(re.findall(r"\b(?:under|over|more|one|two|\d+)\b", text.lower()))
+    return {ALIASES.get(w,w) for w in tokens}
+
+
+def linked_clauses(text):
+    """Keep action and trigger on their own sides of an explicit link."""
+    for sentence in re.split(r"[.?!;\n]", text):
+        sentence = sentence.strip()
+        link = LINK.search(sentence)
+        if not link:
+            continue
+        if link.start():
+            yield sentence[:link.start()], sentence[link.end():]
+        elif "," in sentence:
+            condition, action = sentence[link.end():].split(",", 1)
+            yield action, condition
+
+
+def conditional_support(query, winner, chunks, selected):
+    """Return a reason to hold, or ensure the result cites the qualifying rule."""
+    match = GATE.search(query)
+    if not match:
+        return None
+    request = re.split(r"[.?!]|\band\b",query[:match.start()],flags=re.I)[-1]
+    condition = re.split(r"[.?!]",query[match.end():])[0]
+    if not request.strip() and "," in condition:
+        condition, request = condition.split(",", 1)
+    action = concepts(request)
+    trigger = concepts(condition)
+    # Keep the result object and any explicit direction or threshold. A
+    # different action with the same audience is insufficient.
+    verbs = (OPERATIONS | {"show","send","choose"}) & action
+    objects = action - verbs
+    required = {w for w in trigger if w.isdigit() or w in ("low","high")}
+    subjects = trigger - required - {"choose"}
+    remaining = [j for j,c in enumerate(chunks) if c["id"] == winner["page"] and j not in selected]
+    for i in selected + remaining:
+        for result, rule in linked_clauses(chunks[i]["text"]):
+            if NEGATIVE.search(result) or bool(NEGATIVE.search(condition)) != bool(NEGATIVE.search(rule)):
+                continue
+            outcome, facts = concepts(result), concepts(rule)
+            if not verbs <= outcome or (objects and not objects & outcome):
+                continue
+            if not action or not trigger or not required <= facts or len(trigger & facts)*2 < len(trigger):
+                continue
+            if subjects and not subjects & facts:
+                continue
+            if i not in selected:
+                selected[3:] = [i]
+            return None
+    return "No cited instruction links the requested action to that condition or audience."
+
+
 def gap(query, a):
     source, words = a["source"], a["words"]
     if a["dense"] < .39 and a["cross"] < 0:
@@ -185,6 +259,7 @@ def verify(query, pair, chunks, probes=None):
     """Decide independently of fixture identity, expected page and split."""
     options = [features(query, g, chunks, probe) for g,probe in zip(pair,probes or [None,None],strict=True)]
     winner = options[1] if options[1]['score'] > options[0]['score'] + .005 else options[0]
-    reason = gap(query,winner)
-    return {"page":None if reason else winner["page"], "sections":supplemental(query,winner,chunks),
+    selected = supplemental(query,winner,chunks)
+    reason = gap(query,winner) or conditional_support(query,winner,chunks,selected)
+    return {"page":None if reason else winner["page"], "sections":selected,
             "score":winner["score"], "reason":reason or "The procedure passed the relevance and scope checks."}
