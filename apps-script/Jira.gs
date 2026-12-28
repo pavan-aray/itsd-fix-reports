@@ -145,9 +145,17 @@ var JiraReader = (function () {
 
   function picturedSteps(body) {
     return body.split(/\n|(?<=[.!?]) +/).some(s => IMAGE.test(s) &&
+      !/\b(?:screenshot|screen shot|image) (?:of|showing) (?:the |an? )?(?:error|failure|warning)\b/i.test(s) &&
       !/\b(?:see|saw|have|reviewed|checked) (?:the |your |a )?(?:screen ?shot|image) (?:of|showing)\b.{0,120}\b(?:attempt|adding|granting|assigning|error|failed|failure|previous|missing|didn't|wasn't|was not)\b/i.test(s) &&
       !/\b(?:send|take|share|provide|attach|upload)\b.{0,45}\b(?:screenshot|image|picture)|\b(?:screenshot|image)\b.{0,30}\b(?:confirms?|proof|shows? the error)\b/i.test(s));
   }
+
+  function needsImage(body) {
+    return picturedSteps(body) && /\b(?:follow|use|repeat|complete|perform|apply) (?:the |these )?(?:steps|instructions|settings)\b[^.!?\n]{0,65}\b(?:screen ?shot|image|picture|attachment)\b/i.test(body);
+  }
+
+  // A reported mistake or unsuccessful intervention is not the remedy.
+  const UNSUCCESSFUL = /\b(?:by mistake|in error|accidentally|mistakenly|unsuccessfully|without success|(?:but |and )?(?:it|that|this|the (?:update|change|reset|install|installation)) (?:has |had )?(?:failed|didn't work|did not work))\b/i;
 
   // Identify instructions independently of completed analyst work. A polite
   // request to perform a concrete action can end in a question mark.
@@ -217,6 +225,7 @@ var JiraReader = (function () {
         part = part.replace(/(?:[, –—-]+(?:and |so )?)(?=(?:please )?(?:let me know|can you (?:now |confirm)|you should|if you (?:still |have |need )|i can (?:close|resolve)|we can (?:close|resolve))\b).*$/i, '').trim();
       }
       if (/^once you(?:'re| are) back in,/i.test(part)) continue;
+      if (UNSUCCESSFUL.test(part)) continue;
       if (!part || /\b(?:do not|don't|never|cannot|can't|couldn't|haven't|did not|not yet|avoid|send me|your availability|will be|might be|plan to|i will|i'll|we will|we'll|would not|should not|shouldn't|tried to|you said|i tried)\b/i.test(part)) continue;
       if (/\b(?:created|submitted|opened|updated) (?:a |an |your |this |the )?(?:new )?(?:support |service )?(?:ticket|case|request|incident)\b/i.test(part)) continue;
       const step = part;
@@ -270,8 +279,9 @@ var JiraReader = (function () {
       .replace(/\bi no longer (?:see|get|receive|encounter) (?:the |that |an )?(?:error|issue|problem)(?=[.!?,]|$)/gi, '')
       .replace(/\b(?:the |that )?(?:error|issue|problem) (?:is gone|has disappeared|no longer (?:occurs|appears))\b/gi, '');
     return FAILURE.test(rest) || RECURRED.test(rest) ||
+      /\b(?:(?:worked|works|working|fixed|resolved) (?:only )?(?:until|briefly|temporarily|partially|for (?:about |around |just |only )?(?:a (?:moment|while)|(?:a|an|a few|\d+|one|two|five|ten|several) (?:seconds?|minutes?|hours?|days?)))|(?:partially|temporarily|briefly) (?:worked|works|working|fixed|resolved))\b/i.test(rest) ||
       /\b(?:still (?:the )?same|only works? (?:on|when|at|if)|only allow(?:s)? me to|having (?:trouble|problems?) (?:with|getting|using))\b/i.test(rest) ||
-      /\b(?:isn't|aren't|won't|wasn't|hasn't|couldn't|still failing|persists?|keeps? failing|stopped again|(?:worked|works|fixed) (?:only )?for (?:\d+|a|an|a few|one|two|five|ten|several) (?:seconds?|minutes?|hours?|days?))\b/i.test(rest) ||
+      /\b(?:isn't|aren't|won't|wasn't|hasn't|couldn't|still failing|persists?|keeps? failing|stopped again)\b/i.test(rest) ||
       /\b(?:see|getting|got|received?|seeing|encountered|reporting)\b[^.!?\n]{0,55}\b(?:errors?|failure|exception|denied|warning)\b/i.test(rest);
   }
 
@@ -382,6 +392,11 @@ var JiraReader = (function () {
         continue;
       }
       const id = c.author.accountId;
+      if (changedAuthor(c) && (id === employee || action(body))) {
+        reason = 'check_evidence_editor';
+        owner = '';
+        continue;
+      }
       if (automatic(body)) {
         if (id === employee && owner && confirms(body, fields.summary || '')) reason = 'check_automated_reply';
         continue;
@@ -442,7 +457,7 @@ var JiraReader = (function () {
         if (!owner && !reason && /\b(?:resolved|fixed|restored|enabled|activated)\b/i.test(body) &&
             /\b(?:please close|can close|ok to close)\b/i.test(body)) reason = 'check_outcome_only';
         else if (owner && owner !== fields.assignee?.accountId) reason = 'check_analyst_identity';
-        else if (!owner && reason !== 'check_intervention') reason = 'check_written_action';
+        else if (!owner && !['check_intervention','check_evidence_editor'].includes(reason)) reason = 'check_written_action';
         else if (!owner) continue;
         else reason = positive ? 'check_action_and_confirmation' : 'check_employee_followup';
       } else if (!reason && owner && !/^(?:thank(?:s| you)|really appreciate|please close)\b/i.test(body) &&
@@ -477,7 +492,8 @@ var JiraReader = (function () {
         // Missing Jira "toString" must not resolve to Object.prototype.toString.
         const next = typeof item.toString === 'string' ? item.toString : '';
         if ((field === 'resolution' && (item.from || item.fromString) && !(item.to || next)) ||
-            (field === 'status' && DONE.test(item.fromString) && !DONE.test(next))) {
+            (field === 'status' && (/\bre[ -]?opened\b/i.test(next) ||
+              (DONE.test(item.fromString) && !DONE.test(next))))) {
           reopened = Math.max(reopened, time(change.created));
         }
       }
@@ -570,6 +586,10 @@ var JiraReader = (function () {
     return '';
   }
 
+  function changedAuthor(c) {
+    return c.updateAuthor != null && c.updateAuthor.accountId !== c.author.accountId;
+  }
+
   function select(fields, comments, history, analysts) {
     const reporter = fields.reporter;
     if (!human(reporter) || PROXY.test(adf(fields.description))) return null;
@@ -589,6 +609,10 @@ var JiraReader = (function () {
         continue;
       }
       const id = c.author.accountId;
+      if (changedAuthor(c)) {
+        if (id === reporter.accountId || action(body) || picturedSteps(body) || differentFix(body)) pending = pair = null;
+        continue;
+      }
       if (id === reporter.accountId) {
         if (acceptsTime(body) && !contradiction(body)) continue;
         if (contradiction(body) || differentFix(body) || UNCERTAIN_RESULT.test(body)) {
@@ -610,6 +634,12 @@ var JiraReader = (function () {
         }
         continue;
       }
+      if (needsImage(body)) {
+        pending = pair = null;
+        imageOnly = true;
+        continue;
+      }
+      if (UNSUCCESSFUL.test(body)) pending = pair = null;
       // A resolution recap can repeat an already completed grant. Keep
       // its original public evidence only for a clear acknowledgment.
       if (pair && id === pair.analyst.author.accountId && closureOnly(body) &&
@@ -626,6 +656,7 @@ var JiraReader = (function () {
       if (pending && !fix && !differentFix(body) && closureOnly(body)) continue;
       if (fix || picturedSteps(body) || differentFix(body) ||
           /\b(?:i|we)(?:'ll| will| can| need to| plan to)\b|\b(?:remote session|on a call)\b/i.test(body)) {
+        const prior = !pair && pending;
         pair = pending = null;
         imageOnly = !fix && picturedSteps(body);
         if (!fix || roleAt(fields, history, 'reporter', time(c.created)) !== reporter.accountId) continue;
@@ -635,6 +666,20 @@ var JiraReader = (function () {
         const awaitAssignment = owner === '' && !permitted.has(id);
         if (permitted.has(id) || owner === id || awaitAssignment) {
           pending = Object.assign({analyst: c, awaitAssignment}, fix);
+          // Consecutive instructions must not turn a required IT grant into
+          // self-service. Verify both comments, or leave attribution for review.
+          if (prior && prior.actor !== 'Employee' && fix.actor === 'Employee') {
+            if (prior.analyst.author.accountId !== id || prior.awaitAssignment || prior.itAction ||
+                time(prior.analyst.updated || prior.analyst.created) >= time(c.created)) {
+              pending = null;
+              continue;
+            }
+            pending.itAction = prior.analyst;
+            pending.actor = 'Shared';
+            pending.solution = prior.solution + '\n' + fix.solution;
+            pending.conditions = [prior.conditions, fix.conditions].filter(Boolean).join('\n');
+            if (prior.screenshot === 'Yes') pending.screenshot = 'Yes';
+          }
         }
       }
     }
@@ -779,7 +824,7 @@ var JiraReader = (function () {
 
     function verified(key, expected) {
       const c = read('/rest/api/3/issue/' + key + '/comment/' + expected.id);
-      if (!c || !human(c.author) || c.visibility || c.jsdPublic === false ||
+      if (!c || !human(c.author) || changedAuthor(c) || c.visibility || c.jsdPublic === false ||
           stamp(proof(c)) !== stamp(proof(expected))) return false;
       if (c.jsdPublic === true) return true;
       // Some Jira Cloud sites expose visibility only on the JSM endpoint.
@@ -809,11 +854,12 @@ var JiraReader = (function () {
       if (!['email', 'portal'].includes(via) || (source && source !== via))
         return {kind: 'excluded', reason: 'origin'};
       const resolved = resolvedInNY(f.resolutiondate);
+      const hold = reason => ({kind: 'hold', reason, resolved});
       const comments = allPages(path + '/comment', 'comments');
       for (const c of comments) {
         if (!c.body || (typeof c.body !== 'string' && c.body.type !== 'doc') ||
             (c.jsdPublic != null && typeof c.jsdPublic !== 'boolean') ||
-            time(c.updated || c.created) < time(c.created)) return {kind: 'hold', reason: 'incomplete_comment'};
+            time(c.updated || c.created) < time(c.created)) return hold('incomplete_comment');
       }
       comments.sort((a,b) => time(a.created) - time(b.created) || Number(a.id) - Number(b.id));
       // ADF can hide a Slack thread URL in a link mark or inline card.
@@ -823,31 +869,34 @@ var JiraReader = (function () {
       const pair = select(f, comments, history, cfg.analystIds || []);
       if (!pair) {
         const reason = reviewReason(f, comments, history);
-        if (reason) return {kind: 'hold', reason};
+        if (reason) return hold(reason);
         return {kind: 'excluded', reason: 'unconfirmed'};
       }
-      if (pair.imageOnly) return {kind: 'hold', reason: 'screenshot_only'};
+      if (pair.imageOnly) return hold('screenshot_only');
       try {
-        if (!verified(key, pair.analyst) || !verified(key, pair.employee))
-          return {kind: 'hold', reason: 'evidence_changed'};
+        if ((pair.itAction && !verified(key, pair.itAction)) ||
+            !verified(key, pair.analyst) || !verified(key, pair.employee))
+          return hold('evidence_changed');
       } catch (error) {
-        if (error.status === 403) return {kind: 'hold', reason: 'unavailable_evidence'};
+        if (error.status === 403) return hold('unavailable_evidence');
         throw error;
       }
 
       const people = [f.reporter, f.assignee].concat(comments.map(c => c.author));
       const wording = [adf(f.summary), pair.solution, pair.conditions];
-      if (wording.some(sensitive)) return {kind: 'hold', reason: 'redaction_review'};
+      if (wording.some(sensitive)) return hold('redaction_review');
       const [problem,solution,conditions] = wording.map(s => clean(s, people));
       if (!problem || !solution || [problem,solution,conditions].some(s => s.includes('@') || sensitive(s)))
-        return {kind: 'hold', reason: 'redaction_review'};
+        return hold('redaction_review');
       const link = c => site + '/browse/' + key + '?focusedCommentId=' + c.id + '#comment-' + c.id;
       const candidate = {
         key, resolved, problem, solution, conditions,
         analystLink: link(pair.analyst), employeeLink: link(pair.employee),
         actor: pair.actor, screenshot: pair.screenshot, explicit: pair.explicit
       };
-      candidate.stamp = stamp([candidate, proof(pair.analyst), proof(pair.employee), via, source]);
+      const evidence = [candidate, proof(pair.analyst), proof(pair.employee), via, source];
+      if (pair.itAction) evidence.push(proof(pair.itAction));
+      candidate.stamp = stamp(evidence);
       return {kind: 'eligible', candidate};
     }
 

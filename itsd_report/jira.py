@@ -102,7 +102,10 @@ class Jira:
             if exc.status in (403, 404):
                 return False
             raise
-        return (str(result.get("id")) == str(expected["id"]) and
+        return (result.get("jsdPublic") is not False and not result.get("visibility") and
+                (result.get("updateAuthor") is None or
+                 result["updateAuthor"].get("accountId") == expected.get("author", {}).get("accountId")) and
+                str(result.get("id")) == str(expected["id"]) and
                 result.get("author", {}).get("accountId") == expected.get("author", {}).get("accountId") and
                 result.get("created") == expected.get("created") and
                 result.get("updated") == expected.get("updated") and

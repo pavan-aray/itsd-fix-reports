@@ -37,10 +37,14 @@ ACTION = re.compile(
     r"connect|reconnect|refresh|reopen|reload|updat|remov|us|clos|chang|resett)ing|"
     r"(?:signing|logging) (?:in|out)|navigating to)\s+\S+", re.I)
 UNCERTAIN_STEPS = re.compile(
+    r"^(?:can|could|would) you (?:please )?(?:now )?(?:open|sign in|log in)\b(?!.*\b(?:and|using|via)\b)|"
     r"\b(?:what did you|could you confirm if|are you able|can you share|send (?:me|us)|"
     r"(?:send|share|provide|attach|upload) (?:a |the |your )?screen ?shot|"
     r"(?:check|verify|confirm) (?:if|whether)|"
     r"let me know your availability|could you send (?:a |the )?screenshot|automated message)\b", re.I)
+STATUS_CHECK = re.compile(
+    r"^(?:check|verify) (?:your |the )?(?:access|permissions?|login|status)(?: now| again)?[?.!]*$"
+    r"|^(?:close|reopen) (?:the |this |your )?(?:ticket|case|request)\b", re.I)
 IT_VERBS = (
     r"granted|enabled|disabled|assigned|restored|provisioned|added|removed|unlocked|"
     r"reset|restarted|installed|updated|approved|configured|changed|cleared|repaired|revoked|"
@@ -59,6 +63,9 @@ IMAGE_INSTRUCTIONS = re.compile(
     r"\b(?:see|refer to|follow|check|open|use|look at)\b.{0,60}\b(?:screen ?shots?|image)\b"
     r"|\b(?:steps|instructions|directions)\b.{0,40}\b(?:screen ?shots?|image)\b"
     r"|\b(?:screen ?shots?|image)\b.{0,40}\b(?:steps|instructions|directions)\b", re.I)
+REQUIRES_IMAGE = re.compile(
+    r"\b(?:follow|use|repeat|complete|perform|apply) (?:the |these )?(?:steps|instructions|settings)\b"
+    r"[^.!?\n]{0,65}\b(?:screen ?shots?|image|picture|attachment)\b", re.I)
 BARE_WORK = re.compile(
     r"^(?:thanks[,.! ]+)?(?:(?:that|this|it|those steps)\s+(?:worked|fixed it|works now|did the trick)|"
     r"(?:all )?working now)\b", re.I)
@@ -84,10 +91,14 @@ SUCCESS = re.compile(
     r"i (?:found|successfully (?:opened|installed|signed in|logged in|"
     r"connected|submitted|accessed|sent)|(?:signed|logged) in successfully))\b", re.I)
 FAILURE = re.compile(
+    r"\b(?:it|that|this|the (?:update|change|reset|install|installation)) (?:has |had )?failed\b|"
     r"\b(?:did(?:n['’]t| not) work|still (?:can(?:not|['’]t)|unable|does(?:n['’]t| not) work|"
     r"(?:getting|seeing|receiving) (?:the|an) error|broken|failing|stuck)|"
     r"(?:no longer|not) (?:working|able to|fixed|resolved)|(?:does|did)(?:n['’]t| not) (?:work|fix|help)|"
-    r"can(?:not|['’]t) (?:open|log in|sign in|access|connect|get in|use|print|save|launch|sync|send)|"
+    r"(?:can(?:not|['’]t)|could(?: not|n['’]t)) (?:open|log in|sign in|access|connect|get in|use|print|save|launch|sync|send)|"
+    r"(?:is|was|are|were)n['’]t (?:fixed|working|resolved)|"
+    r"(?:works?|worked|working|fixed|resolved)(?: for me)? (?:until|partially|briefly|temporarily|only|yesterday|at first)|"
+    r"(?:partially|temporarily|briefly) (?:works?|worked|working|fixed|resolved)|"
     r"same (?:error|problem|issue)|(?:issue|error|problem) (?:is back|returned|came back)|"
     r"(?:failed|broken|failing|stuck|broke|having trouble) again|stopped working|unable to|"
     r"(?:issue|problem|error) (?:remains|persists)|still (?:does not|doesn't|not|getting|seeing|having))\b", re.I)
@@ -95,6 +106,7 @@ UNLINKED = re.compile(
     r"\b(?:called me|over the phone|on (?:our|the) call|(?:had|did) a (?:zoom|teams|slack) call|"
     r"(?:fixed|solved|resolved) (?:it )?(?:myself|on my own)|someone else|figured it out myself|"
     r"another workaround|different solution|co[- ]?worker|colleague|teammate|my manager|"
+    r"by mistake|by accident|(?:working|fixed|resolved)(?: now)? for (?:him|her|them)|"
     r"(?:worked|works|fixed it) for (?!me\b)\w+|bot (?:said|fixed|did|suggested))\b", re.I)
 QUOTED = re.compile(
     r"^[ \t]*(?:>|On .{1,500} wrote:|From:|[- ]+Original Message[- ]+|Begin forwarded message:|--\s*$)", re.I | re.M)
@@ -173,7 +185,8 @@ def last_reopen(history):
             field = (item.get("fieldId") or item.get("field") or "").casefold()
             old, new = item.get("fromString") or "", item.get("toString") or ""
             cleared = field == "resolution" and (item.get("from") or old) and not (item.get("to") or new)
-            reopened = field == "status" and DONE_STATUS.search(old) and not DONE_STATUS.search(new)
+            reopened = field == "status" and (re.fullmatch(r"re[- ]?opened", new.strip(), re.I)
+                                               or (DONE_STATUS.search(old) and not DONE_STATUS.search(new)))
             if cleared or reopened:
                 at = timestamp(entry["created"])
                 latest = max(latest, at) if latest else at
@@ -196,6 +209,8 @@ def fresh_text(text):
 
 def classify_action(text):
     """Identify the intervention, independently of the employee's confirmation."""
+    if REQUIRES_IMAGE.search(text):
+        return Action("Unclear", "", True)
     it = employee = pictured = False
     evidence = []
     for clause in re.split(r"[\r\n]+|(?<=[.!?;])\s+|,?\s+and\s+(?=please\s+)|,\s+(?=then |please )",
@@ -215,7 +230,7 @@ def classify_action(text):
             it = True
         else:
             clause = POLITE.sub("", clause)
-            if not ACTION.search(clause) or re.match(
+            if STATUS_CHECK.search(clause) or not ACTION.search(clause) or re.match(
                     r"^(?:check|open|use|download|click|send|follow) (?:on )?(?:the |this |attached |a )*"
                     r"(?:screen ?shot|image|attachment|link|instructions)\b", clause, re.I):
                 continue
@@ -240,6 +255,7 @@ class Pair:
     explicit_result: bool
     actor: str
     screenshot_only: bool
+    it_action: dict | None = None
 
 
 def closure_only(text):
@@ -249,7 +265,8 @@ def closure_only(text):
         r"(?:clos(?:e|ing)|resolv(?:e|ing)|mark (?:this|the) (?:ticket|request|issue) as (?:closed|resolved))\b",
         "", text, flags=re.I)
     return rest != text and not PENDING.search(rest) and not re.search(
-        r"\b(?:reassign|reset|restore|grant|change|install|restart|failed|unsolved|unresolved|still broken)\b",
+        r"\b(?:reassign|reset|restore|grant|change|update|add|remove|enable|disable|install|restart|"
+        r"failed|unsolved|unresolved|still broken)\b",
         rest, re.I)
 
 
@@ -273,8 +290,9 @@ def select_pair(fields, comments, history, analyst_ids):
             continue
         if (not human(author) or BOT_TEXT.search(text) or comment.get("jsdPublic") is False
                 or comment.get("visibility")):
-            if (classify_action(text).solution or COMPLETED.search(text)
-                    or UNLINKED.search(text) or BOT_TEXT.search(text)):
+            # Ignore routine auto-replies, but never attribute success across a hidden change.
+            notice = re.sub(r"^(?:automated (?:message|reply)|auto[- ]?reply|bot|automation):\s*", "", text, flags=re.I)
+            if classify_action(notice).solution or COMPLETED.search(notice) or UNLINKED.search(notice):
                 outstanding = accepted = None
             continue
         account = author.get("accountId")
@@ -283,10 +301,21 @@ def select_pair(fields, comments, history, analyst_ids):
             if accepted and not action.solution and not UNLINKED.search(text) and closure_only(text):
                 continue
             if action.solution:
-                # The latest documented intervention supersedes earlier advice.
-                outstanding = (comment, action, "\n".join(CONDITIONS.findall(text)))
+                conditions = "\n".join(CONDITIONS.findall(text))
+                it_action = None
+                if (not accepted and outstanding and outstanding[1].actor in ("IT", "Shared")
+                        and action.actor == "Employee"):
+                    previous, grant, qualifier, prior = outstanding
+                    if (prior or previous["author"]["accountId"] != account
+                            or timestamp(previous.get("updated") or previous["created"]) >= timestamp(comment["created"])):
+                        outstanding = None
+                        continue
+                    it_action = previous
+                    conditions = "\n".join(filter(None, [qualifier, conditions]))
+                    action = Action("Shared", grant.solution + "\n" + action.solution, grant.screenshot_only)
+                outstanding = (comment, action, conditions, it_action)
                 accepted = None
-            elif action.screenshot_only or UNLINKED.search(text) or PENDING.search(text):
+            elif action.screenshot_only or UNLINKED.search(text) or PENDING.search(text) or FAILURE.search(text):
                 outstanding = accepted = None
             continue
         if account != reporter["accountId"]:
@@ -298,7 +327,7 @@ def select_pair(fields, comments, history, analyst_ids):
             continue
         if outstanding is None or HYPOTHETICAL.search(text):
             continue
-        analyst, action, conditions = outstanding
+        analyst, action, conditions, it_action = outstanding
         if not DIRECT_ACK.search(text):
             if not SUCCESS.search(text) or re.search(
                     r"\b(?:instructions?|link|screen ?shot|guide|article|attachment)\b", text, re.I):
@@ -308,10 +337,16 @@ def select_pair(fields, comments, history, analyst_ids):
         earlier = timestamp(analyst["created"])
         later = timestamp(comment["created"])
         updated = timestamp(analyst.get("updated") or analyst["created"])
-        if not earlier < later or updated >= later or (reopen and earlier <= reopen):
+        # Neither participant can supply the other person's evidence by editing it.
+        if any(c.get("updateAuthor") and c["updateAuthor"].get("accountId") != c["author"]["accountId"]
+               for c in (analyst, comment, it_action) if c):
+            continue
+        if it_action and reopen and timestamp(it_action["created"]) <= reopen:
+            continue
+        if not earlier <= updated < later or (reopen and earlier <= reopen):
             continue
         accepted = Pair(analyst, comment, action.solution, conditions, not bool(BARE_WORK.search(text)),
-                        action.actor, action.screenshot_only)
+                        action.actor, action.screenshot_only, it_action)
     return accepted
 
 

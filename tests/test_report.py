@@ -9,7 +9,7 @@ from itsd_report.__main__ import main, previous_week
 from itsd_report.compare import Ref, compare, link
 from itsd_report.core import ScanError, timestamp, window
 from itsd_report.evidence import Redactor, body_text, populated
-from itsd_report.jira import offset_pages
+from itsd_report.jira import Jira, offset_pages
 from itsd_report.runner import Candidate, HEADERS, rank, run
 from itsd_report.sheets import refresh
 
@@ -142,6 +142,23 @@ class Dates(unittest.TestCase):
 
 
 class Interpretation(unittest.TestCase):
+    def test_split_intervention_requires_all_three_public_comments(self):
+        key = "LAB-11"
+        comments = [comment(81, ANA, "I granted printer access.", 10),
+                    comment(82, ANA, "Restart the printer.", 11), comment(83, EMP, "That worked!", 12)]
+        jira = FakeJira([issue(key)], {key: comments})
+        rows, _ = intake(jira)
+        self.assertEqual(rows[0].actor, "Shared")
+        self.assertIn("granted", rows[0].solution)
+        jira.denied.add((key, "81"))
+        self.assertFalse(intake(jira)[0])
+
+    def test_direct_comment_check_detects_visibility_or_editor_change(self):
+        expected = transcript()[1]
+        for change in ({"jsdPublic": False}, {"visibility": {"type": "role"}}, {"updateAuthor": ANA}):
+            with patch.object(Jira, "get", return_value={**expected, **change}):
+                self.assertFalse(Jira.verify_comment(Jira.__new__(Jira), "LAB-1", expected))
+
     def test_dispositions_count_once_and_export_only_yes_yes(self):
         issues = [
             issue("LAB-1"),

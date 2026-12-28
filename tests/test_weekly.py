@@ -39,7 +39,58 @@ class WeeklyEvidence(unittest.TestCase):
                 comment(2, "employee", "That worked!")]
         for close in ("I'll close this ticket now.", "We will be closing your request."):
             self.assertIsNotNone(evaluate([*pair, comment(3, "analyst", close)]))
-        self.assertIsNone(evaluate([*pair, comment(3, "analyst", "I'll close this and restart Nimbus.")]))
+        for change in ("restart Nimbus", "update your permissions"):
+            self.assertIsNone(evaluate([*pair, comment(3, "analyst", "I'll close this and " + change + ".")]))
+        for notice in ("Automated message: your ticket is closed.", "Auto-reply: away until Monday."):
+            self.assertEqual(evaluate([*pair, comment(3, "bot", notice)]).employee["id"], "2")
+        self.assertIsNone(evaluate([*pair, comment(3, "bot", "Automated message: I revoked Nimbus access.")]))
+
+    def test_status_questions_and_ticket_closure_never_replace_the_intervention(self):
+        fix = comment(1, "analyst", "I restored your Nimbus access.")
+        success = comment(3, "employee", "That worked!")
+        for message in ("Can you open Nimbus now?", "Could you sign in to Nimbus?",
+                        "Can you check your access?", "Please close the ticket."):
+            with self.subTest(message=message):
+                check = comment(2, "analyst", message)
+                self.assertIsNone(evaluate([check, success]))
+                pair = evaluate([fix, check, success])
+                self.assertEqual((pair.actor, pair.analyst["id"]), ("IT", "1"))
+
+    def test_partial_temporary_and_third_party_results_cannot_confirm(self):
+        fix = comment(1, "analyst", "I restored Nimbus access.")
+        prior = comment(2, "employee", "That worked!")
+        for reply in ("It worked until yesterday.", "It worked for about a minute.",
+                      "It worked partially.", "It only partially worked.", "I couldn't get in.",
+                      "It isn't fixed.", "Working now for them!", "It's fixed for her."):
+            with self.subTest(reply=reply):
+                followup = comment(3, "employee", reply)
+                self.assertIsNone(evaluate([fix, followup]))
+                self.assertIsNone(evaluate([fix, prior, followup]))
+
+    def test_mistake_is_not_a_completed_fix(self):
+        for text in ("Disabled by mistake.", "I disabled the account by mistake.",
+                     "I restored Nimbus access, but the update failed.",
+                     "Open Nimbus and follow the steps shown in the screenshot."):
+            with self.subTest(text=text):
+                self.assertIsNone(evaluate([
+                    comment(1, "analyst", "Restart Nimbus."), comment(2, "analyst", text),
+                    comment(3, "employee", "That worked!"),
+                ]))
+
+    def test_reopen_and_analyst_edits_invalidate_stale_proof(self):
+        fix = comment(1, "analyst", "I restored Nimbus access.")
+        success = comment(3, "employee", "That worked!")
+        history = [{"created": "2030-01-07T10:02:00Z", "items": [
+            {"field": "status", "fromString": "Awaiting review", "toString": "Reopened"}]}]
+        self.assertIsNone(evaluate([fix, success], history=history))
+        for minute in ("00", "03", "04"):
+            fix["updated"] = f"2030-01-07T10:{minute}:00Z"
+            self.assertIsNone(evaluate([fix, success]))
+        fix["updated"] = "2030-01-07T10:02:00Z"
+        self.assertIsNotNone(evaluate([fix, success]))
+        self.assertIsNone(evaluate([{**fix, "updateAuthor": person("other")}, success]))
+        success.update(updated="2030-01-07T10:04:00Z", updateAuthor=person("analyst"))
+        self.assertIsNone(evaluate([fix, success]))
 
     def test_polite_and_markdown_steps_with_clear_success(self):
         for step, reply in [

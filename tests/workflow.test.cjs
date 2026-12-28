@@ -165,6 +165,67 @@ test('a ticket that requires investigation does not block later tickets or bypas
   assert.deepEqual(Object.keys(state.published),['LAB-3']);
 });
 
+test('automatic holds keep the first known resolution across rechecks and flag a reopening', () => {
+  const state = init();
+  const held = issue('LAB-1'), other = issue('LAB-2');
+  const source = reader([held, other]);
+  const assess = source.assess;
+  source.assess = key => key === held.key ?
+    {kind:'hold', reason:'screenshot_only', resolved:held.resolved} : assess(key);
+  flow.enqueue(state,week);
+  run(state,source);
+  assert.equal(state.holds[held.key].resolved,held.resolved);
+  assert.deepEqual(publish(state,source).rows.map(r=>r[0]),[other.key]);
+
+  const reopened = issue(held.key,{resolved:'2030-03-14T12:00:00-04:00'});
+  const later = reader([reopened]);
+  flow.clear(state,held.key);
+  flow.enqueue(state,flow.previousWeek('2030-03-18'));
+  run(state,{...later, assess:()=>({kind:'hold',reason:'check_written_action',resolved:reopened.resolved})});
+  assert.equal(state.holds[held.key].resolved,held.resolved);
+  flow.clear(state,held.key);
+  run(state,later);
+  assert.equal(plan(state).rows.length,0);
+  assert.match(state.holds[held.key].reason,/Resolution changed/);
+  assert.equal(state.holds[held.key].released,false);
+  assert.equal(state.holds[held.key].resolved,reopened.resolved);
+  flow.clear(state,held.key);
+  run(state,later);
+  assert.deepEqual(publish(state,later).rows.map(r=>r.slice(0,2)),[[held.key,reopened.resolved]]);
+});
+
+test('an undated hold cannot silently become a fresh ticket in a later week', () => {
+  const state = init(), key = 'LAB-1';
+  const source = reader([issue(key)]);
+  source.assess = () => ({kind:'hold',reason:'unavailable_evidence'});
+  flow.enqueue(state,week);
+  run(state,source);
+  publish(state,source);
+  flow.clear(state,key);
+  flow.enqueue(state,flow.previousWeek('2030-03-18'));
+  run(state,source);
+  assert.equal(state.holds[key].week,week.start);
+  flow.clear(state,key);
+  run(state,reader([issue(key,{resolved:'2030-03-14T12:00:00-04:00'})]));
+  assert.equal(plan(state).rows.length,0);
+  assert.match(state.holds[key].reason,/Resolution changed/);
+});
+
+test('release of an unchanged automatic hold preserves its date and does not count as fresh', () => {
+  const state = init(), held = issue('LAB-1');
+  const source = reader([held]);
+  flow.enqueue(state,week);
+  run(state,{...source,assess:()=>({kind:'hold',reason:'check_written_action',resolved:held.resolved})});
+  publish(state,source);
+  flow.clear(state,held.key);
+  source.search = () => ({keys:[],next:''});
+  flow.enqueue(state,flow.previousWeek('2030-03-18'));
+  run(state,source);
+  const {rows} = publish(state,source);
+  assert.deepEqual(rows.map(r=>[r[0],r[1],r[8],r[10],r[11]]),[[held.key,held.resolved,'Late addition','0','1']]);
+  assert.equal(state.holds[held.key],undefined);
+});
+
 test('release by key after two and six weeks preserves original dates and publishes each once', () => {
   const state = init();
   const held = [issue('LAB-1'),issue('LAB-2')];

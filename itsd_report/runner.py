@@ -89,7 +89,8 @@ def evaluate(jira, key, issue, slack_field, source_field, zone, redactor, analys
         return Decision("evaluated"), None
 
     direct_links = [evidence_url(jira.site, key, item["id"]) for item in (evidence.analyst, evidence.employee)]
-    verified = [jira.verify_comment(key, comment) for comment in (evidence.analyst, evidence.employee)]
+    verified = [jira.verify_comment(key, comment)
+                for comment in (evidence.it_action, evidence.analyst, evidence.employee) if comment]
     if not all(verified):
         return Decision("evaluated", employee_confirmed=True), None
     people = [person.get("displayName") for person in
