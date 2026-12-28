@@ -109,17 +109,21 @@ ALIASES = {
     ) for word in group.split()
 }
 FRAMING = set(terms("people person users members anyone everyone gave give given receive set"))
+PREDICATES = set(terms("drop fall rise reach pass become get increase decrease")) | {"choose"}
+BOUNDARY = re.compile(r"[?!;\n]|\.(?!\d)|,\s+(?:and|but|or)\s+", re.I)
+NUMBER = re.compile(r"\b\d+(?:\.\d+)?\b")
 
 
 def concepts(text):
-    tokens = set(terms(text)) - FRAMING
-    tokens.update(re.findall(r"\b(?:under|over|more|one|two|\d+)\b", text.lower()))
+    tokens = set(terms(NUMBER.sub(" ",text))) - FRAMING
+    tokens.update(NUMBER.findall(text))
+    tokens.update(re.findall(r"\b(?:under|over|more|one|two)\b", text.lower()))
     return {ALIASES.get(w,w) for w in tokens}
 
 
 def linked_clauses(text):
     """Keep action and trigger on their own sides of an explicit link."""
-    for sentence in re.split(r"[.?!;\n]", text):
+    for sentence in BOUNDARY.split(text):
         sentence = sentence.strip()
         link = LINK.search(sentence)
         if not link:
@@ -137,7 +141,7 @@ def conditional_support(query, winner, chunks, selected):
     if not match:
         return None
     request = re.split(r"[.?!]|\band\b",query[:match.start()],flags=re.I)[-1]
-    condition = re.split(r"[.?!]",query[match.end():])[0]
+    condition = BOUNDARY.split(query[match.end():])[0]
     if not request.strip() and "," in condition:
         condition, request = condition.split(",", 1)
     action = concepts(request)
@@ -146,8 +150,8 @@ def conditional_support(query, winner, chunks, selected):
     # different action with the same audience is insufficient.
     verbs = (OPERATIONS | {"show","send","choose"}) & action
     objects = action - verbs
-    required = {w for w in trigger if w.isdigit() or w in ("low","high")}
-    subjects = trigger - required - {"choose"}
+    required = {w for w in trigger if NUMBER.fullmatch(w) or w in ("low","high")}
+    subjects = trigger - required - PREDICATES
     remaining = [j for j,c in enumerate(chunks) if c["id"] == winner["page"] and j not in selected]
     for i in selected + remaining:
         for result, rule in linked_clauses(chunks[i]["text"]):

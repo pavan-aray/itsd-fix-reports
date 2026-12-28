@@ -87,13 +87,22 @@ class ValidationTest(TestCase):
         query = "Can I send an alert only when stock drops below 15?"
         chunks = [dict(c,title="Inventory",heading="Stock",text="Send an alert. Stock drops below 15.")
                   for c in self.chunks]
-        chunks.append(dict(chunks[0],text="Deliver an alert when stock drops under 50."))
-        self.assertIsNone(policy.verify(query,self.pair,chunks)["page"])
+        chunks.append(dict(chunks[0]))
+        for rule in ("Deliver an alert when stock drops under 50.",
+                     "Send an alert when temperature drops below 15.",
+                     "Send an alert when fuel drops below 15, and email the owner when stock rises above 15."):
+            chunks[-1]["text"] = rule
+            self.assertIsNone(policy.verify(query,self.pair,chunks)["page"])
         chunks[-1]["text"] = "Deliver an alert when stock drops under 15."
         result = policy.verify(query,self.pair,chunks)
         self.assertEqual(result["page"],"a")
         self.assertIn(6,result["sections"])
         self.assertLessEqual(len(result["sections"]),4)
+        query = query.replace("15", "1.5")
+        chunks[-1]["text"] = "Send an alert when stock drops below 1.8."
+        self.assertIsNone(policy.verify(query,self.pair,chunks)["page"])
+        chunks[-1]["text"] = "Send an alert when stock drops below 1.5, and email the owner when fuel is low."
+        self.assertEqual(policy.verify(query,self.pair,chunks)["page"],"a")
 
     def test_missing_clause_and_contrast_are_independent_signals(self):
         self.assertEqual(signals.focus("How do I print at work instead of at home?"),
@@ -113,7 +122,7 @@ class ValidationTest(TestCase):
 class AutoReplayTest(TestCase):
     def test_full_command_scores_all_sources_then_saves_without_review(self):
         def local_scores(chunks, texts, models):
-            ds = {180:"prior",36:"new",24:"transfer"}[len(texts)]
+            ds = {90:"prior",120:"new",140:"transfer",170:"conditions"}[len(chunks)]
             self.assertTrue(all(type(t) is str for t in texts))
             return json.loads(signals.cache(ds).read_text(encoding="utf-8"))
 
@@ -121,7 +130,7 @@ class AutoReplayTest(TestCase):
                 signals, "LocalModels"), patch.object(signals, "infer", side_effect=local_scores) as infer, \
                 patch.object(auto,"save") as save, patch.object(auto_view,"main") as view, patch("builtins.print"):
             auto.main()
-        self.assertEqual(infer.call_count, 3)
+        self.assertEqual(infer.call_count, len(signals.DATASETS))
         self.assertEqual(save.call_args.args[0],auto.OUTPUT)
         self.assertEqual(save.call_args.args[1],json.loads(auto.OUTPUT.read_text(encoding="utf-8")))
         view.assert_called_once()
@@ -141,8 +150,12 @@ class AutoReplayTest(TestCase):
                 signals.h,"local_request",side_effect=AssertionError):
             results = auto.report()
         self.assertEqual(results,json.loads(auto.OUTPUT.read_text(encoding="utf-8")))
-        self.assertEqual(len({r["id"] for r in results["details"]}),240)
-        for subset, size, valid in (("prior",180,120), ("new",36,24), ("transfer",24,16)):
+        self.assertEqual(len({r["id"] for r in results["details"]}),276)
+        survey = next(r for r in results["details"] if r["id"] == "t017")
+        self.assertIsNone(survey["after"])
+        self.assertIn("condition",survey["reason"])
+        for subset, size, valid in (("prior",180,120), ("new",36,24), ("transfer",24,16),
+                                    ("conditions",36,24)):
             table = results["summary"][subset]["all"]
             self.assertEqual(table["answerable"],valid)
             self.assertEqual(table["unsupported"],size-valid)
@@ -152,7 +165,7 @@ class AutoReplayTest(TestCase):
             self.assertEqual(table["lost"],[])
             self.assertEqual(table["reference_hits"],valid)
             self.assertEqual(table["after"]["correct"],valid)
-            self.assertLessEqual(table["after"]["unsupported_returns"],int(subset=="transfer"))
+            self.assertEqual(table["after"]["unsupported_returns"],0)
             self.assertEqual(table["after"]["unsupported_returns"]+table["after"]["rejected"],size-valid)
         self.assertEqual(results["summary"]["prior"]["all"]["before"],
                          {"correct":111, "wrong":4, "held":5, "unsupported_returns":45,"rejected":15})
