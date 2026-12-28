@@ -38,6 +38,8 @@ class Candidate:
     employee_link: str
     explicit: bool
     group: str = ""
+    actor: str = "Employee"
+    screenshot_only: bool = False
 
     def cells(self):
         return [self.key, self.resolved, self.group, self.problem, self.solution,
@@ -100,7 +102,8 @@ def evaluate(jira, key, issue, slack_field, source_field, zone, redactor, analys
         return Decision("evaluated", employee_confirmed=True), None
 
     resolved = timestamp(fields["resolutiondate"]).astimezone(zone).isoformat(timespec="seconds")
-    candidate = Candidate(key, resolved, problem, solution, conditions, *direct_links, evidence.explicit_result)
+    candidate = Candidate(key, resolved, problem, solution, conditions, *direct_links, evidence.explicit_result,
+                          actor=evidence.actor, screenshot_only=evidence.screenshot_only)
     return Decision("evaluated", True, True), candidate
 
 

@@ -1,0 +1,167 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {runInNewContext} = require('node:vm');
+const fixtures = require('./fixtures/weekly.json');
+
+const script = readFileSync(join(__dirname, '../apps-script/Ranking.gs'), 'utf8');
+const ranking = runInNewContext(script + '\nWeeklyRanking');
+const week = {start: '2030-03-04', end: '2030-03-10'}; // Sunday daylight saving transition
+
+function ticket(n, overrides = {}) {
+  const key = 'LAB-' + n;
+  const base = 'https://example.atlassian.net/browse/' + key;
+  return {
+    key, resolved: '2030-03-10T22:00:00-04:00',
+    problem: 'Nimbus alerts are missing', solution: 'Open Nimbus settings. Enable desktop alerts.',
+    conditions: '', actor: 'Employee', screenshot: 'No', explicit: true, stamp: 'example-' + n,
+    analystLink: base + '?focusedCommentId=111#comment-111',
+    employeeLink: base + '?focusedCommentId=222#comment-222',
+    ...overrides
+  };
+}
+
+function build(current, options = {}) {
+  const result = ranking.build({week, current, history: [], recommendations: [], ...options});
+  for (const row of result.rows) {
+    assert.equal(row.length, 16);
+    assert.ok(row.every(cell => typeof cell === 'string'));
+  }
+  // Remove vm-specific array prototypes before comparing with host fixtures.
+  return JSON.parse(JSON.stringify(result));
+}
+
+test('matches shared Python examples, with one rank per group and independent evidence', () => {
+  const current = fixtures.map((f, i) => ticket(i + 1, f));
+  const {rows, recommendations} = build(current);
+  assert.equal(rows.length, current.length);
+  assert.equal(recommendations.length, 2);
+  assert.deepEqual(rows.map(r => r[8]), ['1', '1', '1', '2', '2', '', '', '']);
+  for (const [i, fix] of fixtures.entries()) {
+    const label = rows.find(row => row[0] === current[i].key)[2];
+    assert.equal(Boolean(label), Boolean(fix.cluster));
+    if (!label) continue;
+    assert.deepEqual(rows.filter(r => r[2] === label).map(r => r[0]),
+      current.filter(c => c.cluster === fix.cluster).map(c => c.key));
+  }
+});
+
+test('uses distinct local dates across DST and keeps historical key membership separate', () => {
+  const early = ticket(1, {resolved:'2030-02-11T00:00:00-05:00'});
+  const old = ticket(2, {resolved:'2030-02-10T23:59:59-05:00'});
+  const now = ticket(3);
+  const history = [early, old, early, {key:'LAB-4'}];
+  const {rows, recommendations} = build([now, now, ticket(4), early], {history});
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].slice(0, 2), [now.key, now.resolved]);
+  assert.deepEqual(rows[0].slice(3, 15), [now.problem, now.solution, now.analystLink, now.employeeLink,
+    'Yes', '1', 'No recorded recommendation', '1', '2', 'Employee', 'No', 'Unknown']);
+  assert.deepEqual(recommendations.map(c => c.key), [now.key]);
+  assert.equal(build([], {history}).rows.length, 0);
+});
+
+test('first-time suggestions precede high-volume returners, and unranked tickets stay visible', () => {
+  const returning = {problem:'Old projector', solution:'Restart the projector.', actor:'IT'};
+  const previous = ticket(99, {...returning, resolved:'2029-01-01T12:00:00-05:00', groupId:'LAB-70'});
+  const current = [ticket(1, returning), ticket(2, returning), ticket(3, returning)];
+  for (let i = 0; i < 5; i++) {
+    const fix = {problem:'Problem ' + i, solution:'Restart the queue.', explicit:i === 4};
+    current.push(ticket(10 + i * 2, fix), ticket(11 + i * 2, fix));
+  }
+  const result = build(current, {recommendations:[previous]});
+  assert.equal(result.rows.length, 13);
+  assert.equal(result.recommendations.length, 5);
+  assert.equal(result.rows[0][3], 'Problem 4'); // descriptive confirmations break count ties
+  for (const row of result.rows.slice(-3))
+    assert.deepEqual(row.slice(8, 13), ['', 'Returning', '3', '3', 'IT']);
+  const reranked = build(current.slice(0, -2), {recommendations:[previous]});
+  assert.equal(reranked.recommendations[4].groupId, 'LAB-70');
+  assert.deepEqual(reranked.rows.at(-1).slice(8, 10), ['5', 'Returning']);
+});
+
+test('matches a previously recommended fix despite changed members, phrasing and label', () => {
+  const original = {key:'LAB-98', ...fixtures[0], group:'Unrelated display label', recommendedWeek:'2030-01-07'};
+  const result = build([ticket(1, fixtures[1]), ticket(2, fixtures[2])], {recommendations:[original]});
+  assert.equal(result.rows[0][9], 'Returning');
+  assert.equal(result.recommendations[0].groupId, original.key);
+});
+
+test('a historical bridge cannot give separate fixes the same identity or group label', () => {
+  const old = {key:'LAB-93', actor:'Employee', problem:'Nimbus alerts are missing',
+    solution:'Open Nimbus settings. Enable desktop alerts.'};
+  const first = {solution:'Open Nimbus settings. Enable red desktop alerts.'};
+  const second = {solution:'Open Nimbus settings. Enable blue desktop alerts.'};
+  const current = [ticket(1,first),ticket(2,first),ticket(3,second),ticket(4,second)];
+  const result = build(current, {recommendations:[old]});
+  assert.equal(result.recommendations.length, 2);
+  assert.equal(new Set(result.recommendations.map(r => r.groupId)).size, 2);
+  assert.equal(new Set(result.rows.map(row => row[2])).size, 2);
+  assert.ok(result.rows.every(row => row[9] === 'No recorded recommendation'));
+});
+
+test('cleared holds count by resolution date; old fixes cannot take a slot', () => {
+  const withinWindow = ticket(1, {late:true, resolved:'2030-02-20T09:30:00-05:00'});
+  const beyondWindow = ticket(2, {late:true, resolved:'2030-01-22T09:30:00-05:00'});
+  const pending = build([withinWindow, beyondWindow]);
+  assert.deepEqual(pending.recommendations, []);
+  assert.deepEqual(pending.rows.map(r => [r[1], r[8], r[10], r[11]]), [
+    [withinWindow.resolved, 'Late addition', '0', '1'], [beyondWindow.resolved, 'Late addition', '0', '0']
+  ]);
+  const released = build([withinWindow, beyondWindow, ticket(3)]);
+  assert.equal(released.recommendations.length, 1);
+  assert.deepEqual(released.rows.map(row => [row[8], row[10], row[11]]),
+    [['1','1','2'], ['1','1','2'], ['Late addition','0','0']]);
+  assert.equal(released.recommendations[0].key, 'LAB-3');
+  assert.equal(build([withinWindow], {history:[withinWindow]}).rows.length, 0);
+  const returning = build([withinWindow, beyondWindow, ticket(3)], {recommendations:[ticket(20)]});
+  assert.equal(returning.recommendations[0].groupId, 'LAB-20');
+  assert.deepEqual(returning.rows.at(-1).slice(8,12), ['Late addition','Returning','0','0']);
+});
+
+test('matches only compatible actors, roles, platforms, settings and prerequisites', () => {
+  const pairs = [
+    [{actor:'IT'}, {actor:'Employee'}],
+    [{conditions:'After manager approval'}, {conditions:'Before manager approval'}],
+    [{solution:'Add a member in Shared drives. Select Manage members and select Viewer.'},
+      {solution:'Add a member in Shared drives. Select Manage members and select Editor.'}],
+    [{solution:'Enable Nimbus alerts on macOS.'}, {solution:'Enable Nimbus alerts on Windows.'}],
+    [{solution:'Set Nimbus delay to 10 seconds.'}, {solution:'Set Nimbus delay to 30 seconds.'}],
+    [{solution:'Turn off Nimbus alerts.'}, {solution:'Turn on Nimbus alerts.'}],
+    [{problem:'Microphone does not work'}, {problem:'Printer needs a driver'}]
+  ];
+  for (const [a, b] of pairs)
+    assert.deepEqual(build([ticket(1,a), ticket(2,b)]).recommendations, [], JSON.stringify([a,b]));
+});
+
+test('reordering inputs cannot change ranks, labels or recommendation identities', () => {
+  const prior = [ticket(88, fixtures[0]), ticket(89, fixtures[1])];
+  const old = (id, fix) => ticket(id, {...fix, resolved:'2030-02-20T16:00:00-05:00'});
+  const history = [old(1, fixtures[6]), old(2, fixtures[0])];
+  const current = [ticket(3, fixtures[7]), ticket(4, fixtures[1]), ticket(5, fixtures[4])];
+  const snapshot = JSON.stringify({prior,history,current});
+  const first = build(current, {history, recommendations:prior});
+  assert.equal(JSON.stringify({prior,history,current}), snapshot);
+  assert.deepEqual(build(current.reverse(), {history:history.reverse(), recommendations:prior.reverse()}), first);
+  assert.deepEqual(first.rows.map(r => r[9]), ['No recorded recommendation','Returning','No recorded recommendation']);
+});
+
+test('coverage uses an unambiguous HTTPS hint and retains each actor and image flag', () => {
+  const entry = {title:'Nimbus settings', url:'https://docs.example.org/nimbus', keywords:'Nimbus,desktop alerts'};
+  const current = [ticket(1, {actor:'IT', screenshot:'Yes'}),ticket(2,{actor:'IT'})];
+  const {rows} = build(current,{coverage:[entry]});
+  assert.deepEqual(rows[0].slice(12,15), ['IT','Yes',entry.url]);
+  assert.match(rows[0][15], /writing/);
+  assert.match(rows[1][15], /guidance/);
+  for (const coverage of [[{...entry,url:'javascript:alert(1)'}], [{...entry,keywords:'nimbus,Nimbus'}],
+    [entry,{...entry,url:'https://docs.example.org/also'}]])
+    assert.equal(build(current,{coverage}).rows[0][14], 'Unknown');
+});
+
+test('invalid evidence, malformed intervals, silent date drift and conflicting duplicates fail closed', () => {
+  assert.throws(() => build([ticket(1,{analystLink:''})]), /evidence/);
+  assert.throws(() => build([ticket(1,{resolved:'2030-03-03'})]), /outside/);
+  assert.throws(() => build([ticket(1,{resolved:'2030-03-11',late:true})]), /outside/);
+  assert.throws(() => build([],{week:{start:'2030-03-05',end:'2030-03-11'}}), /week/);
+  assert.throws(() => build([ticket(1),ticket(1,{actor:'IT'})]), /duplicate/);
+});

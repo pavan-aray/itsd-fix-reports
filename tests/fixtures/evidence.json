@@ -1,0 +1,94 @@
+[
+  {
+    "name": "written employee steps",
+    "summary": "Nimbus sign-in fails",
+    "comments": [
+      {"author": "analyst", "body": "Open Nimbus settings and clear the cache."},
+      {"author": "employee", "body": "I can sign in to Nimbus now."}
+    ],
+    "expected": {"eligible": true, "actor": "Employee", "screenshotOnly": false}
+  },
+  {
+    "name": "completed IT action without instructions",
+    "summary": "Missing Nimbus access",
+    "comments": [
+      {"author": "analyst", "body": "I granted Nimbus access."},
+      {"author": "employee", "body": "I can open Nimbus now."}
+    ],
+    "expected": {"eligible": true, "actor": "IT", "screenshotOnly": false}
+  },
+  {
+    "name": "later IT intervention supersedes earlier advice",
+    "summary": "Missing Nimbus access",
+    "comments": [
+      {"author": "analyst", "body": "Restart the Nimbus client."},
+      {"author": "analyst", "body": "I restored your Nimbus assignment."},
+      {"author": "employee", "body": "I can access Nimbus now."}
+    ],
+    "expected": {"eligible": true, "actor": "IT", "screenshotOnly": false}
+  },
+  {
+    "name": "shared action",
+    "summary": "Missing Nimbus access",
+    "comments": [
+      {"author": "analyst", "body": "I granted Nimbus access. Please restart the Nimbus client."},
+      {"author": "employee", "body": "I can open Nimbus now."}
+    ],
+    "expected": {"eligible": true, "actor": "Shared", "screenshotOnly": false}
+  },
+  {
+    "name": "completed IT action with pictured steps",
+    "summary": "Nimbus activation",
+    "comments": [
+      {"author": "analyst", "body": "I enabled Nimbus access. See the screenshot for instructions."},
+      {"author": "employee", "body": "I can access Nimbus now."}
+    ],
+    "expected": {"eligible": true, "actor": "IT", "screenshotOnly": true}
+  },
+  {
+    "name": "screenshot without a written fix",
+    "summary": "Nimbus activation",
+    "comments": [
+      {"author": "analyst", "body": "See the screenshot for instructions."},
+      {"author": "employee", "body": "That worked!"}
+    ],
+    "expected": {"eligible": false, "actor": "Unclear", "screenshotOnly": true}
+  },
+  {
+    "name": "promised action",
+    "summary": "Nimbus password reset",
+    "comments": [
+      {"author": "analyst", "body": "I will reset your Nimbus password."},
+      {"author": "employee", "body": "That worked!"}
+    ],
+    "expected": {"eligible": false}
+  },
+  {
+    "name": "thanks without confirmation",
+    "summary": "Nimbus activation",
+    "comments": [
+      {"author": "analyst", "body": "I enabled Nimbus access."},
+      {"author": "employee", "body": "Thanks for helping!"}
+    ],
+    "expected": {"eligible": false}
+  },
+  {
+    "name": "later failure",
+    "summary": "Nimbus activation",
+    "comments": [
+      {"author": "analyst", "body": "I enabled Nimbus access."},
+      {"author": "employee", "body": "That worked!"},
+      {"author": "employee", "body": "I still cannot open Nimbus."}
+    ],
+    "expected": {"eligible": false}
+  },
+  {
+    "name": "unrelated confirmation",
+    "summary": "Nimbus activation",
+    "comments": [
+      {"author": "analyst", "body": "I enabled Nimbus access."},
+      {"author": "employee", "body": "I can open my calendar now."}
+    ],
+    "expected": {"eligible": false}
+  }
+]

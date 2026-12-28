@@ -51,6 +51,7 @@ SIGN_IN_RETRY = "Retry sign-in from the assigned app tile"
 @dataclass(frozen=True)
 class Fix:
     # Keep the fields separate so that a match in one cannot compensate for another.
+    actor: str
     problem: tuple[str, ...]
     context: tuple[str, ...]
     steps: tuple[str, ...]
@@ -115,6 +116,7 @@ def describe(row):
     timing = frozenset((name, when == "before") for when, clause in TIMING.findall(requirements)
                        for name, pattern in MILESTONES.items() if re.search(pattern, clause))
     return Fix(
+        actor=row.actor,
         problem=problem, context=context, steps=steps,
         topic=frozenset(problem) - ACTION, detail=frozenset(steps) - ACTION,
         actions=frozenset(steps) & ACTION, workflow=workflow(row.problem, row.conditions, row.solution),
@@ -130,6 +132,8 @@ def describe(row):
 
 def similarity(left, right):
     """Return zero unless the two fixes have compatible scope and instructions."""
+    if left.actor != right.actor:
+        return 0
     same_dashboard = left.workflow == right.workflow == DASHBOARD
     if (left.platforms != right.platforms or left.negated != right.negated
             or not same_dashboard and left.scope and right.scope and left.scope.isdisjoint(right.scope)
@@ -189,5 +193,7 @@ def clusters(candidates):
             continue
         label = fix.workflow or " ".join(first.problem.split())[:84]
         fields = (*fix.problem, "|", *fix.context, "|", *fix.steps)
+        if fix.actor != "Employee":
+            fields = (fix.actor, "|", *fields)
         tag = sha256(" ".join(fields).encode()).hexdigest()[:8]
         yield f"{label} [{tag}]", [row for row, _ in members]

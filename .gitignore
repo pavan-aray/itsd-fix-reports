@@ -13,3 +13,6 @@ runs/
 reports/
 *.xlsx
 *.csv
+.clasp.json
+.clasprc.json
+appsscript.local.json

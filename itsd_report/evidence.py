@@ -16,18 +16,34 @@ HANDOFF = re.compile(
     r"|\b(?:raised a private request for you|dottie.escalated|added via slack)\b", re.I)
 PROXY = re.compile(r"\bon behalf of\b|\bfor (?:another|my) (?:employee|coworker|colleague|user|manager)\b", re.I)
 ACTION = re.compile(
-    r"\b(?:open|select|click|choose|go to|navigate to|search for|sign in|log in|type|enter|restart|reboot|"
+    r"^(?:(?:please|kindly|you can|you should|try to|then|next)\s+)*"
+    r"(?:open|launch|select|click|choose|go to|navigate to|search for|sign in|log in|type|enter|restart|reboot|"
     r"reinstall|install|update|enable|disable|add|remove|clear|switch|run|paste|download|connect|"
     r"submit|verify|refresh|reset|replace|uninstall|approve|press|tap|check|send|change|set)\s+\S+", re.I)
 UNCERTAIN_STEPS = re.compile(
     r"\b(?:what did you|could you confirm if|are you able|can you share|send (?:me |us )?(?:a |the )?screenshot|"
     r"let me know your availability|could you send (?:a |the )?screenshot|automated message)\b", re.I)
+IT_VERBS = (
+    r"granted|enabled|disabled|assigned|restored|provisioned|added|removed|unlocked|"
+    r"reset|restarted|installed|updated|approved|configured|changed|cleared|repaired|revoked|"
+    r"corrected|reinstalled|reassigned|deployed|replaced|reconnected|synchronized|synced"
+)
+COMPLETED = re.compile(
+    rf"^(?:i|we|it|support|the team)(?:['’]ve| have| has)? (?:just |now |already )?(?:{IT_VERBS})\s+\S"
+    rf"|\b(?:access|permissions?|assignment|account|password|membership|license|role|settings?) "
+    rf"(?:was|were|has been|have been|is now) (?:{IT_VERBS})\b", re.I)
+PENDING = re.compile(
+    r"\b(?:i|we|it|support)(?:['’]ll| (?:will|can|could|should|might|may|need to|plan to|tried to|"
+    r"am going to|are going to|have to))\b|\b(?:do not|don['’]t|never|haven['’]t|not yet|did not)\b", re.I)
+IMAGE = re.compile(r"\b(?:screen ?shots?|attached image|pictured steps|image below)\b", re.I)
 BARE_WORK = re.compile(r"^\s*(?:that|this|it|those steps)\s+(?:worked|fixed it|works now|did the trick)\b", re.I)
 DIRECT_ACK = re.compile(
     r"\b(?:it|that|this|the fix|the steps|the instructions|those steps) "
     r"(?:worked|works now|did the trick|fixed (?:it|the issue))\b"
     r"|\b(?:it|everything)(?: is|['’]s) (?:now )?working\b", re.I)
-HYPOTHETICAL = re.compile(r"\b(?:if|once|when) i (?:can|(?:am|was) able)\b|\bhopefully\b", re.I)
+HYPOTHETICAL = re.compile(
+    r"\?|\b(?:if|once|when) i (?:can|(?:am|was) able)\b|"
+    r"\b(?:hopefully|briefly|initially|probably|maybe|but|except|still|will try|used to)\b", re.I)
 LOW_SIGNAL = set("able access after also another because does employee everything from have here into "
                  "issue just like now only open please problem restart retry sign something still steps "
                  "that their then there thanks this those ticket try until user when will with worked "
@@ -42,7 +58,7 @@ FAILURE = re.compile(
     r"\b(?:did(?:n['’]t| not) work|still (?:can(?:not|['’]t)|unable|does(?:n['’]t| not) work|"
     r"(?:getting|seeing|receiving) (?:the|an) error|broken|failing|stuck)|"
     r"(?:no longer|not) (?:working|able to)|can(?:not|['’]t) (?:open|log in|sign in|access|connect)|"
-    r"same (?:error|problem|issue)|(?:issue|error|problem) (?:is )?back)\b", re.I)
+    r"same (?:error|problem|issue)|(?:issue|error|problem) (?:is )?back|failed again|stopped working)\b", re.I)
 UNLINKED = re.compile(
     r"\b(?:called me|over the phone|on (?:our|the) call|(?:had|did) a (?:zoom|teams|slack) call|"
     r"(?:fixed|solved|resolved) (?:it )?(?:myself|on my own)|someone else|figured it out myself|"
@@ -127,9 +143,32 @@ def last_reopen(history):
     return latest
 
 
-def instruction_lines(text):
-    return tuple(line.strip(" •\t") for line in text.splitlines()
-                 if ACTION.search(line) and not UNCERTAIN_STEPS.search(line) and not BOT_TEXT.search(line))
+@dataclass(frozen=True)
+class Action:
+    actor: str
+    solution: str
+    screenshot_only: bool
+
+
+def classify_action(text):
+    """Identify the intervention, independently of the employee's confirmation."""
+    it = employee = False
+    evidence = []
+    for clause in re.split(r"[\r\n]+|(?<=[.!?;])\s+|,?\s+and\s+(?=please\s+)|,\s+(?=then |please )", text, flags=re.I):
+        clause = re.sub(r"^(?:[-*•]|\d+[.)])\s*", "", clause.strip())
+        if (not clause or "?" in clause or clause.startswith(">") or BOT_TEXT.search(clause)
+                or PENDING.search(clause) or UNCERTAIN_STEPS.search(clause)):
+            continue
+        clause = re.sub(r"^(?:if|when|for|on|after|before)\s+[^,]{1,120},\s*", "", clause, flags=re.I)
+        if COMPLETED.search(clause):
+            it = True
+        elif ACTION.search(clause) and not IMAGE.search(clause):
+            employee = True
+        else:
+            continue
+        evidence.append(clause)
+    actor = "Shared" if it and employee else "IT" if it else "Employee" if employee else "Unclear"
+    return Action(actor, "\n".join(evidence), bool(IMAGE.search(text)) and not employee)
 
 
 def signals(text):
@@ -145,6 +184,8 @@ class Pair:
     solution: str
     conditions: str
     explicit_result: bool
+    actor: str
+    screenshot_only: bool
 
 
 def select_pair(fields, comments, history, analyst_ids):
@@ -162,37 +203,43 @@ def select_pair(fields, comments, history, analyst_ids):
     outstanding, accepted = None, None
     for comment in ordered:
         author = comment.get("author") or {}
-        if not human(author):
-            continue
         text = body_text(comment.get("body")).strip()
-        if not text or BOT_TEXT.search(text):
+        if not text:
+            continue
+        if (not human(author) or BOT_TEXT.search(text) or comment.get("jsdPublic") is False
+                or comment.get("visibility")):
+            if classify_action(text).solution:
+                outstanding = None
             continue
         account = author.get("accountId")
         if account in permitted:
-            lines = instruction_lines(text)
-            if lines:
-                outstanding = (comment, "\n".join(lines), "\n".join(CONDITIONS.findall(text)))
-            elif UNLINKED.search(text):
-                outstanding = None
+            action = classify_action(text)
+            if action.solution:
+                # The latest documented intervention supersedes earlier advice.
+                outstanding = (comment, action, "\n".join(CONDITIONS.findall(text)))
+                accepted = None
+            elif action.screenshot_only or UNLINKED.search(text) or PENDING.search(text):
+                outstanding = accepted = None
             continue
         if account != reporter["accountId"]:
-            if instruction_lines(text) or UNLINKED.search(text):
-                outstanding = None
+            if classify_action(text).solution or UNLINKED.search(text):
+                outstanding = accepted = None
             continue
         if FAILURE.search(text) or UNLINKED.search(text):
             outstanding = accepted = None
             continue
         if outstanding is None or HYPOTHETICAL.search(text) or not SUCCESS.search(text):
             continue
-        analyst, solution, conditions = outstanding
-        if not DIRECT_ACK.search(text) and not (signals(text) & signals(problem_context + "\n" + solution)):
+        analyst, action, conditions = outstanding
+        if not DIRECT_ACK.search(text) and not (signals(text) & signals(problem_context + "\n" + action.solution)):
             continue
         earlier = timestamp(analyst["created"])
         later = timestamp(comment["created"])
         updated = timestamp(analyst.get("updated") or analyst["created"])
-        if not earlier < later or updated > later or (reopen and later < reopen):
+        if not earlier < later or updated >= later or (reopen and earlier <= reopen):
             continue
-        accepted = Pair(analyst, comment, solution, conditions, not bool(BARE_WORK.search(text)))
+        accepted = Pair(analyst, comment, action.solution, conditions, not bool(BARE_WORK.search(text)),
+                        action.actor, action.screenshot_only)
     return accepted
 
 
