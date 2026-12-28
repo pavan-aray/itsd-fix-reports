@@ -157,6 +157,14 @@ var JiraReader = (function () {
   // A reported mistake or unsuccessful intervention is not the remedy.
   const UNSUCCESSFUL = /\b(?:by mistake|in error|accidentally|mistakenly|unsuccessfully|without success|(?:but |and )?(?:it|that|this|the (?:update|change|reset|install|installation)) (?:has |had )?(?:failed|didn't work|did not work))\b/i;
 
+  function failedIntervention(body) {
+    // Only ignore a hypothetical administrative error. Keep any separate
+    // failed intervention, even when both appear in one closing message.
+    const rest = body.replace(/\bif\b[^.!?\n]{0,96}\b(?:closed|resolved|closure|resolution|closing) (?:in error|by mistake)\b/gi,
+      phrase => phrase.replace(/(?:in error|by mistake)$/i, ''));
+    return UNSUCCESSFUL.test(rest);
+  }
+
   // Identify instructions independently of completed analyst work. A polite
   // request to perform a concrete action can end in a question mark.
   const EMPLOYEE = /^(?:(?:please|kindly|you can|you should|you need to|you'll need to|you will need to|try(?: to)?|then|next|first|finally|can you|could you|would you|would you mind|make sure to|be sure to|you may need to) +)*(?:open|launch|select|click|choose|go to|navigate to|search for|sign in(?:to)?|log in(?:to)?|log out|sign out|type|enter|restart|reboot|reinstall|install|update|enable|disable|add|remove|clear|switch|run|paste|download|connect|submit|refresh|reset|replace|uninstall|approve|press|tap|check|change|set|use|turn on|turn off|right[- ]click|visit|reconnect|sync|accept|move|close|save|follow|relaunch|access|reopen|disconnect|uncheck|uninstalling|clearing|restarting|rebooting|refreshing|signing in|logging in|opening|clicking|going to|updating|using|selecting)\s+\S+/i;
@@ -639,7 +647,7 @@ var JiraReader = (function () {
         imageOnly = true;
         continue;
       }
-      if (UNSUCCESSFUL.test(body)) pending = pair = null;
+      if (failedIntervention(body)) pending = pair = null;
       // A resolution recap can repeat an already completed grant. Keep
       // its original public evidence only for a clear acknowledgment.
       if (pair && id === pair.analyst.author.accountId && closureOnly(body) &&

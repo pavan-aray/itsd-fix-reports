@@ -597,6 +597,17 @@ test('a completed search and close request establish an outcome together', () =>
   }
 });
 
+test('a conditional closure warning is distinct from a failed intervention', () => {
+  const d = sample();
+  const warning = 'Closing the request. If the case was closed in error, reply to reopen.';
+  d.comments.push(comment('analyst', warning, 2));
+  assert.equal(sandbox(d).reader.assess(key).kind, 'eligible');
+  for (const failure of ['I removed the role in error.', 'The reset failed.']) {
+    d.comments[2].body = failure + ' ' + warning;
+    assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible');
+  }
+});
+
 test('closing messages may offer a future reopening without promising new work', () => {
   for (const message of [
     'I am marking your ticket as resolved. If needed, we can reopen this ticket.',
