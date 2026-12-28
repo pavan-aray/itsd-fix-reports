@@ -84,6 +84,10 @@ Check what the employee actually completed. A named navigation path can appear i
 
 For employee instructions, a short response such as “This helped” qualifies as a brief confirmation when it directly answers a request to confirm resolution. Review that pair carefully. A qualified answer, a continuing limitation or a third party taking credit for the result cannot establish that the suggested action worked.
 
+Check how a request entered Jira separately from how participants were notified. An app’s private delivery notice can mention Slack on an email or portal request. A bare channel address can also identify the target for an integration. A populated Slack Link field, a message permalink or a handoff marker still excludes the ticket. A bot's recommendation can never supply evidence of a completed action.
+
+For sign-in issues, a short first-person reply can confirm that the employee got in after a specific login step. An agreement about a meeting time cannot confirm the underlying fix. Query strings in signature links do not count as questions. A recap of the completed setup by the same analyst can preserve the earlier proof.
+
 The private Held tab may show these reasons. Read the full conversation in Jira before rechecking a case.
 
 | Reason | What to check |
@@ -99,6 +103,7 @@ The private Held tab may show these reasons. Read the full conversation in Jira 
 | `check_after_change` | Whether the employee confirmed the result after the latest change or instructions |
 | `check_outcome_only` | Which action led to the resolution reported by the employee and who performed it |
 | `check_employee_correction` | Which correction the employee made independently, what support verified and whether there was a later change |
+| `check_reopen_reply` | A positive reply arrived within five seconds before an automated reopening. Check the timeline and obtain fresh confirmation before admitting it. |
 | `check_external_result` | Whether a separate party resolved the issue and which action actually worked |
 | `check_automated_reply` | Whether a human reply describes an automation or is itself automated |
 | `screenshot_only` | Whether the actions are available in writing |
