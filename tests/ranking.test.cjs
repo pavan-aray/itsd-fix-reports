@@ -134,6 +134,91 @@ test('matches only compatible actors, roles, platforms, settings and prerequisit
     assert.deepEqual(build([ticket(1,a), ticket(2,b)]).recommendations, [], JSON.stringify([a,b]));
 });
 
+test('an earlier paraphrase counts once without republishing its key', () => {
+  const pairs = [
+    ['Restart the Nimbus app.', 'Reboot Nimbus application.'],
+    ['Open Nimbus preferences and enable alerts.', 'Launch the Nimbus settings. Turn on alerts.'],
+    ['I granted you access to Nimbus.', 'Nimbus access has been granted.', 'IT'],
+    ['We granted Nimbus admin access.', 'Granted you access to Nimbus administrator.', 'IT']
+  ];
+  for (const [solution, prior, actor = 'Employee'] of pairs) {
+    const historical = ticket(9, {solution:prior, actor, resolved:'2030-02-19'});
+    const c = ticket(1, {solution, actor});
+    const {rows} = build([c, historical], {history:[historical, historical]});
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0][8], '1', solution);
+    assert.deepEqual(rows[0].slice(10,12), ['1','2']);
+  }
+});
+
+test('group a shared desktop sign-in workflow without pooling all office problems', () => {
+  const excel = ticket(1, {problem:'Excel activation', conditions:'If Excel prompts you to sign in',
+    solution:'If Excel prompts you to sign in, enter your company Microsoft 365 username.'});
+  const word = ticket(2, {problem:'Word activation', solution:'Open Word. When prompted, sign in using your work Microsoft 365 username.'});
+  const others = [
+    {actor:'IT'}, {actor:'Shared'}, {conditions:'After security approval'},
+    {solution:'Open Word and sign in to your personal account.'},
+    {solution:'Restart the computer and try opening Word again.'},
+    {solution:'Sign in to Microsoft using your email address.'},
+    {solution:word.solution + ' Reset your password.'},
+    {solution:word.solution + ' Run the license repair.'}
+  ].map((delta,i)=>({...word,...delta,key:'LAB-'+(10+i)}));
+  const result = build([excel, word, ...others]);
+  assert.equal(result.recommendations.length, 1);
+  assert.deepEqual(result.rows.filter(r => r[8]).map(r=>r[0]), ['LAB-1','LAB-2']);
+  assert.equal(result.rows[0][11], '2');
+});
+
+test('reject matching generic wording across products, roles, directions and prerequisites', () => {
+  const pairs = [
+    [{problem:'Gmail alerts missing'}, {problem:'Outlook alerts missing'}],
+    [{problem:'Access on Windows'}, {problem:'Access on macOS'}],
+    [{conditions:'After IT approval'}, {conditions:'After approval'}],
+    [{conditions:'If using VPN and SSO'}, {conditions:'If using VPN or SSO'}],
+    [{solution:'Set Nimbus desktop notifications on.'}, {solution:'Set Nimbus desktop notifications off.'}],
+    [{solution:'I granted Nimbus access.'}, {solution:'We granted Harbor access.'}],
+    [{problem:'Nimbus login',actor:'IT',solution:'I granted access to the app.'},
+      {problem:'Harbor login',actor:'IT',solution:'Access to the app was granted.'}],
+    ...[['Manager','Content manager'],['Viewer to Editor','Editor to Viewer'],['Reader','Commenter']]
+      .map(roles => roles.map(role => ({solution:'Open Shared drives. Select Manage members. Add a member with ' + role + ' role.'})))
+  ];
+  for (const [a,b] of pairs)
+    assert.equal(build([ticket(1,a), ticket(2,b)]).recommendations.length, 0, JSON.stringify([a,b]));
+});
+
+test('managed catalog installs require the same target and service', () => {
+  const fix = {problem:'Nimbus desktop missing',
+    solution:'Open Self Service+. Find Nimbus and select Install.', conditions:'Once open'};
+  const earlier = ticket(9, {problem:'Missing Nimbus',
+    solution:'Reinstall using Self Service+, searching for Nimbus and selecting Install.', resolved:'2030-02-28'});
+  const {rows} = build([ticket(1,fix)], {history:[earlier]});
+  assert.equal(rows[0][11], '2');
+  const edition = name => ({...fix,solution:fix.solution.replace('Find Nimbus','Find Nimbus ' + name)});
+  assert.equal(build([ticket(1,edition('Pro')), ticket(2,edition('Lite'))]).recommendations.length, 0);
+  assert.equal(build([ticket(1,edition('title in the list'))], {history:[earlier]}).rows[0][11], '2');
+  for (const delta of [
+    {problem:'Harbor missing', solution:'Open Self Service+. Find Harbor and select Install.'},
+    {solution:'Open the vendor website. Find Nimbus and select Install.'},
+    {solution:'Open Self Service+. Find Nimbus. Go to the vendor website to install.'},
+    {solution:fix.solution + ' Disable automatic updates.'},
+    {solution:fix.solution + ' Run repair.'},
+    {solution:fix.solution + ' Remove the old license.'}, {conditions:'After IT approval'}
+  ]) assert.equal(build([ticket(1,{...fix,...delta})], {history:[earlier]}).rows[0][11], '1');
+});
+
+test('assigning an Okta tile is distinct from opening it or changing permissions', () => {
+  const earlier = ticket(8,{problem:'Missing entry', actor:'IT', resolved:'2030-02-20',
+    solution:'I added the Nimbus Okta tile to your dashboard.'});
+  const now = {problem:'Nimbus access', actor:'IT', solution:'The Nimbus Okta tile was assigned to your account.'};
+  const rows = build([ticket(1,now)],{history:[earlier]}).rows;
+  assert.equal(rows[0][11], '2');
+  for (const delta of [{actor:'Employee'}, {solution:'Open the Nimbus tile on Okta.'},
+    {solution:now.solution + ' I enabled the account.'},
+    {solution:now.solution + ' I granted the Editor role.'}, {conditions:'After approval'}]) {
+    assert.equal(build([ticket(1,{...now,...delta})],{history:[earlier]}).rows[0][11], '1');
+  }
+});
+
 test('reordering inputs cannot change ranks, labels or recommendation identities', () => {
   const prior = [ticket(88, fixtures[0]), ticket(89, fixtures[1])];
   const old = (id, fix) => ticket(id, {...fix, resolved:'2030-02-20T16:00:00-05:00'});

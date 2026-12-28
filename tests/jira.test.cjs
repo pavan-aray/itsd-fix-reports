@@ -954,6 +954,67 @@ test('a verified employee correction survives as a review item without crediting
   assert.equal(reader.assess(key).candidate.actor,'IT');
 });
 
+test('verification requests cannot replace provisioning or stand in for a missing fix', () => {
+  for (const check of ['Please check now.', 'Could you please check again?', 'Please check and let us know.',
+    'Please check it now.', 'Can you check again now?', 'Could you check now please?', 'Please verify access again, please.']) {
+    const d = sample();
+    d.comments[0].body = check;
+    d.comments[1].body = 'That worked!';
+    assert.equal(sandbox(d).reader.assess(key).reason, 'check_written_action');
+    d.comments[0].body = 'The Nimbus tile was assigned to your account. ' + check;
+    const {candidate} = sandbox(d).reader.assess(key);
+    assert.equal(candidate.actor, 'IT');
+    assert.equal(candidate.solution, 'The Nimbus tile was assigned to your account.');
+  }
+});
+
+test('an earlier assignment cannot establish a new fix', () => {
+  const d = sample();
+  d.comments[0].body = 'The tile was assigned previously. Please check it now.';
+  d.comments[1].body = 'That worked!';
+  assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible');
+});
+
+test('a failed grant followed by a check needs the new action before reuse', () => {
+  const d = sample();
+  d.comments = [comment('analyst','I granted Nimbus access.',0),
+    comment('employee','I still cannot see the dashboard.',1),
+    comment('analyst','Please check now.',2), comment('employee','That worked!',3)];
+  assert.equal(sandbox(d).reader.assess(key).reason, 'check_written_action');
+});
+
+test('a short first-person access confirmation needs a relevant completed grant', () => {
+  const d = sample();
+  d.comments = [comment('analyst','I added a Nimbus tile to your dashboard.',0),
+    comment('employee','I will check now.',1),comment('employee','Yes, I have access!',2)];
+  assert.equal(sandbox(d).reader.assess(key).candidate.actor, 'IT');
+  for (const body of ['I have access to a different site.', 'Yes, I have access, but it fails again.']) {
+    d.comments[2].body = body;
+    assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible');
+  }
+  d.comments[2].body = 'Yes, I have access!';
+  d.comments[0].body = 'I installed the printer driver.';
+  assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible');
+});
+
+test('a successful reinstall can have an unknown original cause', () => {
+  const d = sample();
+  d.comments[0].body = 'Please reinstall Nimbus using the software catalog.';
+  d.comments[1].body = 'I don’t know why it was uninstalled, but it worked!';
+  assert.equal(sandbox(d).reader.assess(key).candidate.actor, 'Employee');
+  d.comments[1].body += ' I still cannot access Nimbus.';
+  assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible');
+  d.comments[1].body = 'I don’t know why it was uninstalled, but I will try tomorrow.';
+  assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible');
+});
+
+test('a signout instruction followed by sign-in is distinct from a login check', () => {
+  const d = sample();
+  d.comments[0].body = 'Please signout and sign in again with your work account.';
+  d.comments[1].body = 'It worked!';
+  assert.match(sandbox(d).reader.assess(key).candidate.solution,/sign out and sign in/i);
+});
+
 test('status checks with a greeting are not the fix and cannot claim an undocumented resolution', () => {
   const d = sample();
   d.comments[0].body = 'Avery, can you check your access now?';

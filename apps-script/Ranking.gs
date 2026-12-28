@@ -37,6 +37,10 @@ var WeeklyRanking = (function () {
   // itsd_report/grouping.py. A display name is never used as a matching key.
   function normalize(text) {
     return text.toLowerCase()
+      .replace(/\breboot\b/g, 'restart')
+      .replace(/\bapplication\b/g, 'app')
+      .replace(/\bpreferences\b/g, 'settings')
+      .replace(/\badministrator\b/g, 'admin')
       .replace(/\b(?:log(?:ging)?|sign(?:ing)?)\s*[- ]?\s*in(?:to)?\b/g, 'signin')
       .replace(/\b(?:log(?:ging)?|sign(?:ing)?)\s*[- ]?\s*out\b/g, 'signout')
       .replace(/\b(?:click(?: on)?|tap(?: on)?|choose|pick|select)\b/g, 'select')
@@ -54,15 +58,80 @@ var WeeklyRanking = (function () {
   const changes = /\b(?:add|allow|approve|assign|block|change|configure|create|delete|disable|enable|grant|install|remove|reset|restart|revoke|signout|uninstall|update|granted|assigned|added|removed|enabled|disabled|updated|restored|changed|corrected|cleared|restarted|installed|reinstalled|unlocked|approved|provisioned|configured|reassigned|repaired|deployed|replaced|reconnected|revoked|synchronized|synced)\b/g;
   const actions = /\b(?:connect|find|open|refresh|report|select|signin|submit|verify)\b/g;
   const parameters = /\b(?:[\w-]+\.)+(?:[a-z]{2,}|\d+)\b|\b\d+(?:\.\d+)*\b|\x60[^\x60]+\x60/g;
-  const roles = /\b(?:viewer|editor|manager|contributor|owner|admin(?:istrator)?|read-only)\b/g;
+  const roles = /\b(?:content manager|channel manager|viewer|editor|manager|contributor|commenter|reader|owner|admin|read-only)\b/g;
+  const products = /\b(?:slack|teams|gmail|outlook|onedrive|dropbox|zoom|chatgpt|adobe|acrobat|photoshop|chrome|safari|firefox|excel|word|powerpoint|workday|jira|github)\b/g;
   const platforms = /\b(?:mac|windows|ios|android|linux|aws|azure|gcp|salesforce|jira|github)\b/g;
   const negations = /\b(?:do not|don.t|never|without)\s+[a-z]+/g;
+
+  const desktop = 'Sign in to a Microsoft 365 desktop app with a company username';
+  const tileGrant = 'IT assigned an app tile in Okta';
+  const dashboard = 'Find an already assigned app on the work dashboard';
+  const generic = /^(account|access|app|application|browser|dashboard|email|link|portal|settings|sign|signin|tile|unable|window|workspace|missing|person|name|identifier|redacted|domain|number|system|service|site|permission|permissions)$/;
+
+  // Compare the actual sign-in operation. The application can differ, but
+  // access grants, credential changes and other repairs are different fixes.
+  function desktopSignIn(problem, steps, conditions) {
+    const text = conditions + '\n' + steps;
+    if (!/\b(?:word|excel|powerpoint)\b/.test(steps) ||
+        !/\b(?:prompt|prompts|prompted)\b/.test(text) || !/\bsignin\b/.test(text) ||
+        !/\b(?:enter|type|use|using)\b/.test(steps) ||
+        !/\b(?:(?:company|work|corporate) microsoft 365 user ?name|microsoft 365 user ?name ending in)\b/.test(steps))
+      return false;
+    if (/\b(?:before|after|unless|requires?|approval|grant|granted|password|reset|personal|guest|license|licence|unlock|clear|delete|uninstall|install|repair|configure|admin|vpn|offline|only|without|signout|restart|disable|enable|never|not|don't|update|switch|create|remove|reinstall|add|run|download|change)\b/.test(text)) return false;
+    if (/\b(?:outlook|teams|onedrive|sharepoint|browser|web|mobile|android|ios)\b/.test(problem + '\n' + text)) return false;
+    const prompts = conditions.replace(/\bif (?:word|excel|powerpoint) prompts you to signin\b/g, '')
+      .replace(/\bif you(?:'re| are) redirected to okta\b/g, '')
+      .replace(/\b(?:if|when) prompted(?: to signin)?\b/g, '')
+      .replace(/\bat the signin prompt\b/g, '');
+    return !prompts.trim();
+  }
+
+  function operation(actor, problem, steps, conditions) {
+    if (actor === 'Employee' && desktopSignIn(problem, steps, conditions)) return desktop;
+    // A second operation cannot disappear when two verbs are normalized.
+    const edits = steps.match(changes) || [];
+    // Granting a tile and navigating to an existing tile are different.
+    if (actor === 'IT' && !conditions && /\bokta\b/.test(steps) &&
+        /\b(?:added [^.!?\n]{0,96}tile to (?:your |the )?(?:okta )?dashboard|tile (?:has been|was) assigned to)\b/.test(steps) &&
+        edits.length === 1 && /^(?:assigned|added)$/.test(edits[0]) &&
+        !/\b(?:and|also|role|approval|permissions?|group|license|instead|without|before|after|if|unless)\b/.test(steps))
+      return tileGrant;
+    // Require the same named app and managed catalog, not just a download.
+    if (actor === 'Employee' && /\bself service\+/.test(steps) &&
+        /\b(?:install|reinstall)\b/.test(steps) && /\b(?:search|searching|find)\b/.test(steps) &&
+        /^(?:|once open)$/.test(conditions) &&
+        edits.every(edit => edit === 'install') &&
+        !/\b(?:upgrade|license|approval|admin|before|if|without|unless|vendor|website|portal|catalog|https?|repair|run|switch|download|clear)\b/.test(steps)) {
+      // A removed name can consume a preposition. Match a retained, named
+      // package in both the issue and the instruction, never a placeholder.
+      const targets = new Set();
+      const pattern = /\b(?:find|search(?:ing)?(?: for| \[person\])?) (?:the )?(?:adobe )?([a-z][a-z0-9-]{2,})(?=[.,!;\n]| and | then | title in |$)/g;
+      for (const [,target] of steps.matchAll(pattern)) {
+        if (!/^(?:app|software|install|item|title|name|person|adobe|package|version|service|installer|client|update)$/.test(target) &&
+            tokens(problem).includes(target)) targets.add(target);
+      }
+      if (targets.size === 1) return 'Reinstall ' + [...targets][0] + ' from Self Service+';
+    }
+    return workflow(problem, steps);
+  }
+
+  // Only a standalone grant with an explicit target can change word order.
+  function grantTarget(steps) {
+    const text = steps.trim().replace(/[.!]+$/, '');
+    if (/[.!?;\n\[\]]|\b(?:and|or|if|unless|before|after|once|not|never)\b/.test(text)) return '';
+    const active = text.match(/^(?:(?:i|we)(?:'ve| have)? )?granted (?:you )?(.+)$/);
+    const passive = text.match(/^(.+) (?:has been|was|is now) granted$/);
+    const target = (active || passive || [])[1];
+    const m = target && target.match(/^(?:your )?(?:access to (.+)|(.+) access)$/);
+    const name = m ? (m[1] || m[2]).trim() : '';
+    return tokens(name).some(w => !stop.has(w) && !generic.test(w)) ? name : '';
+  }
 
   function workflow(problem, text) {
     if (/\b(?:okta|sso)\b/.test(text) && /\bdashboard\b/.test(text) &&
         /missing|unavailable|unable.*find/.test(problem) && /\brefresh\b/.test(text) &&
         /provision|assign|restor|tile/.test(text) && !/admin|mapping|configure|approval request|install|reset/.test(text))
-      return 'Find an already assigned app on the work dashboard';
+      return dashboard;
     if (/phish|suspicious/.test(problem) && /\b(?:phish alert|fish[- ]hook)\b/.test(text) &&
         !/\b(?:open|select|follow)\b[^.!?]{0,24}\b(?:links?|attachments?)\b/.test(text))
       return 'Report a suspicious email with the phishing control';
@@ -83,16 +152,26 @@ var WeeklyRanking = (function () {
         !['Employee', 'IT', 'Shared', 'Unclear'].includes(row.actor))
       throw Error('Missing fix evidence or actor');
     const problem = normalize(row.problem);
-    const steps = normalize(row.solution);
+    let steps = normalize(row.solution);
+    const grant = row.actor === 'IT' && grantTarget(steps);
+    if (grant) steps = 'granted access ' + grant;
     const conditions = normalize(row.conditions || '');
     const context = conditions + '\n' + steps;
+    const scope = problem + '\n' + context;
+    const routine = operation(row.actor, problem, steps, conditions);
+    const catalog = routine.startsWith('Reinstall ');
     const words = text => tokens(text).filter(w => !stop.has(w));
-    const controls = [row.actor, words(conditions).join(' '), unique(context.match(platforms)),
-      unique(context.match(negations)), unique(context.match(roles)), unique(context.match(parameters)),
-      unique(steps.match(changes)), unique(context.match(/\bbefore\b/g))];
+    const controls = [row.actor, routine === desktop || catalog ? routine : tokens(conditions).join(' '),
+      unique(scope.match(platforms)), unique(context.match(negations)),
+      unique(problem.match(roles)), context.match(roles) || [], unique(context.match(parameters)),
+      routine === tileGrant ? 'assign tile' : catalog ? 'install' : unique(steps.match(changes)), unique(context.match(/\bbefore\b/g)),
+      steps.match(/\b(?:on|off)(?=[.!?,;\n]|$)/g) || []];
+    if (routine !== dashboard)
+      controls.push(unique((scope.match(products) || []).filter(name =>
+        !(catalog && name === 'adobe') && !(routine === desktop && /^(word|excel|powerpoint)$/.test(name)))));
     const subject = words(problem);
     return {
-      controls: JSON.stringify(controls), workflow: workflow(problem, steps),
+      controls: JSON.stringify(controls), workflow: routine, grant: grant || '',
       problem: subject.join(' '), topics: new Set(subject),
       steps: words(steps), actions: unique(steps.match(actions))
     };
@@ -100,13 +179,13 @@ var WeeklyRanking = (function () {
 
   function compatible(a, b) {
     if (a.controls !== b.controls || a.workflow !== b.workflow) return false;
+    if (a.grant || b.grant) return !!a.grant && a.grant === b.grant;
     if (a.workflow) return true;
     if (a.actions !== b.actions) return false;
     const identical = a.steps.join(' ') === b.steps.join(' ');
     if (identical && a.problem === b.problem) return true;
     // A common subject must also appear in the instructions. Generic advice
     // alone (e.g. "restart the computer") cannot join unrelated problems.
-    const generic = /^(account|access|app|application|browser|dashboard|email|link|portal|settings|sign|tile|unable|window|workspace|missing)$/;
     const common = overlap(a.topics, b.topics);
     if (!common.some(w => !generic.test(w) && a.steps.includes(w) && b.steps.includes(w))) return false;
     if (identical) return true;
