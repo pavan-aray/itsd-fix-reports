@@ -72,7 +72,7 @@ I–P give the rank, recommendation history, new count, distinct four-week count
 
 ## Checking evidence before publication
 
-The scanner recognizes courteous requests for concrete actions, completed IT work, and direct short success replies. It keeps applicability conditions with the steps. An analyst's message about closing a ticket does not erase a confirmed fix. Subsequent failures, another intervention or a reopening still require a fresh check.
+The scanner checks the public conversation after the most recent reopening. It preserves completed IT work when the analyst asks the employee to verify access. It accepts a link with a written operation, a completed search followed by a close request and an explicit successful submission. A link alone, a plan to test or a request to close cannot confirm a fix. A routine closure or offer to reopen preserves earlier evidence. Later failures, a different workaround or another intervention require a fresh check. A discussion of an out-of-office feature can qualify when the writer is human and the message contains no absence notice.
 
 The private Held tab may show these reasons. Read the full conversation in Jira before rechecking a case.
 
@@ -81,6 +81,10 @@ The private Held tab may show these reasons. Read the full conversation in Jira 
 | `check_action_and_confirmation` | Which action worked and whether a later reply changed the outcome |
 | `check_employee_followup` | Whether the employee reported success or just progress |
 | `check_employee_identity` | Whether the affected employee confirmed the result personally |
+| `check_analyst_identity` | Whether the person documenting the fix is an authorized analyst |
+| `check_written_action` | Which written action the employee confirmed after any earlier failure |
+| `check_conflicting_outcome` | Whether the employee reported a limitation or another failure alongside progress |
+| `check_intervention` | Whether the employee confirmed the most recent intervention |
 | `check_automated_reply` | Whether a human reply describes an automation or is itself automated |
 | `screenshot_only` | Whether the actions are available in writing |
 

@@ -92,6 +92,18 @@ var JiraReader = (function () {
       .replace(/\*{2}|_{2}/g, '').replace(/[^\S\n]+/g, ' ').trim();
   }
 
+  function automatic(body) {
+    if (!BOT.test(body)) return false;
+    // People can discuss the feature or somebody else's absence. Keep the
+    // bot and absence checks on the rest of the message and on the author.
+    if (/\b(?:i(?:'m| am|'ll| will be)|we(?:'re| are)) (?:currently |going to be )?(?:out|away)|\b(?:away from|limited access|returning on|will return|back on|on vacation)\b/i.test(body)) return true;
+    const other = body.replace(/\bout of (?:the )?office\b(?=[^.!?\n]{0,45}\b(?:working|works|worked)\b)/gi, '')
+      .replace(/^.*?\b(?:working|works|worked)\b[^.!?\n]{0,50}\bout of (?:the )?office\b/gim, line => line.replace(/\bout of (?:the )?office\b/i, ''))
+      .replace(/\b(?:you|they|he|she|who|someone)(?:'re|'s| are| is| will be| may be)? (?:currently )?out of (?:the )?office\b/gi, '')
+      .replace(/\bout of (?:the )?office(?= (?:is |was |now |message|reply|notification|setting|response|rule|working|works|assistan))/gi, '');
+    return BOT.test(other);
+  }
+
   function picturedSteps(body) {
     return body.split(/\n|(?<=[.!?]) +/).some(s => IMAGE.test(s) &&
       !/\b(?:send|take|share|provide|attach|upload)\b.{0,45}\b(?:screenshot|image|picture)|\b(?:screenshot|image)\b.{0,30}\b(?:confirms?|proof|shows? the error)\b/i.test(s));
@@ -108,9 +120,13 @@ var JiraReader = (function () {
   // Extract a concrete instruction even when it follows a greeting or a
   // short introduction. Keep conditional qualifiers in the displayed step.
   function instruction(s) {
+    // A check on the outcome of IT work is not a new employee step.
+    if (/^(?:access to|access (?:is|has)|(?:can|could|are) you (?:please )?(?:now )?(?:able to |access |see |log in|sign in|open |use |connect to )|(?:please )?(?:verify|check|confirm) (?:that|whether|if) )/i.test(s)) return '';
     if (/\b(?:what did you|share your screen|send (?:me|us)|(?:send|share|provide|take|attach|upload) (?:a |the |your )?(?:screen ?shot|image|logs?)|check (?:if|whether)|see if you can|close (?:the|this) (?:ticket|issue)|your availability|another ticket)\b/i.test(s)) return '';
     const part = s.replace(/^(?:step \d+|solution|workaround|instructions|next|first) *[:.)-] */i, '')
       .replace(/^(?:for (?:this|that)|in this case|to (?:do|resolve|fix) (?:that|this)|as a workaround|alternatively),? +/i, '')
+      .replace(/^you (?:should|will) (?:now )?be able to (?=(?:add|edit|open|update|submit|install|remove) .{1,95}\b(?:by |using |through |via ))/i, '')
+      .replace(/^you(?:'re| are) (?:now )?able to (?=(?:add|edit|open|update|submit|install|remove) .{1,95}\b(?:by |using |through |via ))/i, '')
       .replace(/^(?:could|can|would) you (?:please )?(?:try to |try )?/i, '')
       .replace(/^.{1,95}?\b(?=(?:please|kindly|you can|you'll need to|you will need to|you need to|you should|could you|would you|can you|try to) )/i, '')
       .replace(/(?:,? (?:and )?(?:let me know|see if (?:it|that)|tell me if|if you can|to see if|to check if|and confirm if)\b.*)$/i, '')
@@ -120,6 +136,9 @@ var JiraReader = (function () {
     if (s.includes('?') && !/\b(?:can you|could you|would you|please|try)\b/i.test(s)) return '';
     if (/^(?:open|submit|create) (?:an? |the )?(?:new )?(?:ticket|request|support case)\b/i.test(part) &&
         !/\b(?:with|using|via|under|through)\b/i.test(part)) return '';
+    // A pointer alone is not a step. Keep the stated operation when an
+    // analyst gives a link as the way to perform that specific operation.
+    if (/^(?:use|follow|click) (?:on )?(?:the |this )?(?:link|website|url)\b.{0,110}\bto (?:add|create|retrieve|edit|change|remove|request|apply|submit|update|open|configure|activate|install|connect|join|set up) \S+/i.test(part)) return part;
     if (/^(?:follow|open|click|use|see|check|download|select) (?:the |this |these |a |your |on )?(?:link|attachment|image|instructions|screenshot|steps|https?:\/\/|\[link\])/i.test(part) ||
         /\b(?:your ticket|the attachment|the instructions|the error message|what happens|whether)\b/i.test(part)) return '';
     return part;
@@ -135,6 +154,11 @@ var JiraReader = (function () {
         .replace(/^(?:hi|hey|hello|good (?:morning|afternoon))(?: [^,!\n]{1,60})?[,!] */i, '')
         .replace(/^(?:as discussed|as requested|for this|in order to [^,]{1,100}), */i, '')
         .replace(/^(?:i|we)(?:'ve| have)? (?:went|gone) ahead and /i, 'I ');
+      // Scope a trailing status check to its own clause. Do not discard a
+      // completed, attributed action just because a follow-up is conditional.
+      if (ACTIVE.test(part)) {
+        part = part.replace(/(?:[, –—-]+(?:and |so )?)(?=(?:please )?(?:let me know|can you (?:now |confirm)|you should|if you (?:still |have |need )|i can (?:close|resolve)|we can (?:close|resolve))\b).*$/i, '').trim();
+      }
       if (!part || /\b(?:do not|don't|never|cannot|can't|couldn't|haven't|did not|not yet|avoid|send me|your availability|will be|might be|plan to|i will|i'll|we will|we'll|would not|should not|shouldn't|tried to|you said|i tried)\b/i.test(part)) continue;
       const step = part;
       let condition;
@@ -176,10 +200,34 @@ var JiraReader = (function () {
   const DIRECT = /\b(?:it|that|this|the fix|the steps|those steps|the instructions|everything|the solution|your suggestion)(?: (?:worked|works now|worked perfectly|fixed (?:it|the issue|the problem)|did the trick)|(?: is|'s) (?:now )?(?:working|fixed|resolved))\b|\b(?:the )?(?:issue|problem|error) (?:is|has been) (?:now )?(?:fixed|resolved|gone)\b/i;
   const SUCCESS = /\bi(?: can (?:now )?| (?:am|was) (?:now )?able to |'m (?:now )?able to | (?:successfully|managed to) )(?:open|access|sign in|log in|see|connect|use|print|send|find|download|install|submit|launch|update|sync|edit|join|save|share|create|upload|approve|add|change|remove|get|reset|complete)\w*\b/i;
 
+  // Mask only the resolved symptom. A second, unresolved clause must still
+  // invalidate the earlier claim, including on a later message.
+  function contradiction(text) {
+    const rest = text.replace(/\bi no longer (?:see|get|receive|encounter) (?:the |that |an )?(?:error|issue|problem)(?=[.!?,]|$)/gi, '')
+      .replace(/\b(?:the |that )?(?:error|issue|problem) (?:is gone|has disappeared|no longer (?:occurs|appears))\b/gi, '');
+    return FAILURE.test(rest) || RECURRED.test(rest) ||
+      /\b(?:isn't|aren't|won't|wasn't|hasn't|couldn't|still failing|persists?|keeps? failing|stopped again|(?:worked|works|fixed) (?:only )?for (?:\d+|a|an|a few|one|two|five|ten|several) (?:seconds?|minutes?|hours?|days?))\b/i.test(rest) ||
+      /\b(?:see|getting|got|received?|seeing|encountered|reporting)\b[^.!?\n]{0,55}\b(?:errors?|failure|exception|denied|warning)\b/i.test(rest);
+  }
+
+  function differentFix(text) {
+    return UNLINKED.test(text) || INDIRECT.test(text) ||
+      /\b(?:used|tried|switched to|opened|connected (?:to|via))\b[^.!?\n]{0,70}\binstead\b|\b(?:instead of|another way|another device)\b/i.test(text);
+  }
+
   function confirms(reply, context) {
-    if (FAILURE.test(reply) || UNLINKED.test(reply) || RECURRED.test(reply) || INDIRECT.test(reply) ||
+    if (/\b(?:i'll|we'll|will|going to|plan to|need to|have to|yet to) (?:still |first |also )?(?:try|test|verify|confirm|check|give it a try)\b/i.test(reply)) return false;
+    if (contradiction(reply) || differentFix(reply) ||
         /\?|\b(?:if|when|once|hope|hopefully|probably|might|maybe|but|however|briefly|initially|except|think|seems?|still|will try|for now|used to|you said|before|might have|should work|going to try)\b/i.test(reply)) return false;
     if (/\b(?:worked for (?:him|her|them)|working (?:on it|on this|on that)|all set to|in progress|hasn't|doesn't work|not fixed|not yet|hope to|have to try|plan to try|trying to|i will|i'll try)\b/i.test(reply)) return false;
+    if (/\b(?:i (?:was|am|have been)|i've been|i'm|^was) (?:now )?able to (?:submit|complete) (?:my |the |that |a )?\S+/i.test(reply) &&
+        !/\b(?:ticket|case|feedback|form for support|help request|log|logs|screen ?shot|error|issue|problem|question|test|example)\b/i.test(reply)) return true;
+    if (/^(?:thanks?[,! ]+|thank you[,! ]+)?(?:that |it |everything )?looks good(?: now| to me| on my end)?[.,! ]*(?:(?:many )?thanks?|thank you)?[!. ]*$/i.test(reply)) return true;
+    if (/\b(?:all good|good to go|looks good now|(?:we're|we are|i'm|i am) good now)\b(?=[.! ,]|$)/i.test(reply) &&
+        !/\b(?:to try|to test|for (?:tomorrow|the meeting)|on (?:your|their) end|with (?:me|that))\b/i.test(reply)) return true;
+    if (/\b(?:i |i've )?found (?:the|my|that|this) \S+/i.test(reply) &&
+        /\b(?:can close|to close|close (?:this|the) (?:ticket|request|case))\b/i.test(reply) &&
+        !/\b(?:issue|error|problem|link|article|guide|instructions?|workaround)\b/i.test(reply)) return true;
     if (DIRECT.test(reply) || BRIEF.test(reply) ||
         /\b(?:we(?:'re| are) all set|all set|i (?:finally )?found (?:it|them|what i needed|the (?:option|button|setting|file|folder|app|application|solution))|i (?:can|could) (?:now )?(?:see|use|open|access|find) (?:it|them)|(?:it's|it is|that's|that is) (?:all )?(?:good|sorted|resolved) now)\b/i.test(reply) ||
         /(?:^|[\n.!,:-]\s*|^thanks?[,! ]+)(?:that |this |it |everything )?(?:works|worked|working)(?: (?:perfectly|great|fine|again|now|well|like a charm|for me|as expected))*(?=[!.,\s]*$|[,!.])/im.test(reply) ||
@@ -195,48 +243,75 @@ var JiraReader = (function () {
 
   // Keep a plausible result visible to the reviewer without turning it
   // into a verified fix or assigning it to the wrong person.
-  function reviewReason(fields, comments) {
+  function reviewReason(fields, comments, history = []) {
     if (!human(fields.reporter) || PROXY.test(adf(fields.description))) return '';
-    let analyst = false, hasAction = false, uncertain = false;
+    const reopen = lastReopen(history);
+    let seenSupport = false, owner = '', reason = '';
+    const employee = fields.reporter.accountId;
     for (const c of comments) {
+      if (time(c.created) <= reopen) continue;
       const body = fresh(c.body);
-      if (c.jsdPublic === false || c.visibility || !human(c.author) || !body) continue;
-      if (BOT.test(body)) {
-        // A human may mention automation in a genuine confirmation. Preserve
-        // the ambiguity without treating an automatic reply as evidence.
-        if (hasAction && c.author.accountId === fields.reporter?.accountId &&
-            confirms(body, fields.summary || '')) return 'check_automated_reply';
+      if (!body) continue;
+      if (c.jsdPublic === false || c.visibility || !human(c.author)) {
+        if (action(body) || differentFix(body)) {
+          if (reason) reason = 'check_intervention';
+          owner = '';
+        }
         continue;
       }
-      if (c.author.accountId === fields.assignee?.accountId && c.author.accountId !== fields.reporter?.accountId) {
-        analyst = true;
-        if (action(body)) hasAction = true;
+      const id = c.author.accountId;
+      if (automatic(body)) {
+        if (id === employee && owner && confirms(body, fields.summary || '')) reason = 'check_automated_reply';
         continue;
       }
-      if (analyst && c.author.accountId === fields.reporter?.accountId && confirms(body, fields.summary || '')) {
-        return 'check_action_and_confirmation';
+      if (id !== employee) {
+        const fix = action(body);
+        if (!fix && closureOnly(body)) continue;
+        if (id === fields.assignee?.accountId || fix) seenSupport = true;
+        if (fix) {
+          if (reason) reason = 'check_intervention';
+          owner = id;
+        } else if (owner && id !== fields.assignee?.accountId &&
+            confirms(body, fields.summary || '')) reason = 'check_employee_identity';
+        continue;
       }
-      if (analyst && !UNLINKED.test(body) && !INDIRECT.test(body) && !RECURRED.test(body) &&
-        /\b(?:worked|works|working|fixed|resolved|solved|did the trick|have access|i (?:can|could|found|got|managed|clicked)|able to|it shows|all set|all good|good to go|good now|looks good|successfully|back in|completed|submitted|i see it|i did it|i am now|i'm now|now i|i (?:am|'m) good|can close|can be closed|that helped|makes sense)\b/i.test(body) &&
-        !/\b(?:can't|cannot|didn't|couldn't|unable|never|doesn't|not (?:working|able|fixed|resolved)|still (?:broken|unable)|will try)\b/i.test(body)) {
-        return c.author.accountId === fields.reporter?.accountId ? 'check_action_and_confirmation' : 'check_employee_identity';
+      if (!seenSupport) continue;
+      if (differentFix(body)) {
+        owner = reason = '';
+        continue;
       }
-      if (c.author.accountId !== fields.reporter?.accountId && action(body)) analyst = true;
-      // A substantial first-person follow-up is a reason to check the
-      // outcome, never evidence of success on its own.
-      if (hasAction && c.author.accountId === fields.reporter?.accountId && !UNLINKED.test(body) &&
-          !/^(?:thank(?:s| you)|really appreciate|please close)\b[^.!?]*[.! ]*$/i.test(body) &&
-          !INDIRECT.test(body) && !RECURRED.test(body) && !/\b(?:still|can't|cannot|unable|no luck|not working|will try|didn't work|failed)\b/i.test(body) &&
-          /\b(?:i(?:'m|'ve)?|it|that|this|my|now|we)\b/i.test(body) && body.split(/\s+/).length >= 4) uncertain = true;
+      if (contradiction(body)) {
+        reason = owner && /\b(?:i can now|now i can|worked|working now|able to|resolved|fixed|it works)\b/i.test(body)
+          ? 'check_conflicting_outcome' : '';
+        owner = '';
+        continue;
+      }
+      const positive = confirms(body, fields.summary || '');
+      const possible = /\b(?:worked|works|fixed|resolved|solved|working now|i (?:can (?:now )?(?:access|open|see|use|edit|view|sign in|log in)|found|managed|clicked|installed|submitted|did it)|able to|it shows|all set|all good|good to go|good now|looks good|successfully|back in|completed|submitted|i see it|that helped)\b/i.test(body);
+      if (positive || (possible && !/\b(?:working on|will try|plan to|going to try)\b/i.test(body))) {
+        if (owner && owner !== fields.assignee?.accountId) reason = 'check_analyst_identity';
+        else if (!owner) reason = 'check_written_action';
+        else reason = positive ? 'check_action_and_confirmation' : 'check_employee_followup';
+      } else if (!reason && owner && !/^(?:thank(?:s| you)|really appreciate|please close)\b/i.test(body) &&
+          !/\?|\b(?:still|will|plan to|i'll|going to)\b/i.test(body) &&
+          /\b(?:i(?:'m|'ve)?|it|that|this|my|now|we)\b/i.test(body) && body.split(/\s+/).length >= 4) {
+        reason = 'check_employee_followup';
+      }
     }
-    return uncertain ? 'check_employee_followup' : '';
+    return reason;
   }
 
   function closureOnly(body) {
-    // "I'll close this" does not supersede a confirmed intervention.
-    // Keep any promise to do other work or any contradictory outcome.
-    const rest = body.replace(/\b(?:i|we)(?:'ll| will| can| am| are| would| need to| plan to) (?:now |go ahead and |be |going to |proceed to )*(?:clos(?:e|ing)|resolv(?:e|ing)|mark (?:this|the) (?:ticket|request|issue) as (?:closed|resolved))\b/gi, '');
-    return rest !== body && !/\b(?:i|we)(?:'ll| will| can| need to| plan to)\b|\b(?:reassign|reset|restore|grant|change|install|restart|failed|unsolved|unresolved|still broken)\b/i.test(rest);
+    // Remove only unambiguous administrative promises and invitations to
+    // reopen. A promise to do something else still supersedes the fix.
+    if (!/\b(?:clos(?:e|ed|ing)|resolv(?:e|ed|ing)|mark(?:ing)? (?:this|the|your) (?:issue|case|ticket|request))\b/i.test(body)) return false;
+    const rest = body
+      .replace(/\b(?:i|we)(?:'ll| will| can| need to| plan to) ((?:[\w'-]+ ){0,5})(re-?open|clos(?:e|ing)|resolv(?:e|ing)|mark(?:ing)? (?:this|the|your) (?:ticket|case|request|issue) as (?:closed|resolved))\b/gi,
+        (phrase, between) => /\b(?:and|then|after|before|until|once|when|if|not|never|reset|update|change|install|restore|reassign|grant|remove|restart|add|fix)\b/i.test(between) ? phrase : '')
+      .replace(/\b(?:i|we)(?:'ll| will| can| am| are| would| need to| plan to) (?:now |go ahead and |be |going to |proceed to |also |just |move forward with )*(?:clos(?:e|ing)|resolv(?:e|ing)|reopen|mark(?:ing)? (?:this|the|your) (?:ticket|case|request|issue) as (?:closed|resolved))\b/gi, '')
+      .replace(/\b(?:i|we) can (?:help|assist|reopen|follow up)\b/gi, '');
+    return !/\b(?:i|we)(?:'ll| will| can| need to| plan to)\b|\b(?:remote session|on a call|failed|unsolved|unresolved|still broken)\b/i.test(rest) &&
+      !/\b(?:and|then|also|to|will|please|now) (?:reassign|reset|restore|grant|change|install|restart|update|adjust|remove|add|enable|disable|repair|deploy)\b/i.test(rest);
   }
 
   function lastReopen(history) {
@@ -268,7 +343,7 @@ var JiraReader = (function () {
       if (time(c.created) <= reopen) continue;
       const body = fresh(c.body);
       if (!body) continue;
-      if (c.jsdPublic === false || c.visibility || !human(c.author) || BOT.test(body) ||
+      if (c.jsdPublic === false || c.visibility || !human(c.author) || automatic(body) ||
           /^(?:routing recommendation|suggested resolution|automated message)\b/i.test(body)) {
         // A private intervention can break attribution, but can never be evidence.
         if (action(body) || UNLINKED.test(body)) pending = pair = null;
@@ -276,7 +351,7 @@ var JiraReader = (function () {
       }
       const id = c.author.accountId;
       if (id === reporter.accountId) {
-        if (FAILURE.test(body) || UNLINKED.test(body) || RECURRED.test(body) || INDIRECT.test(body)) {
+        if (contradiction(body) || differentFix(body)) {
           pending = pair = null;
           continue;
         }
@@ -291,7 +366,7 @@ var JiraReader = (function () {
       // A new intervention supersedes any earlier instructions. Do not credit
       // an employee restart if the analyst subsequently restored access.
       const fix = action(body);
-      if (pair && !fix && !UNLINKED.test(body) && closureOnly(body)) continue;
+      if (pending && !fix && !UNLINKED.test(body) && closureOnly(body)) continue;
       if (fix || picturedSteps(body) || UNLINKED.test(body) ||
           /\b(?:i|we)(?:'ll| will| can| need to| plan to)\b|\b(?:remote session|on a call)\b/i.test(body)) {
         pair = pending = null;
@@ -486,7 +561,7 @@ var JiraReader = (function () {
       const history = allPages(path + '/changelog', 'values');
       const pair = select(f, comments, history, cfg.analystIds || []);
       if (!pair) {
-        const reason = reviewReason(f, comments);
+        const reason = reviewReason(f, comments, history);
         if (reason) return {kind: 'hold', reason};
         return {kind: 'excluded', reason: 'unconfirmed'};
       }

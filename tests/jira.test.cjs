@@ -427,6 +427,186 @@ test('a human reply mentioning automation needs review, a bot cannot confirm suc
   assert.equal(sandbox(data).reader.assess(key).kind, 'excluded');
 });
 
+test('capability questions and access status do not establish employee instructions', () => {
+  for (const text of ['Can you access Nimbus?', 'Can you open Nimbus now?', 'Access to Nimbus is pending.']) {
+    const data = sample(examples[1]);
+    data.comments[0].body = text;
+    assert.notEqual(sandbox(data).reader.assess(key).kind, 'eligible', text);
+  }
+});
+
+test('a polite request for a concrete employee step remains actionable', () => {
+  const data = sample();
+  data.comments[0].body = 'Could you please clear the Nimbus cache?';
+  data.comments[1].body = 'That worked!';
+  const result = sandbox(data).reader.assess(key);
+  assert.equal(result.kind, 'eligible');
+  assert.equal(result.candidate.actor, 'Employee');
+  assert.match(result.candidate.solution, /clear the Nimbus cache/i);
+});
+
+test('a login check preserves credit for the latest completed IT intervention', () => {
+  const fix = 'I restored your Nimbus assignment.';
+  const check = 'Can you sign in to Nimbus now?';
+  for (const sameComment of [true,false]) {
+    const data = sample(examples[2]);
+    data.comments = [comment('analyst','Restart the Nimbus client.',0),
+      comment('analyst',sameComment ? fix + ' ' + check : fix,1)];
+    if (!sameComment) data.comments.push(comment('analyst',check,2));
+    data.comments.push(comment('employee','I can sign in to Nimbus now.',3));
+    const result = sandbox(data).reader.assess(key);
+    assert.equal(result.kind, 'eligible');
+    assert.equal(result.candidate.actor, 'IT');
+    assert.equal(result.candidate.solution, fix);
+    assert.match(result.candidate.analystLink, /comment-2$/);
+    assert.match(result.candidate.employeeLink, /comment-4$/);
+  }
+});
+
+test('seeing or receiving a diagnostic with a matching product name is not success', () => {
+  for (const reply of ['I can now see a Nimbus error.', 'I received the Nimbus error.']) {
+    const data = sample();
+    data.comments[1].body = reply;
+    assert.notEqual(sandbox(data).reader.assess(key).kind, 'eligible', reply);
+  }
+});
+
+test('temporary improvement and a different workaround cannot confirm the proposed fix', () => {
+  for (const reply of ['That worked for ten minutes.', 'I used my phone instead and that worked.']) {
+    const data = sample();
+    data.comments[1].body = reply;
+    assert.notEqual(sandbox(data).reader.assess(key).kind, 'eligible', reply);
+  }
+});
+
+test('a later unresolved symptom cancels previously accepted success', () => {
+  for (const reply of ['It isn’t fixed.', 'The error persists.', 'It won’t open.', 'I no longer have access.']) {
+    const data = sample();
+    data.comments.push(comment('employee',reply,2));
+    assert.notEqual(sandbox(data).reader.assess(key).kind, 'eligible', reply);
+  }
+});
+
+test('negating the symptom alongside explicit success confirms recovery', () => {
+  const data = sample();
+  data.comments[1].body = 'I no longer get the error. It works now.';
+  assert.equal(sandbox(data).reader.assess(key).kind, 'eligible');
+});
+
+test('pre-reopen success cannot cause a hold or displace a fresh evidence pair', () => {
+  const data = sample();
+  data.history = [{id:'12',created:'2030-03-09T20:02:00Z',items:[{field:'resolution',from:'1',to:null}]}];
+  const {reader} = sandbox(data);
+  assert.equal(reader.assess(key).kind, 'excluded');
+  data.comments.push(comment('analyst','I restored your Nimbus assignment.',3),
+    comment('employee','I can sign in to Nimbus now.',4));
+  const result = reader.assess(key);
+  assert.equal(result.kind, 'eligible');
+  assert.equal(result.candidate.actor, 'IT');
+  assert.match(result.candidate.analystLink, /comment-4$/);
+  assert.match(result.candidate.employeeLink, /comment-5$/);
+});
+
+test('an IT action survives a conditional check in the same sentence', () => {
+  const data = sample();
+  data.comments[0].body = 'I added your Nimbus membership, please let me know if you still need help.';
+  data.comments[1].body = 'That worked!';
+  const {candidate} = sandbox(data).reader.assess(key);
+  assert.equal(candidate.actor, 'IT');
+  assert.equal(candidate.solution, 'I added your Nimbus membership');
+  data.comments[0].body = 'If I added your Nimbus membership, would that help?';
+  assert.notEqual(sandbox(data).reader.assess(key).kind, 'eligible');
+});
+
+test('a completed search and close request establish an outcome together', () => {
+  const data = sample();
+  data.comments[0].body = 'Open the search panel and select Recent.';
+  data.comments[1].body = 'Found the missing workspace. You can close the ticket.';
+  assert.equal(sandbox(data).reader.assess(key).kind, 'eligible');
+  for (const reply of ['Please close the ticket.', 'Found the error. You can close this ticket.',
+    'Found the guide. You can close the ticket.', 'It looks good but I cannot log in.']) {
+    data.comments[1].body = reply;
+    assert.notEqual(sandbox(data).reader.assess(key).kind, 'eligible', reply);
+  }
+});
+
+test('closing messages may offer a future reopening without promising new work', () => {
+  for (const message of [
+    'I am marking your ticket as resolved. If needed, we can reopen this ticket.',
+    "Thanks for checking the change. I'll close this ticket. Please reply if you need assistance."
+  ]) {
+    const data = sample();
+    data.comments.push(comment('analyst',message,2));
+    assert.equal(sandbox(data).reader.assess(key).kind,'eligible',message);
+  }
+  for (const message of ["I'll close the ticket and reset the device.", 'We will update Nimbus then close the ticket.']) {
+    const data = sample();
+    data.comments.push(comment('analyst',message,2));
+    assert.notEqual(sandbox(data).reader.assess(key).kind,'eligible',message);
+  }
+});
+
+test('a user can confirm a mail feature without auto-responders qualifying', () => {
+  const data = sample();
+  data.comments[0].body = 'I enabled the mailbox rule.';
+  data.comments[1].body = 'The out of office feature is working now!';
+  assert.equal(sandbox(data).reader.assess(key).kind, 'eligible');
+  for (const reply of ["I'm out of office. It worked.", "Out of office. That worked!",
+    "That worked! I am currently out of the office until next Monday."]) {
+    data.comments[1].body = reply;
+    assert.notEqual(sandbox(data).reader.assess(key).kind,'eligible',reply);
+  }
+});
+
+test('missing written steps, conflicting outcomes and unverified authors have distinct reasons', () => {
+  const data = sample();
+  data.comments[0].body = 'Can you open Nimbus now?';
+  data.comments[1].body = 'That worked!';
+  const {reader} = sandbox(data);
+  assert.equal(reader.assess(key).reason, 'check_written_action');
+  data.comments[0] = comment('other','I restored your Nimbus access.',0);
+  assert.equal(reader.assess(key).reason, 'check_analyst_identity');
+  data.comments[0].author = people.analyst;
+  data.comments[1].body = 'I can now open Nimbus, but the folder is still broken.';
+  assert.equal(reader.assess(key).reason, 'check_conflicting_outcome');
+  data.comments[1].body = 'That worked!';
+  data.comments.push(comment('analyst','I updated the Nimbus membership.',2));
+  assert.equal(reader.assess(key).reason, 'check_intervention');
+});
+
+test('a pointer needs an operation and future testing cannot confirm it', () => {
+  const data=sample();
+  const {reader}=sandbox(data);
+  data.comments[0].body = 'Please use this link to add the shared Nimbus workspace.';
+  data.comments[1].body = 'That worked!';
+  assert.equal(reader.assess(key).kind,'eligible');
+  for (const reply of ["All good, I'll test tomorrow.", 'Looks good, we will verify later.']) {
+    data.comments[1].body = reply;
+    assert.notEqual(reader.assess(key).kind, 'eligible', reply);
+  }
+  data.comments[1].body = 'That worked!';
+  data.comments[0].body = 'Please follow the link.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a polite status question and an offer to reopen preserve the actual actor', () => {
+  const data = sample();
+  data.comments[0].body = 'I restored Nimbus access. Can you please sign in now?';
+  data.comments[1].body = 'It works now.';
+  data.comments.push(comment('analyst', 'I am marking your ticket as resolved. If you need more help, we can always re-open this ticket.', 2));
+  assert.equal(sandbox(data).reader.assess(key).candidate.actor,'IT');
+});
+
+test('an explicit submission is distinct from opening a support ticket', () => {
+  const data = sample();
+  data.comments[0].body = 'Open the Nimbus invoice screen and choose Send.';
+  data.comments[1].body = 'I was able to submit my invoice.';
+  const {reader}=sandbox(data);
+  assert.equal(reader.assess(key).kind,'eligible');
+  data.comments[1].body = 'I was able to submit a support ticket.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
 test('preserve platform constraints on the solution and separately for matching', () => {
   const data = sample();
   data.comments[0].body='On macOS, please open Nimbus settings.';
