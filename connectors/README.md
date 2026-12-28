@@ -1,5 +1,7 @@
 # Private KB review for the Jira weekly scanner
 
+See the [daily change monitor](kb-monitor.md) for independent document checks, storage and recovery.
+
 The connected Monday job runs this step once after it has saved and verified the private draft. It does not run during Jira pagination, ranking, publication or hold operations. It leaves the shared sheet, ranks, history, approval and Dottie's knowledge unchanged. The standalone Apps Script deployment and the Python CLI are independent of this connected job.
 
 ## Connected host

@@ -16,3 +16,5 @@ reports/
 .clasp.json
 .clasprc.json
 appsscript.local.json
+*.sqlite*
+local-only/

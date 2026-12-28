@@ -18,11 +18,11 @@ const KBCatalog = (() => {
           data.totalSize !== total || typeof data.hasMore !== 'boolean' ||
           !Array.isArray(data.results) || !data.results.length || data.results.length > LIMIT)
         throw Error('Invalid page list');
-      for (const {spaceKey, id, title} of data.results) {
+      for (const {spaceKey, id, title, type, lastModified} of data.results) {
         if (spaceKey !== space || !valid(id,256) || !/^[1-9]\d*$/.test(id) ||
             ids.has(id) || !valid(title,512)) throw Error('Invalid page');
         ids.add(id);
-        entries.push({id,title});
+        entries.push({id,title,type,lastModified});
       }
       if (entries.length > total || data.hasMore !== (entries.length < total))
         throw Error('Count mismatch');
@@ -59,12 +59,26 @@ const KBCatalog = (() => {
     return {id, title, url:'https://' + site + '/wiki/pages/viewpage.action?pageId=' + id, body:filtered};
   }
 
-  async function collect(options) {
-    const {site, space, search, readPage} = options || {};
+  function validate(site, space, search) {
     if (typeof site !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.atlassian\.net$/.test(site) ||
         typeof space !== 'string' || !/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,254}$/.test(space) ||
-        typeof search !== 'function' || typeof readPage !== 'function')
+        typeof search !== 'function')
       throw Error('Invalid knowledge source settings.');
+  }
+
+  async function inventory({site, space, search}) {
+    validate(site, space, search);
+    try {
+      return await list(site, space, search);
+    } catch (_) {
+      throw Error('Knowledge catalog unavailable or incomplete.');
+    }
+  }
+
+  async function collect(options) {
+    const {site, space, search, readPage} = options || {};
+    validate(site, space, search);
+    if (typeof readPage !== 'function') throw Error('Invalid knowledge source settings.');
     try {
       // Verify all IDs and cursors before dispatching any body reads.
       const entries = await list(site, space, search);
@@ -89,7 +103,7 @@ const KBCatalog = (() => {
     }
   }
 
-  return {collect};
+  return {collect, inventory};
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = KBCatalog;
