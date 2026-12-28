@@ -18,7 +18,7 @@ function rankFixtures({pages, queries}) {
   const chunks = index.passages();
   const rankings = {};
   for (const {id, text} of queries) {
-    if (typeof id !== 'string' || !/^q\d{3}$/.test(id) || Object.hasOwn(rankings, id)) {
+    if (typeof id !== 'string' || !/^[qh]\d{3}$/.test(id) || Object.hasOwn(rankings, id)) {
       throw Error('Invalid or duplicate synthetic query ID.');
     }
     // Hits are positive matches in descending score order. Each page's first

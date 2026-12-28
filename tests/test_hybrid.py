@@ -18,11 +18,11 @@ def unit(x, y):
 
 class BenchmarkTest(TestCase):
     def test_rank_fusion_has_no_missing_scores_or_duplicate_page_votes(self):
-        self.assertEqual(hybrid.fuse(["b", "a"], ["a"]), ["a", "b"])
-        self.assertEqual(hybrid.fuse(["b", "b"], ["a"]), ["a", "b"])
-        self.assertEqual(hybrid.fuse([], ["b", "c"]), ["b", "c"])
-        self.assertEqual(hybrid.fuse([], []), [])
-        self.assertEqual(len(hybrid.fuse([str(i) for i in range(11)], [])), hybrid.DEPTH)
+        self.assertEqual(hybrid.legacy_rrf(["b", "a"], ["a"]), ["a", "b"])
+        self.assertEqual(hybrid.legacy_rrf(["b", "b"], ["a"]), ["a", "b"])
+        self.assertEqual(hybrid.legacy_rrf([], ["b", "c"]), ["b", "c"])
+        self.assertEqual(hybrid.legacy_rrf([], []), [])
+        self.assertEqual(len(hybrid.legacy_rrf([str(i) for i in range(11)], [])), hybrid.DEPTH)
 
     def test_metrics_include_zero_for_misses_and_measure_regressions(self):
         self.assertIsNone(hybrid.first_rank(["bad"] * 10 + ["ok"], ["ok"]))

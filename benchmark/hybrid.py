@@ -10,6 +10,10 @@ from pathlib import Path
 
 MODEL = "nomic-embed-text:latest"
 MODEL_DIGEST = "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+ARTICLE_MODEL = "embeddinggemma:latest"
+ARTICLE_DIGEST = "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1"
+LEXICAL_CAP = 0.02
+ARTICLE_WEIGHT = 0.75
 DIMENSIONS = 768
 DEPTH = 10
 RRF_K = 60
@@ -29,9 +33,10 @@ def local_request(route, payload=None):
         return json.loads(response.read())
 
 
-def check_model():
+def check_model(*, article=False):
+    name, digest = (ARTICLE_MODEL, ARTICLE_DIGEST) if article else (MODEL, MODEL_DIGEST)
     models = local_request("/api/tags")["models"]
-    if not any(m["name"] == MODEL and m["digest"] == MODEL_DIGEST for m in models):
+    if not any(m["name"] == name and m["digest"] == digest for m in models):
         raise RuntimeError("The pinned local embedding model is missing or changed.")
 
 
@@ -42,15 +47,19 @@ def check_vector(v):
         raise ValueError("Malformed embedding")
 
 
-def embed(texts, *, query):
-    prefix = "search_query: " if query else "search_document: "
+def embed(texts, *, query, article=False):
+    model = ARTICLE_MODEL if article else MODEL
+    if article:
+        prefix = "task: search result | query: " if query else ""
+    else:
+        prefix = "search_query: " if query else "search_document: "
     vectors = []
     for offset in range(0, len(texts), BATCH):
         batch = [prefix + t for t in texts[offset:offset + BATCH]]
-        answer = local_request("/api/embed", {"model": MODEL, "input": batch, "truncate": False,
+        answer = local_request("/api/embed", {"model": model, "input": batch, "truncate": False,
                                                "keep_alive": "2m"})
         result = answer["embeddings"]
-        if answer["model"] != MODEL or len(result) != len(batch):
+        if answer["model"] != model or len(result) != len(batch):
             raise ValueError("Incomplete or unexpected embedding response")
         for vector in result:
             check_vector(vector)
@@ -58,9 +67,10 @@ def embed(texts, *, query):
     return vectors
 
 
-def corpus_id(chunks):
+def corpus_id(chunks, *, article=False):
     # A changed encoder, format or set of chunks gets a separate collection.
-    identity = json.dumps(["synthetic-v1", MODEL_DIGEST, DIMENSIONS, chunks], sort_keys=True)
+    version, digest = ("synthetic-article-v1", ARTICLE_DIGEST) if article else ("synthetic-v1", MODEL_DIGEST)
+    identity = json.dumps([version, digest, DIMENSIONS, chunks], sort_keys=True)
     return "synthetic_" + sha256(identity.encode()).hexdigest()[:32]
 
 
@@ -80,15 +90,18 @@ def verify_collection(client, name, chunks):
         check_vector(point.vector)
 
 
-def build_collection(client, chunks):
+def build_collection(client, chunks, *, article=False):
     from qdrant_client import models
 
-    name = corpus_id(chunks)
+    name = corpus_id(chunks, article=article)
     if client.collection_exists(name):
         verify_collection(client, name, chunks)
         return name, False
-    texts = ["\n".join((c["title"], c["heading"], c["text"])) for c in chunks]
-    vectors = embed(texts, query=False)
+    if article:
+        texts = ["title: " + p["title"] + " | text: " + p["body"].replace("## ", "") for p in chunks]
+    else:
+        texts = ["\n".join((c["title"], c["heading"], c["text"])) for c in chunks]
+    vectors = embed(texts, query=False, article=article)
     config = models.VectorParams(size=DIMENSIONS, distance=models.Distance.COSINE)
     client.create_collection(name, vectors_config=config)
     points = [models.PointStruct(id=i, vector=v, payload={"page": chunks[i]["id"]})
@@ -98,7 +111,7 @@ def build_collection(client, chunks):
     return name, True
 
 
-def dense_pages(client, name, vector, chunks):
+def dense_scores(client, name, vector, chunks):
     """Exact cosine over the small test corpus, best passage per article."""
     check_vector(vector)
     # Qdrant local evaluates every point. No approximate search settings apply.
@@ -106,16 +119,50 @@ def dense_pages(client, name, vector, chunks):
     if len(hits) != len(chunks) or any(not math.isfinite(p.score) for p in hits):
         raise RuntimeError("Incomplete cosine results")
     ordered = sorted(hits, key=lambda p: (-p.score, p.payload["page"], p.id))
-    return list(dict.fromkeys(p.payload["page"] for p in ordered))[:DEPTH]
+    scores = {}
+    for point in ordered:
+        scores.setdefault(point.payload["page"], float(point.score))
+    return scores
 
 
-def fuse(lexical, dense):
-    """Equal-weight reciprocal rank fusion. Missing results contribute zero."""
+def dense_pages(client, name, vector, chunks):
+    return list(dense_scores(client, name, vector, chunks))[:DEPTH]
+
+
+def legacy_rrf(lexical, dense):
+    """Original equal-weight baseline, preserved for the comparison."""
     scores = Counter()
     for ranking in (lexical, dense):
         for rank, page in enumerate(dict.fromkeys(ranking[:DEPTH]), start=1):
             scores[page] += 1.0 / (RRF_K + rank)
     return sorted(scores, key=lambda p: (-scores[p], p))[:DEPTH]
+
+
+def top(scores):
+    if not scores or not all(math.isfinite(v) and -1.00001 <= v <= 1.00001 for v in scores.values()):
+        raise ValueError("Invalid cosine scores")
+    return sorted(scores, key=lambda p: (-scores[p], p))[:DEPTH]
+
+
+def fuse(lexical, passages, articles=None):
+    """Reorder the original union using score margins, without access to labels."""
+    candidates = set(top(passages))
+    if articles is not None:
+        if passages.keys() != articles.keys():
+            raise ValueError("Mismatched article and passage corpora")
+        top(articles)  # validate even those outside the candidate pool
+    bonus = {p: LEXICAL_CAP / rank for rank, p in enumerate(dict.fromkeys(lexical[:DEPTH]), 1)}
+    if not bonus.keys() <= passages.keys():
+        raise ValueError("Lexical result outside the indexed corpus")
+    candidates.update(bonus)
+
+    def key(p):
+        semantic = passages[p]
+        if articles is not None:
+            semantic = ARTICLE_WEIGHT * articles[p] + (1 - ARTICLE_WEIGHT) * semantic
+        return -(semantic + bonus.get(p, 0)), -semantic, p
+
+    return sorted(candidates, key=key)[:DEPTH]
 
 
 def first_rank(ranking, relevant):
@@ -135,7 +182,7 @@ def evaluate(queries, lexical, dense):
     for q in queries:
         qid = q["id"]
         choices = {"bm25": lexical[qid], "cosine": dense[qid],
-                   "hybrid": fuse(lexical[qid], dense[qid])}
+                   "hybrid": legacy_rrf(lexical[qid], dense[qid])}
         details.append({"id": qid, "kind": q["kind"], "rankings": choices,
                         "ranks": {k: first_rank(v, q["relevant"]) for k, v in choices.items()}})
     summary = {}
