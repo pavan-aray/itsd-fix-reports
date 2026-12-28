@@ -182,7 +182,9 @@ var WeeklyFlow = (function () {
       const c = evaluated.candidate;
       check(c.key === key && c.stamp && c.resolved && c.analystLink && c.employeeLink);
       const date = c.resolved.slice(0, 10);
-      if (pending && pending.resolved && pending.resolved !== c.resolved) {
+      // An inaccessible issue or an older saved hold can lack a timestamp.
+      // A date after its original search week still proves it was re-resolved.
+      if (pending && (pending.resolved ? pending.resolved !== c.resolved : date > day(pending.week, 6))) {
         recordHold(state, job, key, 'Resolution changed. Check reopening.', c.resolved);
         return;
       }
@@ -204,7 +206,12 @@ var WeeklyFlow = (function () {
       if (pending) delete state.holds[key];
       job.current.push(c);
     } else if (evaluated.kind === 'hold' || pending) {
+      // Retain the original date across repeated investigations. A manual
+      // hold or an earlier queued draft can already supply that timestamp.
       recordHold(state, job, key, evaluated.reason || 'Recheck evidence', pending && pending.resolved);
+      const held = state.holds[key];
+      if (!held.resolved && evaluated.resolved) held.resolved = evaluated.resolved;
+      if (pending && !pending.resolved) held.week = pending.week;
     } else {
       check(evaluated.kind === 'excluded', 'Unknown evidence result.');
       job.excluded++;

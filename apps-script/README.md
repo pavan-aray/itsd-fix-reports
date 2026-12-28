@@ -72,6 +72,10 @@ I–P give the rank, recommendation history, new count, distinct four-week count
 
 ## Checking evidence before publication
 
+An explicit reopening starts a new evidence window even when the previous status has a custom name. A partial or temporary recovery needs a fresh confirmation after a new action. Do not use a failed change or a description of a mistake as the remedy.
+
+If the same analyst documents IT work and then gives employee instructions in a second comment, the scanner verifies both comments and marks the fix as shared. The analyst link opens the instructions. Check the preceding IT action before proposing self-service wording. Instructions that depend on steps shown only in an image stay on hold.
+
 The scanner checks the public conversation after the most recent reopening. It preserves completed IT work when the analyst asks the employee to verify access. It accepts a link with a written operation, a completed search followed by a close request and an explicit successful submission. A link alone, a plan to test or a request to close cannot confirm a fix. A routine closure or offer to reopen preserves earlier evidence. Later failures, a different workaround or another intervention require a fresh check. A discussion of an out-of-office feature can qualify when the writer is human and the message contains no absence notice.
 
 The scanner compares account IDs with assignment and reporter history at the time of each comment. A documented assignment before the employee replied can corroborate the first reply to an unassigned request. A later handoff cannot establish authorship of an earlier action. A verified person listed in `ANALYST_IDS` can also provide instructions. For a connected review, verify support roles independently before supplying any extra analyst IDs for that run. Names or participation alone do not establish roles.
@@ -95,6 +99,7 @@ The private Held tab may show these reasons. Read the full conversation in Jira 
 | `check_action_and_confirmation` | Which action worked and whether a later reply changed the outcome |
 | `check_employee_followup` | Whether the employee reported success or just progress |
 | `check_employee_identity` | Whether the affected employee confirmed the result personally |
+| `check_evidence_editor` | Whether a different account edited the action or confirmation. Seek a new statement from the original author. |
 | `check_analyst_identity` | Whether the person documenting the fix is an authorized analyst |
 | `check_written_action` | Which written action the employee confirmed after any earlier failure |
 | `check_conflicting_outcome` | Whether the employee reported a limitation or another failure alongside progress |

@@ -15,6 +15,73 @@ const config = {
 };
 const week = {start:'2030-03-04', end:'2030-03-10'};
 const key = 'LAB-17';
+
+test('custom completed status can explicitly reopen and invalidate old evidence', () => {
+  const d = sample();
+  d.history = [{id:'10', created:'2030-03-09T20:02:00Z',
+    items:[{fieldId:'status', fromString:'Fulfilled', toString:'Reopened'}]}];
+  assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible');
+  d.comments.push(comment('analyst', 'I restored Nimbus permissions.', 3), comment('employee', 'That worked!', 4));
+  assert.equal(sandbox(d).reader.assess(key).candidate.actor, 'IT');
+});
+
+test('the author of each action and confirmation must own the edit, including on recheck', () => {
+  for (const i of [0, 1]) {
+    const d = sample();
+    const other = d.comments[1-i].author;
+    d.comments[i].updateAuthor = other;
+    const held = sandbox(d).reader.assess(key);
+    assert.equal(held.reason, 'check_evidence_editor');
+    assert.equal(held.resolved, '2030-03-10T23:59:59.999-04:00');
+    d.comments[i].updateAuthor = d.comments[i].author;
+    assert.equal(sandbox(d).reader.assess(key).kind, 'eligible');
+    const checked = sandbox(d, path => path.endsWith('/comment/' + (i+1))
+      ? {body:{...d.comments[i],updateAuthor:other}} : null);
+    assert.equal(checked.reader.assess(key).reason, 'evidence_changed');
+  }
+});
+
+test('partial and temporary results cannot establish or preserve confirmation', () => {
+  for (const body of ['That worked until I logged out.', 'That worked for about a minute.',
+    'That worked partially.', 'It only worked briefly.', 'That worked for a while.']) {
+    const d = sample();
+    d.comments.push(comment('employee', body, 2));
+    assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible', body);
+    d.comments.splice(1,1);
+    assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible', body);
+  }
+});
+
+test('neither a mistake nor a failed change is a completed intervention', () => {
+  for (const body of ['Your Nimbus account was disabled by mistake.',
+    'I restored your Nimbus access, but the update failed.']) {
+    const d = sample();
+    d.comments[0].body = body;
+    assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible');
+    d.comments[0].body += ' I reactivated your Nimbus account.';
+    assert.equal(sandbox(d).reader.assess(key).candidate.solution, 'I reactivated your Nimbus account.');
+  }
+});
+
+test('opening an app does not supply missing steps shown only in a screenshot', () => {
+  const d = sample();
+  d.comments[0].body = 'Open Nimbus and follow the steps shown in the screenshot.';
+  assert.equal(sandbox(d).reader.assess(key).reason, 'screenshot_only');
+  d.comments[0].body = 'I restored Nimbus access. See the screenshot of the error.';
+  assert.equal(sandbox(d).reader.assess(key).candidate.screenshot, 'No');
+});
+
+test('an IT grant followed by instructions from the same analyst verifies all three comments', () => {
+  const d = sample();
+  d.comments = [comment('analyst', 'I granted Nimbus access.', 0),
+    comment('analyst', 'Please restart Nimbus.', 1), comment('employee', 'That worked!', 2)];
+  const {candidate} = sandbox(d).reader.assess(key);
+  assert.equal(candidate.actor, 'Shared');
+  assert.match(candidate.solution, /granted Nimbus access[\s\S]*restart Nimbus/i);
+  const edited = sandbox(d, path => path.endsWith('/comment/1')
+    ? {body:{...d.comments[0],jsdPublic:false}} : null);
+  assert.equal(edited.reader.assess(key).reason, 'evidence_changed');
+});
 const people = {
   analyst: {accountId:'a', displayName:'Jordan Example', accountType:'atlassian'},
   employee: {accountId:'e', displayName:'Avery Example', accountType:'atlassian'},
