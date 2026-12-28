@@ -1,0 +1,334 @@
+'use strict';
+
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const vm = require('node:vm');
+const {createHash} = require('node:crypto');
+const examples = require('./fixtures/evidence.json');
+
+const source = readFileSync(join(__dirname, '../apps-script/Jira.gs'), 'utf8');
+const config = {
+  site: 'https://example.atlassian.net', project: 'LAB', email: 'agent@example.org',
+  token: 'fictional', slackField: 'customfield_90001', sourceField: 'customfield_90002'
+};
+const week = {start:'2030-03-04', end:'2030-03-10'};
+const key = 'LAB-17';
+const people = {
+  analyst: {accountId:'a', displayName:'Jordan Example', accountType:'atlassian'},
+  employee: {accountId:'e', displayName:'Avery Example', accountType:'atlassian'},
+  other: {accountId:'o', displayName:'Kim Fiction', accountType:'atlassian'},
+  bot: {accountId:'b', displayName:'Synthetic agent', accountType:'app'}
+};
+
+function comment(author, body, i) {
+  return {id:String(i+1), author:people[author], body, jsdPublic:true,
+    created:new Date(Date.parse('2030-03-09T20:00:00Z') + i * 60000).toISOString()};
+}
+
+function sample(example = examples[0]) {
+  return {
+    issue: {
+      key, properties:{'request.channel.type':{value:'email'}},
+      fields:{summary:example.summary, description:'', assignee:people.analyst, reporter:people.employee,
+        resolutiondate:'2030-03-11T03:59:59.999+0000', status:{statusCategory:{key:'done'}},
+        [config.slackField]:null, [config.sourceField]:{value:'email'}}
+    },
+    comments: example.comments.map((c,i) => comment(c.author, c.body, i)),
+    history: []
+  };
+}
+
+// Fetch is replaced before evaluating the module. No network, credentials or Apps Script account.
+function sandbox(data = sample(), override = () => null, settings = config) {
+  const calls = [];
+  const UrlFetchApp = {
+    fetch(url, opts) {
+      const {pathname:path,searchParams:params} = new URL(url);
+      calls.push({url, path, opts});
+      const alt = override(path, params, opts);
+      const page = (records, field) => {
+        const startAt = Number(params.get('startAt'));
+        // One record per page exercises the continuation logic.
+        return {startAt, total:records.length, [field]:records.slice(startAt,startAt+1)};
+      };
+      let result;
+      if (alt) result = alt.body;
+      else if (path.endsWith('/' + key)) result = data.issue;
+      else if (path.endsWith('/comment')) result = page(data.comments,'comments');
+      else if (path.endsWith('/changelog')) result = page(data.history,'values');
+      else if (/\/comment\/\d+$/.test(path)) result = data.comments.find(c => path.endsWith('/'+c.id));
+      else throw Error('No fixture');
+      return {getResponseCode:() => alt?.status || 200, getContentText:() => JSON.stringify(result),
+        getHeaders:() => alt?.headers || {}};
+    }
+  };
+  const Utilities = {
+    DigestAlgorithm:{SHA_256:'sha256'}, Charset:{UTF_8:'utf8'}, sleep:() => {},
+    base64Encode:s => Buffer.from(s).toString('base64'),
+    computeDigest:(algorithm, s, charset) => [...createHash(algorithm).update(s, charset).digest()],
+    formatDate(date, zone, pattern) {
+      assert.equal(zone,'America/New_York');
+      assert.equal(pattern,"yyyy-MM-dd'T'HH:mm:ss.SSSZ");
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US',{
+        timeZone:zone, hourCycle:'h23', hour:'2-digit', minute:'2-digit', second:'2-digit',
+        year:'numeric', month:'2-digit', day:'2-digit', fractionalSecondDigits:3, timeZoneName:'longOffset'
+      }).formatToParts(date).map(p=>[p.type,p.value]));
+      return parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+':'+parts.second+'.'+
+        parts.fractionalSecond+parts.timeZoneName.replace('GMT','').replace(':','');
+    }
+  };
+  const context = {UrlFetchApp, Utilities};
+  vm.runInNewContext(source, context);
+  return {reader:context.JiraReader.create(settings), calls};
+}
+
+for (const entry of examples) test('shared evidence fixture: '+entry.name, () => {
+  const {reader} = sandbox(sample(entry));
+  const result = reader.assess(key);
+  assert.equal(result.kind === 'eligible',entry.expected.eligible);
+  if (entry.expected.eligible) {
+    assert.equal(result.candidate.actor,entry.expected.actor);
+    assert.equal(result.candidate.screenshot,entry.expected.screenshotOnly ? 'Yes' : 'No');
+    assert.match(result.candidate.stamp,/^[a-f\d]{64}$/);
+    assert.equal(result.candidate.resolved,'2030-03-10T23:59:59.999-04:00');
+  } else if (entry.expected.screenshotOnly) {
+    assert.equal(result.kind,'hold');
+    assert.equal(result.reason,'screenshot_only');
+  }
+});
+
+test('New York DST boundaries, opaque search tokens and a read-only Cloud gateway', () => {
+  const rows = [
+    '2030-03-04T04:59:59Z', '2030-03-04T05:00:00Z',
+    '2030-03-11T03:59:59.999Z', '2030-03-11T04:00:00Z'
+  ].map((resolutiondate,i) => ({key:'LAB-'+(i+1),fields:{resolutiondate}}));
+  const cloudId = '00000000-0000-4000-8000-000000000001';
+  const {reader,calls} = sandbox(sample(), (path, params, opts) => {
+    const body = JSON.parse(opts.payload);
+    return {body:body.nextPageToken ? {isLast:true,issues:[]} :
+      {isLast:false,issues:rows,nextPageToken:'abc/=/+'}};
+  }, {...config,cloudId});
+  const page = reader.search(week,'');
+  assert.deepEqual([...page.keys],['LAB-2','LAB-3']);
+  assert.equal(reader.search(week,page.next).next,'');
+  const {url,opts} = calls[1];
+  assert.equal(url,'https://api.atlassian.com/ex/jira/'+cloudId+'/rest/api/3/search/jql');
+  assert.equal(opts.followRedirects,false);
+  assert.equal(opts.method,'post');
+  assert.equal(JSON.parse(opts.payload).nextPageToken,'abc/=/+');
+  assert.match(JSON.parse(opts.payload).jql,/resolutiondate >= "2030-03-02"/);
+});
+
+test('search gaps, invalid credentials and unsupported destinations fail closed', () => {
+  for (const body of [{issues:[],isLast:false}, {issues:[],nextPageToken:'again'},
+                        {issues:[{key:'OTHER-1'}]}, {warningMessages:['sensitive'],issues:[]}, {}]) {
+    const {reader} = sandbox(sample(), () => ({body}));
+    assert.throws(() => reader.search(week,'again'), /Jira/);
+  }
+  for (const patch of [{site:'http://example.atlassian.net'}, {site:'https://example.atlassian.net.evil.test'},
+                        {project:'LAB OR key'}, {cloudId:'../../other'}, {token:''}, {slackField:'invalid'}]) {
+    assert.throws(() => sandbox(sample(),undefined,{...config,...patch}), /configuration/);
+  }
+  const {reader} = sandbox();
+  assert.throws(() => reader.assess('../other'), /issue key/);
+});
+
+test('rate limits retry within bounds; transport and response bodies stay private', () => {
+  let n = 0;
+  const a = sandbox(sample(), () => ++n === 1 ? {status:429} : null);
+  assert.equal(a.reader.assess(key).kind,'eligible');
+  const b = sandbox(sample(), () => ({status:503,body:'untrusted'}));
+  assert.throws(() => b.reader.assess(key), /^Error: Jira read failed \(HTTP 503\)\.$/);
+  assert.equal(b.calls.length,3);
+  const c = sandbox(sample(), () => { throw new Error('private content'); });
+  assert.throws(() => c.reader.assess(key), /^Error: Jira transport failed\. Retry the scan\.$/);
+});
+
+test('the original channel and Slack field are both required, including rich-text links', () => {
+  for (const edit of [
+    data => {data.issue.fields[config.slackField]='present';},
+    data => {data.issue.fields[config.sourceField]={value:'portal'};},
+    data => {data.issue.properties['request.channel.type']={value:'api'};},
+    data => {data.issue.fields.description='Escalated through Slack';},
+    data => {data.issue.fields.description={type:'doc',content:[{type:'inlineCard',attrs:{url:'https://example.slack.com/archives/abc'}}]};},
+    data => {data.comments.unshift(comment('bot','Raised a private request for you',9));},
+    data => {data.issue.fields.description='Filed on behalf of another user';},
+    data => {data.issue.fields.status.statusCategory.key='open';}
+  ]) {
+    const data = sample();
+    edit(data);
+    assert.equal(sandbox(data).reader.assess(key).kind,'excluded');
+  }
+  const data = sample();
+  delete data.issue.fields[config.slackField];
+  assert.throws(() => sandbox(data).reader.assess(key), /field missing/);
+});
+
+test('missing property is read separately, empty ADF is blank, and portal is eligible', () => {
+  const data = sample();
+  delete data.issue.properties;
+  data.issue.fields[config.sourceField]={value:'portal'};
+  data.issue.fields[config.slackField]={type:'doc',content:[{type:'paragraph'}]};
+  const {reader} = sandbox(data, path => path.endsWith('/properties/request.channel.type') ?
+    {body:{value:{value:'portal'}}} : null);
+  assert.equal(reader.assess(key).kind,'eligible');
+});
+
+test('reopened tickets, edited instructions, conflicting actions and quoted thanks do not qualify', () => {
+  for (const edit of [
+    d => { d.history=[{id:'12', created:'2030-03-09T20:02:00Z',items:[{field:'resolution',from:'1',to:null}]}]; },
+    d => { d.comments[0].updated='2030-03-09T20:03:00Z'; },
+    d => { d.comments[0].author=people.bot; },
+    d => { d.comments[0].jsdPublic=false; },
+    d => { d.comments[1].author=people.other; },
+    d => { d.comments[1].body='Thanks\n> That worked!'; },
+    d => { d.comments[1].body='If I can sign in to Nimbus I will let you know.'; },
+    d => { d.comments[1].body='That worked but I still cannot sign in.'; },
+    d => { d.comments[1].body='I can open the calendar now.'; },
+    d => { d.comments[1].body='That worked!'; d.comments.splice(1,0,{...comment('other','I granted access.',3),created:'2030-03-09T20:00:20Z'}); }
+  ]) {
+    const data = sample(); edit(data);
+    assert.notEqual(sandbox(data).reader.assess(key).kind,'eligible',String(edit));
+  }
+});
+
+test('both evidence links are directly verified and bind approval to the evidence', () => {
+  const data = sample(examples[2]);
+  const {reader,calls} = sandbox(data);
+  const first = reader.assess(key).candidate;
+  assert.ok(!first.solution.includes('Restart'));
+  assert.match(first.analystLink,/focusedCommentId=2#comment-2$/);
+  assert.match(first.employeeLink,/focusedCommentId=3#comment-3$/);
+  assert.deepEqual(calls.slice(-2).map(c=>c.path),['/rest/api/3/issue/LAB-17/comment/2','/rest/api/3/issue/LAB-17/comment/3']);
+  assert.equal(reader.assess(key).candidate.stamp,first.stamp);
+  data.comments[2].body='I can open Nimbus now.';
+  assert.notEqual(reader.assess(key).candidate.stamp,first.stamp);
+  for (const stale of [{body:{...data.comments[2],body:'Replaced'}}, {status:404}, {body:{...data.comments[2],jsdPublic:false}}]) {
+    const row = sandbox(data,path => path.endsWith('/comment/3') ? stale : null).reader.assess(key);
+    assert.equal(row.kind,'hold');
+  }
+});
+
+test('without visibility flags verify the two public comments against JSM', () => {
+  const data = sample();
+  data.comments.forEach(c=>delete c.jsdPublic);
+  for (const visible of [true,false]) {
+    const {reader} = sandbox(data, path => path.startsWith('/rest/servicedeskapi/') ?
+      {body:{...data.comments[Number(path.slice(-1))-1],public:visible}} : null);
+    assert.equal(reader.assess(key).kind,visible ? 'eligible':'hold');
+  }
+});
+
+test('malformed comment and history pages cannot silently truncate evidence', () => {
+  for (const path of ['/comment','/changelog']) {
+    const {reader} = sandbox(sample(), (p) => p.endsWith(path) ? {body:{
+      startAt:0, total:2, comments:[], values:[]
+    }} : null);
+    assert.throws(() => reader.assess(key),/Incomplete/);
+  }
+});
+
+test('redacts names and addresses and holds unsafe wording', () => {
+  const data = sample();
+  data.issue.fields.summary='Avery Example: Nimbus issue for @help and a@example.org';
+  data.comments[0].body='Open Nimbus settings for Avery and check https://example.invalid/secret';
+  const {reader} = sandbox(data);
+  const row = reader.assess(key);
+  assert.equal(row.kind,'eligible');
+  assert.doesNotMatch(JSON.stringify(row),/Avery|@help|example.org|example.invalid/);
+  data.issue.fields.summary='=IMPORTXML("https://example.invalid", "Nimbus")';
+  assert.equal(reader.assess(key).kind,'hold');
+  data.issue.fields.summary='Nimbus password: 123456';
+  assert.equal(reader.assess(key).kind,'hold');
+});
+
+test('private or intervening fixes cannot be credited to an earlier public suggestion', () => {
+  for (const restriction of [{jsdPublic:false}, {visibility:{type:'role'}}]) {
+    const data = sample(examples[2]);
+    Object.assign(data.comments[1], restriction);
+    assert.notEqual(sandbox(data).reader.assess(key).kind, 'eligible');
+    const unverified = sample();
+    Object.assign(unverified.comments[1],restriction);
+    assert.notEqual(sandbox(unverified).reader.assess(key).kind, 'eligible');
+  }
+  const data = sample(examples[2]);
+  data.comments[1].body='Your Nimbus access has been restored.';
+  assert.equal(sandbox(data).reader.assess(key).candidate.actor,'IT');
+});
+
+test('a later failure or an unrelated fix invalidates earlier confirmation', () => {
+  for (const text of ['The same issue is back.', 'Still getting an error.', 'It no longer works.',
+                      'I figured it out myself.', 'Someone else helped on the call.']) {
+    const data = sample();
+    data.comments.push(comment('employee',text,2));
+    assert.notEqual(sandbox(data).reader.assess(key).kind, 'eligible', text);
+  }
+});
+
+test('malformed or unavailable evidence never leaks source material', () => {
+  for (const change of [{body:null},{jsdPublic:'private'},{updated:'2030-03-09T19:00:00Z'}]) {
+    const data = sample();
+    Object.assign(data.comments[1],change);
+    assert.equal(sandbox(data).reader.assess(key).kind,'hold');
+  }
+  const data = sample();
+  data.comments[1].body={type:'doc', content:'private content'};
+  assert.throws(() => sandbox(data).reader.assess(key),e =>
+    e.weeklySafe && e.message === 'Incomplete Jira response.');
+  const forbidden = sandbox(sample(),path=>path.endsWith('/comment/2') ? {status:403} : null);
+  assert.equal(forbidden.reader.assess(key).kind,'hold');
+  for (const status of [401,403]) {
+    const denial = sandbox(sample(),()=>({status,body:'private content'}));
+    assert.throws(() => denial.reader.assess(key), e => e.weeklySafe && e.status === status);
+  }
+});
+
+test('ADF ignores quoted claims, redacts mentions and never publishes credentials', () => {
+  const data = sample();
+  data.comments[0].body={type:'doc',content:[{type:'paragraph', content:[
+    {type:'text',text:'Open Nimbus settings for '},
+    {type:'mention',attrs:{text:'@Private User'}},
+    {type:'text',text:' to reconnect.'}
+  ]}]};
+  const {reader} = sandbox(data);
+  assert.equal(reader.assess(key).candidate.solution,'Open Nimbus settings for [person] to reconnect.');
+  data.comments[1].body={type:'doc',content:[{type:'blockquote',content:[{type:'text',text:'That worked!'}]}]};
+  assert.notEqual(reader.assess(key).kind,'eligible');
+  data.comments[1].body='That worked!';
+  for (const summary of ['Nimbus password is hidden','Nimbus PIN to hidden',
+                         'Nimbus API key = hidden', 'Nimbus\n=2+2', 'x'.repeat(4001)]) {
+    data.issue.fields.summary=summary;
+    assert.equal(reader.assess(key).reason,'redaction_review');
+  }
+});
+
+test('native issue about Slack is distinct from a Slack handoff', () => {
+  const data = sample();
+  data.issue.fields.description = 'Unable to see Nimbus in Slack.';
+  assert.equal(sandbox(data).reader.assess(key).kind, 'eligible');
+});
+
+test('preserve platform constraints on the solution and separately for matching', () => {
+  const data = sample();
+  data.comments[0].body='On macOS, please open Nimbus settings.';
+  const {candidate} = sandbox(data).reader.assess(key);
+  assert.equal(candidate.conditions, 'On macOS');
+  assert.equal(candidate.solution, 'On macOS, please open Nimbus settings.');
+});
+
+test('one-page request budget includes both evidence reads and optional JSM fallback', () => {
+  for (const hidden of [false,true]) {
+    const data = sample();
+    if (hidden) data.comments.forEach(c=>delete c.jsdPublic);
+    const {reader,calls} = sandbox(data,path=>{
+      if (path.endsWith('/comment')) return {body:{comments:data.comments,startAt:0,total:2}};
+      if (path.startsWith('/rest/servicedeskapi/'))
+        return {body:{...data.comments[Number(path.slice(-1))-1],public:true}};
+    });
+    assert.equal(reader.assess(key).kind, 'eligible');
+    assert.equal(calls.length, hidden ? 7 : 5);
+    assert.ok(calls.every(c=>c.opts.method==='get' && c.opts.followRedirects===false));
+  }
+});

@@ -1,6 +1,8 @@
 # ITSD fix reports
 
-Generate a Jira email/portal intake report for a local calendar window. The report goes to a dedicated worksheet in a Google Sheet you choose. Review decisions continue to live in the existing review queue.
+For the **Monday scanner**, use the [Apps Script setup and operating guide](apps-script/README.md). It prepares a private draft from Jira, compares four completed weeks and publishes the existing **Weekly intake** only after the reviewer approves. Each newly qualifying ticket appears once. Up to five recurring groups lead the report. Review decisions stay in the existing queue.
+
+The Python commands below generate separate eight-column reports for local calendar windows. They cannot refresh **Weekly intake**. The Monday scanner runs independently of Python and local models. Keep live weekly data in the approved Jira and Sheets environment, including during validation.
 
 ## Set up once
 
@@ -61,7 +63,7 @@ The report has one row per qualifying ticket key. Its headers are Ticket key, Re
 The old kit automated Jira collection, date boundaries and link validation. Human reviewers identified real fixes, verified success, wrote reusable wording, assigned groups and picked an initial batch of tickets. This version retains the REST pagination, date-bounded selection and original-intake checks, and reconstructs the semantic steps with conservative English-language rules and local text redaction. The results of that reconstruction are subject to historical comparison.
 
 - Admission requires Jira email or portal in the request-channel property, a compatible Source value, and no visible indication of a Slack handoff at opening. A populated Slack Link excludes the ticket first, including on otherwise native-intake tickets. An unreadable Slack Link makes the run incomplete. The original scan verified intake and handoff history. Its recovered collector did not use the blanket Slack Link exclusion or fetch that field.
-- A human analyst is the assignee or an account in the approved analyst list. The evaluator looks for a concrete instruction and a later explicit success reply from the affected employee, using the reporter when the conversation supports that identity. A reply must point back to the instruction or share a specific term with the problem or instructions. The evaluator rejects automation, proxy requests, generic thanks, later contradictory replies and confirmation superseded by a reopen. Complex cases and vague attribution can be missed.
+- A human analyst is the assignee or an account in the approved analyst list. The evaluator looks for concrete employee instructions, completed IT work or both, followed by an explicit success reply from the affected employee. It uses the reporter when the conversation supports that identity. A reply must refer back to the action or share a specific term with the problem or solution. Later interventions supersede earlier advice. The evaluator rejects automation, proxy requests, generic thanks, later contradictory replies and confirmation superseded by a reopen. Complex cases and vague attribution can be missed.
 - Employee confirmed is Yes only when a matching reply is found. Evidence complete additionally requires actionable steps, a usable redacted problem and solution, and two direct comment reads that still match the observed author, body and timestamps. Broken or inaccessible links leave Evidence complete at No.
 - Redaction removes Jira participant names, person spans detected by the local language model, email addresses, @mentions and inline URLs from the output wording. The language model can miss unusual names or non-English text. Check an approved dry-run and review published text before giving others access.
 - Grouping uses only the redacted problem, applicability and confirmed instructions. It recognizes common ways of describing the same action and recurring workflows with identifiable steps. For unfamiliar workflows it requires close agreement in the steps and a shared subject or closely related problem. Conflicting prerequisites, platforms, roles, settings or state-changing actions keep fixes separate. A ticket joins a group only if it matches every member. The matcher runs locally and leaves uncertain cases and singletons blank.
@@ -81,6 +83,7 @@ Publication uses a single atomic Sheets batch. Re-running the same dates and tim
 
 ~~~bash
 python -m unittest discover -s tests -v
+node --test tests/*.test.cjs
 ~~~
 
 The committed tests use synthetic data. They cover custom windows, local Monday boundaries, cross-timezone midnight, both DST changes, Jira pagination, evidence flags, redaction, five-group ranking, incomplete reads, and idempotent publication.

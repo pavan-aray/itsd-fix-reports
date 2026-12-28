@@ -1,0 +1,42 @@
+[
+  {
+    "problem": "Nimbus notifications are missing",
+    "solution": "Open Nimbus preferences. Choose Notifications. Enable desktop alerts.",
+    "conditions": "", "actor": "Employee", "cluster": "alerts"
+  },
+  {
+    "problem": "Unable to see Nimbus alerts",
+    "solution": "Launch Nimbus preferences, click Notifications, then turn on desktop alerts.",
+    "conditions": "", "actor": "Employee", "cluster": "alerts"
+  },
+  {
+    "problem": "Nimbus notifications do not appear",
+    "solution": "Open Nimbus preferences, select Notifications and enable desktop alerts there.",
+    "conditions": "", "actor": "Employee", "cluster": "alerts"
+  },
+  {
+    "problem": "Nimbus keeps sending unwanted alerts",
+    "solution": "Open Nimbus preferences. Select Notifications. Turn off desktop alerts.",
+    "conditions": "", "actor": "Employee", "cluster": ""
+  },
+  {
+    "problem": "Lost access to the Nimbus workspace",
+    "solution": "Sign in again at okta.example.org. Check for the Nimbus tile and open Nimbus.",
+    "conditions": "", "actor": "Employee", "cluster": ""
+  },
+  {
+    "problem": "Unable to sign in to the Harbor workspace",
+    "solution": "Sign in again at okta.example.org. Check for the Harbor tile and open Harbor.",
+    "conditions": "", "actor": "Employee", "cluster": ""
+  },
+  {
+    "problem": "Nimbus tile was missing",
+    "solution": "After provisioning is complete, refresh the Okta dashboard and open Nimbus.",
+    "conditions": "", "actor": "Employee", "cluster": "dashboard"
+  },
+  {
+    "problem": "Harbor app tile did not appear",
+    "solution": "Refresh the Okta dashboard after assignment. Check that the Harbor tile appears.",
+    "conditions": "", "actor": "Employee", "cluster": "dashboard"
+  }
+]

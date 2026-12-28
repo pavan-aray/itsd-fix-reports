@@ -12,6 +12,7 @@ from .runner import HEADERS
 SCOPE = ["https://www.googleapis.com/auth/spreadsheets"]
 BASE = "https://sheets.googleapis.com/v4/spreadsheets"
 MARKER = "itsd_fix_reports_v1"
+WEEKLY_MARKER = "itsd_weekly_v2"
 
 
 def credential_path(name):
@@ -102,12 +103,18 @@ def _cell(text, hyperlink=False):
     return cell
 
 
-def refresh(sheets, ident, title, rows, *, source_id=""):
+def check_legacy_title(title):
+    if " ".join(title.casefold().split()) == "weekly intake":
+        raise ScanError("Weekly intake requires the approved weekly publication workflow.")
     if not title.strip() or len(title) > 100 or re.search(r"[\[\]:*?/\\]", title):
         raise ScanError("Use a valid Google Sheets tab name of at most 100 characters.")
+
+
+def refresh(sheets, ident, title, rows, *, source_id=""):
+    check_legacy_title(title)
     if source_id and ident == source_id:
         raise ScanError("Choose a separate intake spreadsheet. Review decisions belong in the existing queue.")
-    if len({row[0] for row in rows}) != len(rows) or any(len(row) != 8 for row in rows):
+    if any(len(row) != len(HEADERS) for row in rows) or len({row[0] for row in rows}) != len(rows):
         raise ScanError("The output contains duplicate keys or the wrong number of fields.")
 
     tabs = sheets.metadata(ident).get("sheets", [])
@@ -115,6 +122,8 @@ def refresh(sheets, ident, title, rows, *, source_id=""):
     needed = len(rows) + 1
     requests = []
     if existing:
+        if any(m.get("metadataKey") == WEEKLY_MARKER for m in existing.get("developerMetadata", [])):
+            raise ScanError("This tab belongs to the weekly publication workflow.")
         if not any(m.get("metadataKey") == MARKER and m.get("metadataValue") == "intake"
                    for m in existing.get("developerMetadata", [])):
             raise ScanError("That tab is not generator-owned. Choose a new intake tab.")

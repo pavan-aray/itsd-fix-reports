@@ -11,7 +11,7 @@ from .core import ScanError, window
 from .evidence import Redactor
 from .jira import Jira
 from .runner import run
-from .sheets import Sheets, default_title, refresh
+from .sheets import Sheets, check_legacy_title, default_title, refresh
 
 
 def previous_week(zone, now=None):
@@ -43,6 +43,8 @@ def main(argv=None):
     args = args_of(argv)
     details = None
     try:
+        if args.tab:
+            check_legacy_title(args.tab)
         try:
             zone = ZoneInfo(args.timezone)
         except ZoneInfoNotFoundError:
