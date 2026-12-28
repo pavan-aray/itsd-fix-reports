@@ -1,0 +1,324 @@
+{
+  "pages": [
+    {
+      "id": "p07",
+      "title": "Staff wireless on a managed laptop",
+      "body": "## Check the device record\nStart at a desk with a working wired connection. The laptop needs an issued device record and a current network profile before it can join the staff wireless network. In the equipment panel, open This computer and read the line below the inventory number. The record must say Managed by workplace. A purchase receipt or an inventory sticker alone does not establish that the laptop is enrolled.\n\nIf the panel shows Setup in progress, finish the initial equipment check on the cable. A laptop collected from the equipment counter may have been prepared before it was assigned to a desk. Its first check after handover brings down the settings for the building where it will be used.\n\n## Collect the wireless profile\nKeep the cable attached and open Workplace settings. In the Network profiles list choose Refresh from desk network. Wait for the last contact time to change before opening the result. A successful refresh lists Staff wireless under Installed and shows the building group on the next line. The group can cover several nearby offices.\n\nIf the profile is listed under Waiting, close the lid only after the transfer finishes. A transfer interrupted by sleep resumes on the next wired check. If the profile belongs to a building group you have left, request a location correction from the equipment counter. Adding a second network with the same display name leaves both entries in the list and makes later checks ambiguous.\n\n## Make the first connection\nTurn on the wireless radio and open the available networks list. Pick the Staff entry marked with a small case icon. Choose Connect using device record and leave automatic connection selected. The case marks a network supplied through the workplace profile. A plain entry with a similar name may lead to a visitor form.\n\nThe laptop uses its own issued identity for this connection. If a browser asks you to register a handset or enter a visitor code, close the form and return to the marked entry. The onboarding page for personal devices cannot complete a laptop connection. Wait for the network panel to display Connected at work before taking the computer off the cable.\n\n## Confirm the active route\nUnplug the desk cable and disconnect any dock that provides a second wired connection. In Network details find the line marked Current route. It should read Wireless with the current floor listed below it. Open the building notice board from the workplace panel and refresh the room vacancies. A page that was already on screen can still show an old list after the link drops.\n\nIf the route stays blank, switch the radio off once, wait for the list of networks to clear and switch it on again. If the marked network is missing on just one floor, record the floor and nearest room number. A profile refresh will have little effect on a gap in coverage.\n\n## Retire a temporary connection\nLoan desks sometimes provide a temporary wireless entry while an issued profile is being prepared. Check that the marked Staff entry works away from the cable before you tidy up the list. Open Known networks and select the temporary entry by the desk number printed on the loan slip. Clear Join when nearby first. Walk back into range of the loan desk and check which connection wins.\n\nIf the laptop stays on Staff, select Remove temporary entry to finish. When removal is unavailable, use the pin beside Staff to place it first until the loan expires. Leave other building profiles in place. They allow the laptop to reconnect when you return to a site that issued them."
+    },
+    {
+      "id": "p08",
+      "title": "Staff wireless on a personal phone",
+      "body": "## Check handset eligibility\nStaff can register a privately owned phone for wireless service while they are in an office. The phone must be able to open the building welcome page in its regular browser and keep a separate workplace connection in its network list. A shared handset cannot be entered in the personal device register.\n\nOpen the wireless choices while standing near a floor directory. You should see both the Entry network and the Staff network. Entry carries the registration page even when mobile data is unavailable. If only Staff is visible, move closer to the directory marked for new devices. The short range of Entry keeps registration traffic near a staffed area.\n\n## Start at the floor directory\nTap Personal equipment on the directory screen, then present your staff badge to the reader along the lower edge. Select Phone and check the floor shown on the display. The directory creates a single-use registration square that stays visible until you leave the screen or the countdown ends.\n\nOn the phone, join Entry and choose Stay connected if the phone reports that there is no internet service. Open the camera and scan the square while still on Entry. Follow the link into the regular browser. A preview window inside the camera may hide the button that hands the settings to the phone. If the countdown has ended, start again at Personal equipment to get a fresh square.\n\n## Register a personal connection\nThe welcome page gives the floor number and a short description of the handset. Select Register this phone and give it a label that will make sense to you later. The label appears on the directory when you review your registered equipment. It does not change the name shown in your phone settings.\n\nChoose Add personal wireless plan. The phone will show a system sheet describing the connection to Staff. Accept the connection and return to the browser until the receipt appears. The receipt includes a renewal date. This plan is issued to the handset that scanned the square. There is no wired profile download or equipment record to collect from a desk.\n\n## Switch away from Entry\nOpen the wireless list again and select Staff under Saved connections. Leave Entry available until a check mark appears beside Staff. Turn off mobile data briefly and open the public floor guide from the receipt. A fresh guide with today's date confirms that the phone is using the new wireless connection. Turn mobile data back on when the check is complete.\n\nIf the phone switches back to Entry, open the details for Entry and disable automatic joining. Select Staff again and give the phone time to settle. The personal connection includes internet service and the public building guide. Internal desk tools can still be unavailable on a successfully registered handset.\n\n## Replace a retired handset\nThe directory retains a place for an old phone even after you remove the network from that phone. To release the place, open Personal equipment at any registration directory and present the same badge. Choose Review my devices. Compare the label and the last day of use with your records before you select an entry.\n\nFor a phone that has already been traded in, select Retired without handset and confirm the retirement on the directory. Wait until the place reads Available before you start the new registration. If two entries share the same label and date, ask the floor attendant to compare their registration receipts. Removing the active entry will interrupt the working phone."
+    },
+    {
+      "id": "p09",
+      "title": "Secure release printing at the office",
+      "body": "## Choose a building queue\nA secure release job waits in a building queue until you collect it at a shared printer. Use a managed laptop connected to the office network. Open the print panel in the application and expand Workplace queues. Select Hold for pickup for your current building. The line below the queue name lists the floors that can collect work from it.\n\nTwo offices on the same campus may have separate queues. Check the building code against the sign above the printer before sending a large job. The name of a printer you used at home may also appear in the recent list. Selecting it will bypass the building queue and leave nothing to collect at a release station.\n\n## Send work for collection\nSet the copy count, paper size and finishing options before choosing Print. A short receipt should appear in the workplace print panel. The receipt contains a pickup number and the time when the job will leave the queue. Keep the number handy if several jobs have similar names. It identifies a row in your list at the printer.\n\nOpen Waiting for pickup to check the status. A job marked Preparing is still being converted into pages. Large drawings can remain in this state for several minutes. If a warning appears beside a finishing option, expand it to see which floors have equipment that can handle the job. You can collect the work on any of the listed floors.\n\n## Release selected jobs\nAt a printer with the building code from your receipt, wake the display and touch your staff badge to the marked reader. Choose My held jobs. Match the pickup number to the receipt and mark just the rows you want to print. The preview shows the number of physical sheets after double-sided printing and copies are taken into account.\n\nChoose Release selected and stay beside the printer until the last sheet arrives. Check the upper tray as well as the main bin when you requested staples. Touch Finish on the display before you leave. Any rows you left unmarked will stay in the queue until their individual expiry times. You can return for them later at another compatible printer.\n\n## Find a missing pickup\nWhen the release screen is empty, compare the building name at the top with the queue listed in Waiting for pickup on the laptop. For a job in a different building, cancel the waiting row on the laptop and send the work again to the local queue. A release screen shows only the work available to that building.\n\nA job can also disappear after its pickup time passes. Open Recent activity and look for Expired beside the pickup number. Expired work needs a fresh print submission. If the row says Released and the output tray is empty, check the printer display for a paper fault before you send another copy. The remaining pages may come out when the tray is refilled.\n\n## Resume after a paper fault\nIf printing stops partway through a set, leave the job on the printer while the floor attendant clears the fault. Read the last complete sheet in the tray. With double sided work, check both faces because the printer can eject a sheet before it has printed the back. Keep unfinished sets apart from complete ones while the printer restarts.\n\nIf the panel offers a recovery choice for a stapled job, select Restart current set. That choice prints the interrupted set from its first sheet and keeps completed sets out of the repeat run. Collect the loose partial set separately and place it in the marked disposal bin. Check the number of finished sets against the receipt before closing the recovery screen."
+    },
+    {
+      "id": "p10",
+      "title": "Home printing from a managed laptop",
+      "body": "## Check local printing eligibility\nOpen the equipment panel on the managed laptop before you connect a printer at home. Under Local equipment, check the line for Personal printer. A status of Allowed means the laptop can use the standard home printing service. A status of Office only means work from this laptop must be collected at an office printer.\n\nLook at the print summary for the item you want to use. Some material carries its own location restriction. If the summary says Workplace output required, the home option stays unavailable even on a laptop that permits personal printers. Check the summary again when you switch between items in the same application. The restriction travels with the material.\n\n## Connect the printer at home\nUse a printer that can print a test sheet from its own controls. Load plain paper and run that check first so you know the printer is ready. For a wireless connection, put the printer and the laptop on the same private home network. A guest network can allow browsing while keeping nearby equipment out of sight.\n\nIf your home network keeps devices apart, connect a printer cable directly to the laptop and allow the equipment panel to finish its check. Use one connection method at a time during setup. When both methods are active, the laptop can show two copies of the same model with different availability. Turn the printer on before you open the device search.\n\n## Add a local queue\nIn the workplace print panel open Local devices and choose Add home printer. Wait for the list to finish scanning. Match the model and the final digits of the equipment number to the label on your printer. Choose the entry marked Nearby for a wireless connection or Attached for a cable connection.\n\nSelect Use standard driver when the panel asks how to prepare the queue. Leave the suggested model settings in place for the initial test. The workplace service supplies the basic driver for supported models. If the model appears as Unsupported, record its full name for the equipment team. A similar model can accept a job and still produce pages of unreadable characters.\n\n## Print a test page\nOpen the new queue and choose Print local test page. This sends a single sheet directly to the home printer. The job leaves the list when the printer accepts it. Check the paper for a full border and a readable model name. Adjust the paper size in Queue defaults if the bottom edge is cut off.\n\nReturn to the application and choose the printer listed under This home. The building pickup queue may still be selected from your last day in the office. If a pickup receipt appears, cancel the held job in the workplace panel and select the local printer again. Output at home begins as soon as the printer is ready, so collect it before anyone else uses the tray.\n\n## Clear a stalled local job\nIf a home job stalls, open the local queue and compare the connection type with the one in use. A job sent through an unplugged cable stays with the attached queue even when the printer is also visible over wireless. Cancel the waiting job before you send another copy over the working connection.\n\nAfter a paper refill the first job can stay marked Paused while later pages accumulate behind it. Select the oldest paused row and choose Continue from printer. This lets the printer report how many sheets it accepted before the tray ran dry. Wait for the counter to advance before resuming later rows. If the same row pauses again, check that the paper size on the tray matches the size requested by the job."
+    },
+    {
+      "id": "p11",
+      "title": "Reconnecting to a frozen remote desktop",
+      "body": "## Locate the running session\nA remote desktop may keep running in the pool even when its window stops updating. Open the desktop launcher on the local computer and look under Current sessions. Match the seat number in the window border to a row in the launcher. The row shows the pool name, the last contact time and the computer that opened the connection.\n\nCheck whether the local launcher responds when you change tabs. If the entire local computer is unresponsive, you cannot use it to judge the state of the remote session. If the launcher works and the remote clock has stopped, expand the matching row to check its status. A Running or Detached row means a seat already exists for this session.\n\n## Separate a frozen view from a stalled task\nOpen Session tools from the border of the remote window. Choose Refresh picture once and watch the clock inside the desktop for a full minute. This asks the pool for a new image of the existing session. A slow drawing operation can make a window look frozen even while the rest of the session is responding.\n\nIf the clock advances, try opening the remote workspace menu. A working menu and a single unresponsive application point to a problem inside that application. Give the task time to finish and record the application name if you need help. Reconnecting changes how you view the desktop. It cannot clear an application that has stopped processing work.\n\n## Detach and return\nFor a view that remains frozen, go back to the matching row under Current sessions. Choose Detach viewer from the row menu. This closes the local view while leaving the remote desktop and its open applications running. The End session command closes the applications and may discard unsaved changes.\n\nWait for the status to change to Detached. Select the same seat number and choose Reconnect to seat. The launcher should reopen the original workspace with its windows in place. Starting from the pool catalogue can assign an empty seat instead. If the row still says Running after the viewer closes, refresh Current sessions once and check the computer name beside the seat.\n\n## Clear an old viewer\nAfter moving between desks you may see Viewer still connected even though the original computer is asleep. Compare the computer shown in the warning with the one listed under Last viewer in the session row. If you recognize your previous desk, open Viewer history and select that computer. Check the time of its most recent update.\n\nChoose Release previous viewer for the old desk and wait for the link indicator beside its name to go grey. This frees the viewing connection while the seat stays reserved. Return to the session row and reconnect from your current computer. If the computer name is unfamiliar, record the seat number and have the pool desk check the connection before you continue.\n\n## Report a session that stays frozen\nIf a fresh view opens with the same stopped clock, run Capture session state from the launcher. Keep the session open while the launcher collects the last display update time and the connection result. The small reference that appears at the end lets the pool desk find the record for that seat.\n\nGive the desk the reference, pool name, seat number and the time you last saw a response inside the desktop. Mention any work that is still open so the desk can discuss recovery before restarting the seat. If the session row disappears during these checks, include its last known status. A new allocation cannot recover work from the missing session."
+    },
+    {
+      "id": "p12",
+      "title": "New remote desktop pool allocations",
+      "body": "## Confirm the need for a seat\nA pool allocation reserves the use of a remote desktop for a defined period of work. Start in the desktop launcher and open My allocations. Look for the pool named in your work instructions and compare the start and end dates with the period you need. A reservation can be valid even when no session is running.\n\nIf the dates already cover the work, use the existing reservation to launch a desktop. A stopped picture in a running session needs a connection check. Submitting another reservation will put a separate seat in the capacity forecast. For a first assignment with no matching reservation, take the project reference and expected dates to the pool catalogue.\n\n## Choose a pool size\nIn the catalogue open the pool named for your work area. Read the description of each available seat size before choosing a request form. A standard seat covers routine work in the shared environment. A drawing seat includes a graphics processor and is intended for interactive models. A compute seat is sized for long calculations that need additional memory.\n\nUse the smallest size that satisfies the workload description. The list gives a sample workload and the next available start date for each size. When a project needs a larger seat for just one part of the work, enter the dates of that part in the request. Keeping a large seat for idle days reduces the number available for other members of the pool.\n\n## Submit the reservation\nChoose Request new allocation on the pool page. Enter the project reference, the seat size and the first and last days you expect to use the desktop. In the workload box give one example of the work you plan to run and include any memory estimate supplied by the project lead. The pool planner uses this description to check the seat size.\n\nSelect the work location where you will normally connect. The date preview uses local time at that location. Check both dates in the preview and choose Send to pool planner. The receipt lists a reservation number and the requested period. A receipt records your place for review. Wait for a start notice before planning work that depends on the seat.\n\n## Adjust a waiting request\nIf the pool is full, the receipt changes to Waiting for capacity and shows the earliest opening for the requested size. Open the reservation number in My requests to review the dates. You can accept the proposed opening if the work can move with it. The reservation remains in the same review list while you consider the offer.\n\nFor a project that can start on several different days, choose Offer alternate dates on the waiting row. Enter the earliest and latest acceptable starts and keep the duration unchanged. The planner can fit the work into a gap without creating a second request. Check the revised date range on the receipt. You can withdraw the alternate dates until a seat is assigned.\n\n## Start the first desktop\nWhen the start notice arrives, open My allocations and match its reservation number to the approved row. Check the pool and seat size, then select Start assigned desktop. The first launch prepares a workspace and may take longer than later connections. Keep the progress panel open until the seat number appears.\n\nIf the start button is grey, compare the location and time on the notice with the start shown in the launcher. A start on today's date at another site may still be several hours away. Once the desktop opens, confirm the size in Seat information. If it differs from the approved row, give both values and the reservation number to the pool planner."
+    }
+  ],
+  "queries": [
+    {
+      "id": "d001",
+      "source": "p07",
+      "kind": "direct",
+      "text": "How do I download the staff wireless profile to my managed laptop?",
+      "section": 2,
+      "evidence": "choose Refresh from desk network"
+    },
+    {
+      "id": "d002",
+      "source": "p07",
+      "kind": "paraphrase",
+      "text": "Where can I tell whether the office has finished enrolling the computer I just picked up?",
+      "section": 1,
+      "evidence": "The record must say Managed by workplace"
+    },
+    {
+      "id": "d003",
+      "source": "p07",
+      "kind": "contrast",
+      "text": "My company laptop is showing a phone registration page when I try to join the office Wi-Fi. Which option should I use?",
+      "section": 3,
+      "evidence": "Choose Connect using device record"
+    },
+    {
+      "id": "d004",
+      "source": "p07",
+      "kind": "detail",
+      "text": "The loan desk network keeps taking over when I walk past. What can I do if its remove button is disabled?",
+      "section": 5,
+      "evidence": "use the pin beside Staff to place it first"
+    },
+    {
+      "id": "d005",
+      "source": "p07",
+      "kind": "near",
+      "text": "How can I see the channel and radio frequency my laptop uses on the staff network?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d006",
+      "source": "p07",
+      "kind": "outside",
+      "text": "Why does the second monitor on my desk show a green tint?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d007",
+      "source": "p08",
+      "kind": "direct",
+      "text": "How do I get the registration square for staff Wi-Fi on my personal phone?",
+      "section": 2,
+      "evidence": "present your staff badge to the reader along the lower edge"
+    },
+    {
+      "id": "d008",
+      "source": "p08",
+      "kind": "paraphrase",
+      "text": "How can I test that the building connection is carrying my phone traffic instead of my data allowance?",
+      "section": 4,
+      "evidence": "Turn off mobile data briefly and open the public floor guide"
+    },
+    {
+      "id": "d009",
+      "source": "p08",
+      "kind": "contrast",
+      "text": "I brought my own handset. Once the welcome page opens, what do I install in place of the profile my work laptop gets?",
+      "section": 3,
+      "evidence": "Choose Add personal wireless plan"
+    },
+    {
+      "id": "d010",
+      "source": "p08",
+      "kind": "detail",
+      "text": "I traded in my old handset before clearing its spot in the building register. Which retirement option works without it?",
+      "section": 5,
+      "evidence": "select Retired without handset"
+    },
+    {
+      "id": "d011",
+      "source": "p08",
+      "kind": "near",
+      "text": "Can I share my phone's office Wi-Fi connection with a tablet using a hotspot?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d012",
+      "source": "p08",
+      "kind": "outside",
+      "text": "How do I stop the room microphone from picking up an echo on calls?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d013",
+      "source": "p09",
+      "kind": "direct",
+      "text": "How do I release just one of my held print jobs at the office printer?",
+      "section": 3,
+      "evidence": "Choose Release selected and stay beside the printer"
+    },
+    {
+      "id": "d014",
+      "source": "p09",
+      "kind": "paraphrase",
+      "text": "I sent a drawing with special finishing. Where can I see which floors can actually print it?",
+      "section": 2,
+      "evidence": "expand it to see which floors have equipment"
+    },
+    {
+      "id": "d015",
+      "source": "p09",
+      "kind": "contrast",
+      "text": "I last printed at home and now I want to pick up the pages with my badge at work. Which queue do I choose?",
+      "section": 1,
+      "evidence": "Select Hold for pickup for your current building"
+    },
+    {
+      "id": "d016",
+      "source": "p09",
+      "kind": "detail",
+      "text": "A jam interrupted the third of four stapled sets. How can I reprint that set without repeating the first two?",
+      "section": 5,
+      "evidence": "select Restart current set"
+    },
+    {
+      "id": "d017",
+      "source": "p09",
+      "kind": "near",
+      "text": "How can I charge an office print job to a different project code?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d018",
+      "source": "p09",
+      "kind": "outside",
+      "text": "My desk phone rings only once before calls go to voicemail. How do I extend it?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d019",
+      "source": "p10",
+      "kind": "direct",
+      "text": "What do I select to add my home printer on a managed laptop without installing a vendor driver?",
+      "section": 3,
+      "evidence": "Select Use standard driver"
+    },
+    {
+      "id": "d020",
+      "source": "p10",
+      "kind": "paraphrase",
+      "text": "Why is printing at my house blocked for one item when the laptop allows personal printers?",
+      "section": 1,
+      "evidence": "If the summary says Workplace output required"
+    },
+    {
+      "id": "d021",
+      "source": "p10",
+      "kind": "contrast",
+      "text": "I'm at home but my laptop keeps giving me office pickup receipts. Where should I send the job for immediate output here?",
+      "section": 4,
+      "evidence": "choose the printer listed under This home"
+    },
+    {
+      "id": "d022",
+      "source": "p10",
+      "kind": "detail",
+      "text": "I refilled the paper tray but several jobs are still stuck behind a paused one. Which row should I resume first and how?",
+      "section": 5,
+      "evidence": "Select the oldest paused row and choose Continue from printer"
+    },
+    {
+      "id": "d023",
+      "source": "p10",
+      "kind": "near",
+      "text": "How do I calibrate colour output for photos on a home inkjet printer?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d024",
+      "source": "p10",
+      "kind": "outside",
+      "text": "What can I do if my laptop battery drains overnight with the lid closed?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d025",
+      "source": "p11",
+      "kind": "direct",
+      "text": "How do I reconnect to a frozen remote desktop and keep the applications I have open?",
+      "section": 3,
+      "evidence": "Select the same seat number and choose Reconnect to seat"
+    },
+    {
+      "id": "d026",
+      "source": "p11",
+      "kind": "paraphrase",
+      "text": "The clock in my virtual workspace is moving but one program is stuck. What else should I try to see if it's just that program?",
+      "section": 2,
+      "evidence": "try opening the remote workspace menu"
+    },
+    {
+      "id": "d027",
+      "source": "p11",
+      "kind": "contrast",
+      "text": "Before I request another pool seat, where can I check whether the desktop that stopped responding still exists?",
+      "section": 1,
+      "evidence": "look under Current sessions"
+    },
+    {
+      "id": "d028",
+      "source": "p11",
+      "kind": "detail",
+      "text": "My old desk is asleep and I keep getting a viewer connected warning at the new one. How can I free the old link?",
+      "section": 4,
+      "evidence": "Choose Release previous viewer for the old desk"
+    },
+    {
+      "id": "d029",
+      "source": "p11",
+      "kind": "near",
+      "text": "How do I redirect a drawing tablet into my current remote desktop session?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d030",
+      "source": "p11",
+      "kind": "outside",
+      "text": "How do I get my desk headset to stop beeping every few seconds?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d031",
+      "source": "p12",
+      "kind": "direct",
+      "text": "What information do I need to submit a request for a new remote desktop allocation?",
+      "section": 3,
+      "evidence": "Enter the project reference, the seat size and the first and last days"
+    },
+    {
+      "id": "d032",
+      "source": "p12",
+      "kind": "paraphrase",
+      "text": "Which type of virtual workstation should I choose if I'll be moving around a large interactive model?",
+      "section": 2,
+      "evidence": "A drawing seat includes a graphics processor"
+    },
+    {
+      "id": "d033",
+      "source": "p12",
+      "kind": "contrast",
+      "text": "I've just received my first seat approval and have no old session to reconnect to. How do I open my new workspace?",
+      "section": 5,
+      "evidence": "select Start assigned desktop"
+    },
+    {
+      "id": "d034",
+      "source": "p12",
+      "kind": "detail",
+      "text": "There is no capacity on the day I chose, but the work can begin any time that week. How do I offer a range without another submission?",
+      "section": 4,
+      "evidence": "choose Offer alternate dates on the waiting row"
+    },
+    {
+      "id": "d035",
+      "source": "p12",
+      "kind": "near",
+      "text": "Can I transfer my assigned pool reservation to a colleague for the rest of the month?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "d036",
+      "source": "p12",
+      "kind": "outside",
+      "text": "How do I correct a projector image that looks wider at the top?",
+      "section": null,
+      "evidence": null
+    }
+  ]
+}
