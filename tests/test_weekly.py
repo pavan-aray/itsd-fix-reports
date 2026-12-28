@@ -67,6 +67,21 @@ class WeeklyEvidence(unittest.TestCase):
                 self.assertIsNone(evaluate([fix, followup]))
                 self.assertIsNone(evaluate([fix, prior, followup]))
 
+    def test_verification_is_not_a_step_after_tile_assignment_or_failure(self):
+        fix = "The Nimbus tile was assigned to your account."
+        success = comment(4, "employee", "That worked!")
+        for text in ("Please check now.", "Could you please check again?", "Please check and let us know.",
+                     "Check it.", "Verify this again.", "Please check now and let us know if you have access.",
+                     "Check again and confirm you can log in.", "Please check it now.", "Check again now?",
+                     "Could you check now please?"):
+            with self.subTest(text=text):
+                check = comment(3, "analyst", text)
+                self.assertIsNone(evaluate([check, success]))
+                pair = evaluate([comment(1, "analyst", fix + " " + text), success])
+                self.assertEqual((pair.actor, pair.solution), ("IT", fix))
+                self.assertIsNone(evaluate([comment(1, "analyst", fix),
+                                            comment(2, "employee", "I still cannot see it."), check, success]))
+
     def test_mistake_is_not_a_completed_fix(self):
         for text in ("Disabled by mistake.", "I disabled the account by mistake.",
                      "I restored Nimbus access, but the update failed.",
@@ -76,6 +91,27 @@ class WeeklyEvidence(unittest.TestCase):
                     comment(1, "analyst", "Restart Nimbus."), comment(2, "analyst", text),
                     comment(3, "employee", "That worked!"),
                 ]))
+
+    def test_context_bound_access_and_reinstall_confirmations(self):
+        grant = "I added a Nimbus tile to your dashboard."
+        reinstall = "Please reinstall Nimbus using the software catalog."
+        access = "Yes, I have access!"
+        success = "I don’t know why it was uninstalled, but it worked!"
+        for step, reply, actor in [(grant, access, "IT"), (reinstall, success, "Employee")]:
+            result = evaluate([comment(1, "analyst", step), comment(2, "employee", reply)])
+            self.assertEqual(result.actor, actor)
+            self.assertTrue(result.explicit_result)
+        for step, reply in [
+            (grant, access + " But I still cannot sign in."), (grant, "I have access to another site."),
+            ("I installed the printer driver.", access), ("Please open Nimbus.", access),
+            (grant, success), (reinstall, success + " I still cannot access Nimbus."),
+            (reinstall, "I don't know why it was uninstalled, but I will try tomorrow."),
+            (reinstall, "I don't know if it worked, but it worked!"),
+        ]:
+            with self.subTest(step=step, reply=reply):
+                self.assertIsNone(evaluate([comment(1, "analyst", step), comment(2, "employee", reply)]))
+        signout = classify_action("Please signout and sign in again with your work account.")
+        self.assertTrue(signout.solution.startswith("sign out and sign in"))
 
     def test_reopen_and_analyst_edits_invalidate_stale_proof(self):
         fix = comment(1, "analyst", "I restored Nimbus access.")
@@ -221,6 +257,157 @@ class WeeklyEvidence(unittest.TestCase):
             expected = {r.key for c, r in zip(cases, rows) if case["cluster"] and c["cluster"] == case["cluster"]}
             actual = {r.key for r in rows if row.group and r.group == row.group}
             self.assertEqual(expected, actual)
+
+
+class WeeklyGrouping(unittest.TestCase):
+    @staticmethod
+    def ticket(number, solution, problem="Missing Nimbus access", conditions="", actor="IT"):
+        return Candidate(f"LAB-{number}", "", problem, solution, conditions, "", "", True, actor=actor)
+
+    def test_equivalent_access_grants_keep_their_original_evidence(self):
+        statements = [
+            "I granted you access to Nimbus.", "We granted you access to Nimbus.",
+            "Nimbus access has been granted.", "Granted Nimbus access.",
+            "Your access to Nimbus was granted.",
+        ]
+        rows = [self.ticket(i, text) for i, text in enumerate(statements, 1)]
+        rows[-1].problem = "Unable to use Nimbus"
+        ordered, labels = rank(rows)
+        self.assertEqual(len(labels), 1)
+        self.assertEqual({row.group for row in ordered}, set(labels))
+        self.assertEqual([r.solution for r in rows], statements)
+        self.assertEqual(rank(list(reversed(rows))), (ordered, labels))
+        self.assertTrue(rank([self.ticket(1, statements[0], "Missing account"),
+                              self.ticket(2, statements[2], "Cannot open app")])[1])
+
+    def test_equivalent_controls(self):
+        for left, right in [
+            ("Reboot the Nimbus client.", "Restart the Nimbus client."),
+            ("Open Nimbus preferences.", "Open Nimbus settings."),
+            ("Select the Nimbus administrator role.", "Select the Nimbus admin role."),
+        ]:
+            with self.subTest(left=left):
+                rows = [self.ticket(1, left, actor="Employee"), self.ticket(2, right, actor="Employee")]
+                self.assertEqual(len(rank(rows)[1]), 1)
+
+    def test_similar_wording_does_not_mask_changed_scope(self):
+        template = "I {} desktop alerts in the Nimbus workspace preferences panel."
+        grant = "I granted access to the {} central workspace as {}."
+        for left, right in [
+            (template.format("enabled"), template.format("disabled")),
+            ("Set Nimbus desktop notifications on.", "Set Nimbus desktop notifications off."),
+            (grant.format("Nimbus", "viewer"), grant.format("Nimbus", "editor")),
+            (grant.format("Nimbus", "viewer"), grant.format("Harbor", "viewer")),
+            ("Open Nimbus settings and enable desktop alerts in the notifications panel.",
+             "Open Harbor settings and enable desktop alerts in the notifications panel."),
+            ("I granted you access to Nimbus.", "Harbor access has been granted."),
+            ("I granted you access to Nimbus IT.", "Nimbus access has been granted."),
+            ("I granted Nimbus access.", "I revoked Nimbus access."),
+            ("Open Nimbus preferences on Windows.", "Open Nimbus settings on macOS."),
+        ]:
+            with self.subTest(left=left, right=right):
+                self.assertEqual(rank([self.ticket(1, left), self.ticket(2, right)])[1], [])
+        for condition in ("Before manager approval", "After manager assignment", ""):
+            with self.subTest(condition=condition):
+                rows = [self.ticket(1, "I granted Nimbus access.", conditions="After manager approval"),
+                        self.ticket(2, "Nimbus access was granted.", conditions=condition)]
+                self.assertEqual(rank(rows)[1], [])
+        for team in ("Finance", "Legal"):
+            conditions = "After Finance approval. Before the next deployment."
+            rows = [self.ticket(1, "I granted Nimbus access.", conditions=conditions),
+                    self.ticket(2, "Nimbus access was granted.", conditions=conditions.replace("Finance", team))]
+            self.assertEqual(bool(rank(rows)[1]), team == "Finance")
+        for first, second in [("After IT approval", "After approval"),
+                              ("If using VPN and SSO", "If using VPN or SSO")]:
+            rows = [self.ticket(i, "I granted Nimbus access.", conditions=condition)
+                    for i, condition in enumerate((first, second), 1)]
+            self.assertEqual(rank(rows)[1], [])
+        for left, right in [("Nimbus viewer access", "Nimbus editor access"), ("Nimbus on Mac", "Nimbus on Windows")]:
+            rows = [self.ticket(1, "Granted Nimbus access.", left), self.ticket(2, "I granted Nimbus access.", right)]
+            self.assertEqual(rank(rows)[1], [])
+        for left, right, grant in [
+            ("Gmail access", "Outlook access", "Granted access to Nimbus."),
+            ("Missing account", "Cannot open app", "Granted access to [person]."),
+        ]:
+            self.assertEqual(rank([self.ticket(1, grant, left), self.ticket(2, grant, right)])[1], [])
+        template = "Open Nimbus settings. Enable desktop alerts {} finishing setup."
+        rows = [self.ticket(i, template.format(when), "Missing Nimbus alerts", actor="Employee")
+                for i, when in enumerate(("before", "after"), 1)]
+        self.assertEqual(rank(rows)[1], [])
+
+    def test_generic_middle_ticket_cannot_bridge_different_products(self):
+        rows = [self.ticket(i, f"Open {product}settings. Enable desktop alerts in the notifications panel.",
+                            product + "alerts not working", actor="Employee")
+                for i, product in enumerate(("Nimbus ", "", "Harbor "), 1)]
+        rank(rows)
+        self.assertFalse(rows[0].group and rows[0].group == rows[2].group)
+
+    def test_desktop_signin_needs_the_specific_app_prompt_and_work_username(self):
+        steps = [
+            "Open Word. At the sign-in prompt, enter your company Microsoft 365 username.",
+            "Launch Excel and use your work Microsoft 365 username when prompted to sign in.",
+            "Open PowerPoint. Type your company Microsoft 365 username at the sign-in prompt. Continue with SSO.",
+            "Open Word. When prompted to sign in, enter your company Microsoft 365 username.",
+            "If Excel prompts you to sign in, enter your company Microsoft 365 username.",
+            "Open Word. When prompted, sign in using your work Microsoft 365 username.",
+        ]
+        rows = []
+        for i, (app, step) in enumerate(zip(("Word", "Excel", "PowerPoint", "Word", "Excel", "Word"), steps), 1):
+            pair = evaluate([comment(1, "analyst", step), comment(2, "employee", "That worked!")])
+            rows.append(self.ticket(i, pair.solution, app + " sign-in fails", pair.conditions, pair.actor))
+        self.assertTrue(rank(rows)[1][0].startswith("Sign in to a Microsoft 365 desktop app"))
+        self.assertEqual(len({row.group for row in rows}), 1)
+        for text in [
+            steps[0].replace("Word", "Outlook"), steps[0].replace("Word", "Nimbus"),
+            steps[0].replace("Word", "Word in the browser"), steps[0].replace("Word", "Microsoft"),
+            steps[0].replace("company", "personal"), steps[0].replace("company ", ""),
+            steps[0].replace("Microsoft 365 ", ""), steps[0].replace("At the sign-in prompt, ", ""),
+            "I granted access. " + steps[0], "Reset the password. " + steps[0],
+            "Request manager approval. " + steps[0], steps[0] + " Enable the extension.",
+        ]:
+            with self.subTest(text=text):
+                other = self.ticket(4, text, problem="Word sign-in fails", actor="Employee")
+                self.assertEqual(rank([rows[0], other])[1], [])
+        for actor, condition in [("IT", ""), ("Shared", ""), ("Employee", "After approval")]:
+            other = self.ticket(4, steps[1], problem="Excel sign-in fails", actor=actor, conditions=condition)
+            self.assertEqual(rank([rows[0], other])[1], [])
+        browser = self.ticket(4, steps[1], problem="Excel in the browser", actor="Employee")
+        self.assertEqual(rank([rows[0], browser])[1], [])
+
+    def test_managed_catalog_requires_matching_app_search_and_procedure(self):
+        step = "Open Self Service+. Once open, find Nimbus and select Install."
+        pair = evaluate([comment(1, "analyst", step), comment(2, "employee", "That worked!")])
+        self.assertEqual(pair.conditions, "Once open")
+        first = self.ticket(1, pair.solution, "Missing Nimbus", pair.conditions, pair.actor)
+        earlier = self.ticket(2, "Reinstall using Self Service+, searching for Nimbus and selecting Install.",
+                              "Nimbus desktop missing", actor="Employee")
+        self.assertTrue(rank([first, earlier])[1][0].startswith("Reinstall nimbus from Self Service+"))
+        for change in [
+            {"solution": step.replace("Nimbus", "Harbor"), "problem": "Harbor missing"},
+            {"solution": step.replace("Self Service+", "another catalog")},
+            {"solution": step + " Remove the license."}, {"solution": step.replace("Nimbus", "[person]")},
+            {"solution": step.replace("Nimbus", "Harbor")}, {"conditions": "After approval"},
+            {"solution": step + " Select the Editor role."}, {"actor": "IT"},
+            {"solution": step + " Disable automatic updates."},
+            {"solution": step + " Run the repair tool."},
+            {"solution": step + " Update Nimbus first."},
+            {"solution": step + " Select version 8."},
+        ]:
+            changed = Candidate(**{**vars(first), **change})
+            self.assertEqual(rank([changed, earlier])[1], [], change)
+
+    def test_tile_assignment_is_distinct_from_navigation_and_permissions(self):
+        added = self.ticket(1, "I added the Nimbus Okta tile to your dashboard.", "Missing entry")
+        assigned = self.ticket(2, "The Nimbus Okta tile was assigned to your account.")
+        self.assertTrue(rank([added, assigned])[1][0].startswith("IT assigned an app tile in Okta"))
+        for change in [
+            {"actor": "Employee"}, {"solution": "Open the Nimbus tile on Okta."},
+            {"solution": assigned.solution + " I granted the Editor role."},
+            {"solution": assigned.solution + " I enabled multi-factor authentication."},
+            {"conditions": "After approval"}, {"solution": assigned.solution.replace("Nimbus", "Harbor")},
+        ]:
+            changed = Candidate(**{**vars(assigned), **change})
+            self.assertEqual(rank([added, changed])[1], [], change)
 
 
 def weekly_row(key="LAB-1"):

@@ -171,11 +171,12 @@ var JiraReader = (function () {
   const COMPLETED = '(?:granted|assigned|added|removed|enabled|disabled|updated|restored|changed|corrected|reset|cleared|restarted|installed|reinstalled|unlocked|approved|provisioned|configured|reassigned|repaired|deployed|replaced|reconnected|revoked|synchronized|synced|reactivated|created|fixed|adjusted|whitelisted|unblocked|re-enabled|reconfigured|recreated|reissued|refreshed|activated|set up)';
   const ACTIVE = new RegExp("^(?:i|we|it|support|the team)(?:'ve| have| has)? (?:just |already |now |successfully )*" +
     COMPLETED + '\\s+\\S+', 'i');
-  const PASSIVE = new RegExp('\\b(?:access|permissions?|assignment|account|password|membership|license|role|settings?|profile|calendar|group|configuration|device|application|client|app|policy|mailbox|folder|driver|software) (?:was|were|has (?:now )?been|have (?:now )?been|is now) (?:successfully |now )?' + COMPLETED + '\\b', 'i');
+  const PASSIVE = new RegExp('\\b(?:access|permissions?|assignment|account|password|membership|license|role|settings?|profile|calendar|group|configuration|device|application|client|app|tile|policy|mailbox|folder|driver|software) (?:was|were|has (?:now )?been|have (?:now )?been|is now) (?:successfully |now )?' + COMPLETED + '\\b', 'i');
 
   // Extract a concrete instruction even when it follows a greeting or a
   // short introduction. Keep conditional qualifiers in the displayed step.
   function instruction(s) {
+    s = s.replace(/\bsignout\b/ig, 'sign out');
     // A past-tense prompt can identify a specific navigation route.
     // A capability question by itself supplies no reproducible action.
     const route = s.match(/(?:^|,\s*)have you (?:already )?clicked (?:on )?((?:the )?[^?!.]{1,80}\b(?:tile|button|menu|tab|icon|option)\b(?: (?:in|on|under|from) [^?!.]{1,55})?)\??$/i);
@@ -202,8 +203,7 @@ var JiraReader = (function () {
       .replace(/^(?:please |can you |could you |would you |kindly |try (?:to )?|go ahead and |just |i suggest |i recommend |mind )+/i, '')
       .replace(/\?$/, '').trim();
     // Recheck after removing a salutation and polite request.
-    if (/^(?:check|verify|confirm) (?:your |the )?(?:access|permissions?|login|status)(?: (?:now|again))?[.!]*$/i.test(part)) return '';
-    if (/^(?:check|verify) and confirm[.!]*$/i.test(part)) return '';
+    if (/^(?:check|verify|confirm)(?: (?:it|this|that|(?:your |the )?(?:access|permissions?|login|status)))?(?:,? (?:now|again|once more|please)){0,4}(?: and (?:confirm|let (?:me|us) know)\b.*)?[,.!]*$/i.test(part)) return '';
     if (!part || (!EMPLOYEE.test(part) && !/^(?:look for|locate|find|scroll to|report|go into|head to|pick|copy|join|request access to|fill out|create|drag|uncheck|switch to|reinstalling|deleting|switching|removing|uninstalling|navigating to|signing out|logging out|adding|turning off|turning on) \S+/i.test(part))) return '';
     if (s.includes('?') && !/\b(?:can you|could you|would you|please|try)\b/i.test(s)) return '';
     if (/^(?:open|submit|create) (?:an? |the )?(?:new )?(?:ticket|request|support case)\b/i.test(part) &&
@@ -234,6 +234,7 @@ var JiraReader = (function () {
       }
       if (/^once you(?:'re| are) back in,/i.test(part)) continue;
       if (UNSUCCESSFUL.test(part)) continue;
+      if (/\btile (?:was|has been) assigned\b/i.test(part) && /\b(?:previously|last week|earlier)\b/i.test(part)) continue;
       if (!part || /\b(?:do not|don't|never|cannot|can't|couldn't|haven't|did not|not yet|avoid|send me|your availability|will be|might be|plan to|i will|i'll|we will|we'll|would not|should not|shouldn't|tried to|you said|i tried)\b/i.test(part)) continue;
       if (/\b(?:created|submitted|opened|updated) (?:a |an |your |this |the )?(?:new )?(?:support |service )?(?:ticket|case|request|incident)\b/i.test(part)) continue;
       const step = part;
@@ -542,6 +543,13 @@ var JiraReader = (function () {
     const unresolved = /\b(?:still (?:the )?same|(?:only|just) works? (?:on|when|at|if)|still (?:waiting|unable|can't)|having (?:trouble|problems?)|trying to figure out|only allow(?:s)? me to|successful retest has not been confirmed)\b/i;
     if (unresolved.test(body)) return '';
     const success = body.trim();
+    if (pending.actor === 'IT' && /\b(?:assigned|added|granted|restored|enabled)\b/i.test(pending.solution) &&
+        /\b(?:access|tile|dashboard|permission|permissions|role|account)\b/i.test(pending.solution) &&
+        /^(?:yes[,! ]+)?i (?:now )?have access(?: now)?[.!,\s]*(?:thanks?|thank you)?[.!,\s]*$/i.test(success)) return 'direct';
+    // Uncertainty about the original cause can precede an explicit report
+    // of a successful reinstall. Never ignore a remaining failure.
+    if (pending.actor === 'Employee' && /\b(?:reinstall|install)\b/i.test(pending.solution) &&
+        /\b(?:don't|do not) know (?:how|why) (?:it|the app) (?:got|was) uninstalled,? but (?:yes|yep|yeah)?[, ]*(?:it|that|this) worked[.!,\s]*(?:thanks?|thank you(?: so much)?)?[.!,\s]*$/i.test(success)) return 'direct';
     if (/\b(?:sign ?in|log ?in|login|unlock|access|sign into|log into)\b/i.test(pending.solution) &&
         /^(?:i'm in|i am in|i can (?:now )?(?:sign|log) in(?: now)?)[!. ,]*(?:(?:thanks|thank you)(?: so much| very much)?[!. ]*)?$/i.test(success)) return 'brief';
     if (/\b(?:install|installation|download|reinstall|reboot)\b/i.test(pending.solution) &&

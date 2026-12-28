@@ -43,8 +43,13 @@ UNCERTAIN_STEPS = re.compile(
     r"(?:check|verify|confirm) (?:if|whether)|"
     r"let me know your availability|could you send (?:a |the )?screenshot|automated message)\b", re.I)
 STATUS_CHECK = re.compile(
-    r"^(?:check|verify) (?:your |the )?(?:access|permissions?|login|status)(?: now| again)?[?.!]*$"
+    r"^(?:check|verify)(?: (?:it|this|that|(?:your |the )?(?:access|permissions?|login|status)))?"
+    r"(?:,? (?:now|again|once more|please)){0,4}(?: and (?:let (?:us|me) know|confirm)\b.*)?[?,.!]*$"
     r"|^(?:close|reopen) (?:the |this |your )?(?:ticket|case|request)\b", re.I)
+STEP_CONTEXT = re.compile(
+    r"^(?:at (?:the )?(?:log|sign)[- ]?in prompt|when prompted(?: to (?:log|sign) in)?|"
+    r"if (?:word|excel|powerpoint) prompts you to sign in|once open),\s*"
+    r"(?=(?:please )?(?:enter|type|use|sign in|find|search for|select|install) )", re.I)
 IT_VERBS = (
     r"granted|enabled|disabled|assigned|restored|provisioned|added|removed|unlocked|"
     r"reset|restarted|installed|updated|approved|configured|changed|cleared|repaired|revoked|"
@@ -54,7 +59,7 @@ COMPLETED = re.compile(
     rf"^(?:i|we|it|support|the team|our team)(?:['’]ve| have| has)? "
     rf"(?:just |now |already |successfully |went ahead and |gone ahead and )*(?:{IT_VERBS})\s+\S"
     rf"|^(?!reset\b)(?:{IT_VERBS})\s+\S"
-    rf"|\b(?:access|permissions?|assignment|account|password|membership|license|role|settings?) "
+    rf"|\b(?:access|permissions?|assignment|account|password|membership|license|role|settings?|tile) "
     rf"(?:was|were|has (?:now )?been|have (?:now )?been|is now) (?:successfully |now )?(?:{IT_VERBS})\b", re.I)
 PENDING = re.compile(
     r"\b(?:i|we|it|support)(?:['’]ll| (?:will|can|could|should|might|may|need to|plan to|tried to|"
@@ -110,7 +115,12 @@ UNLINKED = re.compile(
     r"(?:worked|works|fixed it) for (?!me\b)\w+|bot (?:said|fixed|did|suggested))\b", re.I)
 QUOTED = re.compile(
     r"^[ \t]*(?:>|On .{1,500} wrote:|From:|[- ]+Original Message[- ]+|Begin forwarded message:|--\s*$)", re.I | re.M)
-CONDITIONS = re.compile(r"(?im)^\s*(?:if|when|for|on|after|before)\s+.+$")
+CONDITIONS = re.compile(r"(?im)^\s*(?:if|when|for|on|after|before)\s+.+$|\bonce open(?=,)")
+ACCESS_RESULT = re.compile(
+    r"(?:yes[,! ]+)?i (?:now )?have access(?: now)?[.!,\s]*(?:thanks?|thank you)?[.!,\s]*", re.I)
+REINSTALL_RESULT = re.compile(
+    r"i (?:don['’]t|do not) know (?:how|why) (?:it|the app) (?:got|was) uninstalled,? but "
+    r"(?:yes|yep|yeah)?[, ]*(?:it|that|this) worked[.!,\s]*(?:thanks?|thank you(?: so much)?)?[.!,\s]*", re.I)
 DONE_STATUS = re.compile(r"\b(?:closed|resolved|complete[d]?|done)\b", re.I)
 
 
@@ -219,7 +229,8 @@ def classify_action(text):
         if (not clause or BOT_TEXT.search(clause) or PENDING.search(clause)
                 or UNCERTAIN_STEPS.search(clause) or UNLINKED.search(clause)):
             continue
-        clause = LEAD_IN.sub("", clause)
+        prompt = STEP_CONTEXT.match(clause)
+        clause = clause[prompt.end():] if prompt else LEAD_IN.sub("", clause)
         if FAILURE.search(clause) or ("?" in clause and not re.match(r"^(?:can|could|would) you\b", clause, re.I)):
             continue
         # A request to send an image or a screenshot supplied for context is
@@ -230,12 +241,14 @@ def classify_action(text):
             it = True
         else:
             clause = POLITE.sub("", clause)
-            if STATUS_CHECK.search(clause) or not ACTION.search(clause) or re.match(
+            clause = re.sub(r"^signout\b", "sign out", clause, flags=re.I)
+            catalog_search = clause.casefold().startswith("find ") and "self service+" in text.casefold()
+            if STATUS_CHECK.search(clause) or not (ACTION.search(clause) or catalog_search) or re.match(
                     r"^(?:check|open|use|download|click|send|follow) (?:on )?(?:the |this |attached |a )*"
                     r"(?:screen ?shot|image|attachment|link|instructions)\b", clause, re.I):
                 continue
             employee = True
-        evidence.append(clause)
+        evidence.append(prompt[0] + clause if prompt else clause)
     actor = "Shared" if it and employee else "IT" if it else "Employee" if employee else "Unclear"
     return Action(actor, "\n".join(evidence), pictured and not employee)
 
@@ -325,10 +338,19 @@ def select_pair(fields, comments, history, analyst_ids):
         if FAILURE.search(text) or UNLINKED.search(text):
             outstanding = accepted = None
             continue
-        if outstanding is None or HYPOTHETICAL.search(text):
+        if outstanding is None:
             continue
         analyst, action, conditions, it_action = outstanding
-        if not DIRECT_ACK.search(text):
+        # A statement about the original uninstall can qualify only when
+        # the entire reply explicitly confirms the proposed reinstall.
+        reinstall = (action.actor == "Employee" and REINSTALL_RESULT.fullmatch(text)
+                     and re.search(r"\b(?:reinstall|install)\b", action.solution, re.I))
+        if HYPOTHETICAL.search(text) and not reinstall:
+            continue
+        access = (action.actor == "IT" and ACCESS_RESULT.fullmatch(text)
+                  and re.search(r"\b(?:assigned|added|granted|restored|enabled)\b", action.solution, re.I)
+                  and re.search(r"\b(?:access|tile|dashboard|permissions?|role|account)\b", action.solution, re.I))
+        if not (reinstall or access or DIRECT_ACK.search(text)):
             if not SUCCESS.search(text) or re.search(
                     r"\b(?:instructions?|link|screen ?shot|guide|article|attachment)\b", text, re.I):
                 continue
