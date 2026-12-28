@@ -1,0 +1,342 @@
+{
+  "pages": [
+    {
+      "id": "p29",
+      "title": "Orselark Dispatch | Customer outage notices",
+      "body": "## Start a notice\nOpen the affected service in Dispatch and select Customer notices. Choose New notice and give it a subject that names the service and the expected interruption. The service name in the header comes from the service record. A notice belongs to one service. To warn customers about work on a second service, open that service and start a separate notice there. Save draft keeps the message in your team's queue.\n\n## Choose the customer audience\nThe Audience tab lists subscribers for the selected service. To send the notice only to customers in one region, choose Region, select a single region and press Apply. Dispatch uses the region on each subscription. An empty region field on a subscription excludes it from a regional mailing. Use Count recipients to check how many subscriptions qualify before returning to the editor.\n\n## Review and release permissions\nService editors can draft customer notices and request a review. Only a release manager for the affected service can approve a notice for delivery. From the draft, select Request review to put it in the manager's queue. The manager can open the message and choose Approve or Return with comments. Returning a notice sends the editor a link to the draft and leaves the customer list untouched.\n\n## Set a delivery time\nOpen the approved notice and choose Schedule. Enter the date and time in the service's local time zone, shown beside the date picker. Select Queue delivery to reserve that slot. The clock icon in Customer notices marks a queued message. To withdraw a scheduled mailing before it starts, open the clock menu and select Cancel delivery. The approved copy remains available for later use.\n\n## Read the delivery report\nWhen the mailing finishes, open Customer notices, choose the subject and select Report. The first row gives the number of deliveries accepted by receiving mail servers. Rejected addresses appear on the Failures tab with the reason supplied by the server. Choose Download failures to save those rows in a CSV file. Dispatch keeps the report attached to the notice for thirty days."
+    },
+    {
+      "id": "p30",
+      "title": "Orselark Dispatch | Internal shift reminders",
+      "body": "## Create a shift reminder\nOpen Team desk and pick a shift from the duty calendar. Under Internal reminders, select Add reminder. Write a short instruction and link the relevant handover entry with Attach entry. Dispatch places the shift code at the top of the message. Choose Save to keep it in the shift record. The reminder is visible in Team desk while you prepare the recipient list and delivery rule.\n\n## Select staff by duty\nOpen Recipients on the shift reminder. Choose Duty role to send the reminder only to staff assigned to a particular role on this shift. Select the role from the roster and choose Use assignment. Dispatch checks the roster at delivery time, so a replacement receives the reminder if the shift changes hands. Preview staff shows the people who would receive it using the current assignments.\n\n## Wait for a handover\nUnder Delivery rule, choose Pending handover to send the reminder only if the linked handover is still unsigned at the start of the shift. Dispatch checks for a signature once, at the scheduled start. A signed entry gives the reminder a Skipped status. If you choose Every shift start instead, Dispatch sends the reminder at the start even when the handover already has a signature.\n\n## Control changes to a reminder\nA shift lead can edit any reminder on a shift they supervise. A roster member can read reminders for their shift and acknowledge a message addressed to them. Editing requires shift lead access. To correct an instruction, open the reminder in Team desk, select Edit text and save the new wording. Dispatch records the lead's name and the revision time in the shift history.\n\n## Check staff responses\nIn Team desk, open the shift and select Responses. A filled circle means the recipient has acknowledged the reminder. A hollow circle means the response is outstanding. Select Outstanding to see just the names with a hollow circle. Choose Copy names to put the displayed names on the clipboard. Responses stay with the shift when it moves from the duty calendar to the archive."
+    },
+    {
+      "id": "p31",
+      "title": "Dovekiln Boards | Project labels",
+      "body": "## Build a label palette\nOpen the project board and select Board settings, then Labels. Choose Add label, enter a short name and pick a color from the palette. Each name must be unique on this board. Two labels may share the same color. Choose Save label to make the new name available in the label picker on all cards on this board. Other boards in the project keep their own palettes.\n\n## Label incoming work\nUnder Labels, open Intake rules and choose New rule. To apply a label only to cards from a particular request form, select Form is and pick the form by name. In the action field choose Apply label and select a name from this board's palette. Select Enable to begin checking new submissions. The rule leaves cards already on the board unchanged, including earlier submissions from that form.\n\n## Who can use labels\nBoard contributors can attach existing labels to a card or remove them from it. Only board coordinators can rename a label in the palette. To change a name, open Labels in Board settings, select the current name and choose Rename. The new wording appears on every card carrying that label. The color and the label's position in the picker stay the same after a rename.\n\n## Find cards by label\nChoose Filter above the board and open Labels. Tick the labels you want to find. Select Match all to see cards carrying every selected label. Select Match any to include cards carrying at least one of them. Choose Apply to refresh the visible cards. Clearing the filter restores the full board. Your selection affects your view alone and stays in place until you clear it or leave the board.\n\n## Retire a label\nIn the palette, open the menu beside a label and choose Retire. Retired labels disappear from the picker for new assignments. Cards already carrying a retired label keep it as a gray badge. To make the label available again, open Retired labels, select the name and choose Restore. Its original color returns on those cards as soon as you refresh the board."
+    },
+    {
+      "id": "p32",
+      "title": "Dovekiln Boards | Moving project cards",
+      "body": "## Move one card\nOpen a project card and choose Move from the card menu. Select a destination column on the current board. The position menu lets you place the card at the top or bottom of that column. Choose Confirm move to finish. The card keeps its comments, labels and current owner. Its history shows the previous column, the new column and the time of the move.\n\n## Require a completed checklist\nFrom Board settings, open Columns and select the destination column. Turn on Checklist required to admit a card only when every item on its checklist is complete. A card with no checklist also fails this check. Choose Save column to activate the requirement. If a move fails, open the card's Checklist tab to see which items are still open before trying the move again.\n\n## Route cards after review\nOpen the Review column menu and choose Routing. Select On decision and set the decision to Approved. Pick a destination under Move to and choose Enable routing. The board moves a card when a reviewer records approval in the Review column. Cards with a Changes requested decision stay in Review. The rule starts with the next decision and leaves previously reviewed cards in place.\n\n## Limit who can move cards\nA contributor with a board assignment can move cards between ordinary columns. A move into a protected column requires a board coordinator, even if the contributor owns the card. To check a column, look for a shield beside its name in the column header. Open the shield to see the coordinators for that board and choose a name to view the person's contact details.\n\n## Undo the last move\nAfter you confirm a move, the activity strip shows Undo for sixty seconds. Select Undo to return the card to its previous column and position. A subsequent move of the same card closes this option immediately. Once the option closes, use Move from the card menu to choose a column again. Both the original move and its reversal appear in the card history."
+    },
+    {
+      "id": "p33",
+      "title": "Loomquill Library | Curated collections",
+      "body": "## Start a collection\nOpen the library catalog and choose Collections. Select New collection and enter a title. Add a brief description of what readers will find there and choose a cover from the catalog artwork. Select Save draft to create a private workspace for the collection team. A draft has a catalog number that stays with it when the collection becomes visible to readers.\n\n## Select titles by language\nIn the draft, open Contents and choose Automatic selection. To include only titles in one language, choose Primary language and select the language from the list. The catalog uses the first language recorded on each title. A translation listed as a secondary language has no effect on the match. Choose Refresh preview to see the qualifying titles before saving your selection.\n\n## Publish for a reading group\nOpen Visibility in the collection draft. Choose Selected group and pick a reading group by name to show the collection only to members of that group. Select Publish to place the collection on their library home page. Readers outside the group can still find individual titles through catalog search if they have permission to read them. Group visibility applies to the collection page itself.\n\n## Set the collection order\nOpen the published collection and choose Arrange. The Newest first option sorts titles by the date they entered the catalog. The Author option uses the family name of the first author. For a handpicked sequence, select Manual and drag titles into place. Choose Save order to update the published list. Anyone already viewing the collection will see the new order on their next visit.\n\n## Withdraw a collection\nIn Collections, open the menu beside the published title and choose Withdraw. The collection leaves readers' home pages and returns to the team's drafts. Individual catalog records and existing loans remain in place. A reader following a saved collection link sees an unavailable message until the team publishes the collection again. The same link works after republication."
+    },
+    {
+      "id": "p34",
+      "title": "Loomquill Library | Reader access groups",
+      "body": "## Create an access group\nOpen Reader administration and choose Access groups. Select Create group, enter a unique display name and choose a home branch. The branch determines which staff directory appears in the contact picker. Select a contact for membership questions and choose Save group. A new group starts empty. Its contact receives a link to the group record in the staff directory.\n\n## Enroll readers by branch\nIn the group record, choose Membership and then Automatic enrollment. To enroll readers only if their library card belongs to a particular branch, set Card branch to the desired branch and select Enable. The nightly enrollment run checks the issuing branch recorded on each active card. A reader's mailing address and preferred pickup location have no effect on this check.\n\n## Grant access to a reading room\nOpen Room access on the group record and choose Add room. Select a digital reading room and choose Grant access. Members can open that room on their next sign-in. The grant covers all titles available inside the room. To inspect the list before granting access, select Preview titles beside the room name. Close the preview to return to the room picker with your selection intact.\n\n## Review membership permissions\nBranch assistants can view the current membership list for groups at their branch. Only branch supervisors can add a reader by hand. A supervisor opens Membership, selects Add reader and searches by library card number. After checking the reader's name, the supervisor chooses Confirm. The membership log records the supervisor's name beside the new entry.\n\n## Set an end date\nFor a manually added reader, open Membership and select the reader's name. Choose End date and pick the final day of access. Select Save to confirm the date. Membership ends at midnight following the selected day in the group's home branch time zone. To keep the reader enrolled beyond that day, reopen End date before the deadline and choose Clear date, then save the record."
+    }
+  ],
+  "queries": [
+    {
+      "id": "g001",
+      "source": "p29",
+      "kind": "direct",
+      "text": "How do I send an outage notice only to customers in one region?",
+      "section": 2,
+      "evidence": "choose Region, select a single region and press Apply"
+    },
+    {
+      "id": "g002",
+      "source": "p29",
+      "kind": "paraphrase",
+      "text": "Where can I get a spreadsheet of addresses that bounced after a customer mailing?",
+      "section": 5,
+      "evidence": "Choose Download failures to save those rows in a CSV file"
+    },
+    {
+      "id": "g003",
+      "source": "p29",
+      "kind": "contrast",
+      "text": "Can a service editor sign off on a customer notice or does that require a release manager?",
+      "section": 3,
+      "evidence": "Only a release manager for the affected service can approve a notice for delivery"
+    },
+    {
+      "id": "g004",
+      "source": "p29",
+      "kind": "compound",
+      "text": "Which time zone should I use for a scheduled notice and how do I pull it before it goes out?",
+      "section": 4,
+      "evidence": "Enter the date and time in the service's local time zone",
+      "second_evidence": "open the clock menu and select Cancel delivery"
+    },
+    {
+      "id": "g005",
+      "source": "p29",
+      "kind": "near",
+      "text": "Can I limit this outage mailing to customers who opened our previous notice?",
+      "section": null,
+      "evidence": null,
+      "missing": "The audience filter covers subscription region. Previous opens are not described."
+    },
+    {
+      "id": "g006",
+      "source": "p29",
+      "kind": "partial",
+      "text": "Our release manager is away. Can I submit a draft for review with automatic approval during their absence?",
+      "section": null,
+      "evidence": null,
+      "missing": "Request review is covered. Automatic approval during an absence is missing."
+    },
+    {
+      "id": "g007",
+      "source": "p30",
+      "kind": "direct",
+      "text": "Which delivery rule sends a reminder only if the handover is unsigned when the shift starts?",
+      "section": 3,
+      "evidence": "choose Pending handover to send the reminder only if the linked handover is still unsigned"
+    },
+    {
+      "id": "g008",
+      "source": "p30",
+      "kind": "paraphrase",
+      "text": "Where can I see who still needs to confirm they saw the shift reminder?",
+      "section": 5,
+      "evidence": "Select Outstanding to see just the names with a hollow circle"
+    },
+    {
+      "id": "g009",
+      "source": "p30",
+      "kind": "contrast",
+      "text": "Can an ordinary roster member correct a reminder's wording or must a shift lead edit it?",
+      "section": 4,
+      "evidence": "Editing requires shift lead access"
+    },
+    {
+      "id": "g010",
+      "source": "p30",
+      "kind": "compound",
+      "text": "Can I address a reminder to a duty role? When does Dispatch work out who is covering it?",
+      "section": 2,
+      "evidence": "Choose Duty role to send the reminder only to staff assigned to a particular role on this shift",
+      "second_evidence": "Dispatch checks the roster at delivery time"
+    },
+    {
+      "id": "g011",
+      "source": "p30",
+      "kind": "near",
+      "text": "How can I send a shift reminder only to staff who missed the last handover meeting?",
+      "section": null,
+      "evidence": null,
+      "missing": "Roster duties are covered. Meeting attendance is absent."
+    },
+    {
+      "id": "g012",
+      "source": "p30",
+      "kind": "partial",
+      "text": "I need to see who's still outstanding and send a follow-up just to those staff. How can I do that?",
+      "section": null,
+      "evidence": null,
+      "missing": "The list is available. Resending to outstanding respondents is missing."
+    },
+    {
+      "id": "g013",
+      "source": "p31",
+      "kind": "direct",
+      "text": "How do I apply a label only to cards submitted through a specific request form?",
+      "section": 2,
+      "evidence": "select Form is and pick the form by name"
+    },
+    {
+      "id": "g014",
+      "source": "p31",
+      "kind": "paraphrase",
+      "text": "If we stop offering a label, what happens to the tags on older cards?",
+      "section": 5,
+      "evidence": "Cards already carrying a retired label keep it as a gray badge"
+    },
+    {
+      "id": "g015",
+      "source": "p31",
+      "kind": "contrast",
+      "text": "Can a board contributor rename a label or is that limited to coordinators?",
+      "section": 3,
+      "evidence": "Only board coordinators can rename a label in the palette"
+    },
+    {
+      "id": "g016",
+      "source": "p31",
+      "kind": "compound",
+      "text": "I need to see cards bearing both labels. Which filter does that, and will it affect my coworkers' views?",
+      "section": 4,
+      "evidence": "Select Match all to see cards carrying every selected label",
+      "second_evidence": "Your selection affects your view alone"
+    },
+    {
+      "id": "g017",
+      "source": "p31",
+      "kind": "near",
+      "text": "Can I have the board label a new card based on the number of files submitted with the form?",
+      "section": null,
+      "evidence": null,
+      "missing": "Intake rules cover the form name. A file count condition is absent."
+    },
+    {
+      "id": "g018",
+      "source": "p31",
+      "kind": "partial",
+      "text": "Can I rename a label while keeping its old name searchable as an alias?",
+      "section": null,
+      "evidence": null,
+      "missing": "The rename procedure is present. Search aliases are missing."
+    },
+    {
+      "id": "g019",
+      "source": "p32",
+      "kind": "direct",
+      "text": "How can I let a card into a column only when its whole checklist is complete?",
+      "section": 2,
+      "evidence": "Turn on Checklist required to admit a card only when every item on its checklist is complete"
+    },
+    {
+      "id": "g020",
+      "source": "p32",
+      "kind": "paraphrase",
+      "text": "Where do I set up cards to leave Review automatically once they get the green light?",
+      "section": 3,
+      "evidence": "Open the Review column menu and choose Routing. Select On decision and set the decision to Approved"
+    },
+    {
+      "id": "g021",
+      "source": "p32",
+      "kind": "contrast",
+      "text": "Can the card owner move it into a protected column or do we need a coordinator?",
+      "section": 4,
+      "evidence": "A move into a protected column requires a board coordinator, even if the contributor owns the card"
+    },
+    {
+      "id": "g022",
+      "source": "p32",
+      "kind": "compound",
+      "text": "How long should Undo stay available after a move? What might make it disappear sooner?",
+      "section": 5,
+      "evidence": "the activity strip shows Undo for sixty seconds",
+      "second_evidence": "A subsequent move of the same card closes this option immediately"
+    },
+    {
+      "id": "g023",
+      "source": "p32",
+      "kind": "near",
+      "text": "Can I route an approved card to a different column based on which reviewer signed off?",
+      "section": null,
+      "evidence": null,
+      "missing": "Decision based routing is documented. The reviewer identity condition is missing."
+    },
+    {
+      "id": "g024",
+      "source": "p32",
+      "kind": "partial",
+      "text": "I want to move a card to the top of a column and pin it there as new cards arrive. What are the steps?",
+      "section": null,
+      "evidence": null,
+      "missing": "Top placement is covered. Keeping the card pinned is missing."
+    },
+    {
+      "id": "g025",
+      "source": "p33",
+      "kind": "direct",
+      "text": "How do I publish a collection only to members of one reading group?",
+      "section": 3,
+      "evidence": "Choose Selected group and pick a reading group by name"
+    },
+    {
+      "id": "g026",
+      "source": "p33",
+      "kind": "paraphrase",
+      "text": "What will someone see if they use a bookmark for a collection we took down?",
+      "section": 5,
+      "evidence": "A reader following a saved collection link sees an unavailable message"
+    },
+    {
+      "id": "g027",
+      "source": "p33",
+      "kind": "contrast",
+      "text": "Does automatic language selection also match secondary translations or just the first language?",
+      "section": 2,
+      "evidence": "A translation listed as a secondary language has no effect on the match"
+    },
+    {
+      "id": "g028",
+      "source": "p33",
+      "kind": "compound",
+      "text": "Can I put titles in my own sequence? When will readers already on the page see the changes?",
+      "section": 4,
+      "evidence": "select Manual and drag titles into place",
+      "second_evidence": "Anyone already viewing the collection will see the new order on their next visit"
+    },
+    {
+      "id": "g029",
+      "source": "p33",
+      "kind": "near",
+      "text": "Can I show a collection only to readers who borrowed a title from it last month?",
+      "section": null,
+      "evidence": null,
+      "missing": "Publication to a reading group is covered. Filtering readers by borrowing history is missing."
+    },
+    {
+      "id": "g030",
+      "source": "p33",
+      "kind": "partial",
+      "text": "How do I withdraw a collection and redirect its saved links to a replacement collection?",
+      "section": null,
+      "evidence": null,
+      "missing": "Withdrawal is covered. No redirect procedure is given."
+    },
+    {
+      "id": "g031",
+      "source": "p34",
+      "kind": "direct",
+      "text": "Where do I turn on automatic group enrollment based on the branch that issued a reader's card?",
+      "section": 2,
+      "evidence": "set Card branch to the desired branch and select Enable"
+    },
+    {
+      "id": "g032",
+      "source": "p34",
+      "kind": "paraphrase",
+      "text": "When will members be able to get into a digital reading room we just added to their group?",
+      "section": 3,
+      "evidence": "Members can open that room on their next sign-in"
+    },
+    {
+      "id": "g033",
+      "source": "p34",
+      "kind": "contrast",
+      "text": "Can a branch assistant add a reader manually or does a supervisor have to do it?",
+      "section": 4,
+      "evidence": "Only branch supervisors can add a reader by hand"
+    },
+    {
+      "id": "g034",
+      "source": "p34",
+      "kind": "compound",
+      "text": "Where can I set the last day of a manual membership, and whose time zone sets the cutoff?",
+      "section": 5,
+      "evidence": "Choose End date and pick the final day of access",
+      "second_evidence": "Membership ends at midnight following the selected day in the group's home branch time zone"
+    },
+    {
+      "id": "g035",
+      "source": "p34",
+      "kind": "near",
+      "text": "How can I enroll readers only if their library card has at least six months left before it expires?",
+      "section": null,
+      "evidence": null,
+      "missing": "Automatic enrollment checks the issuing branch. A remaining validity condition is missing."
+    },
+    {
+      "id": "g036",
+      "source": "p34",
+      "kind": "partial",
+      "text": "How can I preview the titles in a room and grant the group access to just two of them?",
+      "section": null,
+      "evidence": null,
+      "missing": "Title preview is covered. Selective grants within a room are missing."
+    }
+  ]
+}
