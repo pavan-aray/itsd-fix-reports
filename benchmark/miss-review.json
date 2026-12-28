@@ -1,0 +1,18 @@
+{
+  "q002": "The old phone can still approve sign-in. The employee needs to transfer approvals to a replacement. Installing a work app leaves the approval method unchanged.",
+  "q006": "The phone is already enrolled. Prompts arrive only when the app opens, which points to delayed notifications and background activity. No device transfer is needed.",
+  "q014": "An employee is arranging access for a visitor for one afternoon. A guest sponsorship has an expiry. Repairing an employee laptop profile cannot grant visitor access.",
+  "q016": "A support technician sees multiple devices failing together in a single seating area. Adjacent desks still work. Investigate local wireless coverage before attempting a profile repair on one laptop.",
+  "q022": "The backs of portrait handouts flip upside down. The long-edge printing procedure explains the orientation. The phone-transfer article shares incidental wording about a change.",
+  "q028": "A meeting website was denied access to the microphone. The fix belongs in browser site permissions. Account recovery cannot grant a microphone permission.",
+  "q032": "An AV technician is investigating a disconnected table controller. Check the room console and its paired computer. Words about calls, links and loss also occur in the unrelated account-recovery article.",
+  "q046": "The employee wants a return-date message to go out automatically during leave. Opening an existing shared mailbox does not schedule replies.",
+  "q048": "The administrator needs to create a department inbox and test delivery. The webmail instructions assume that the mailbox already exists and membership is approved.",
+  "q052": "The employee wants to end a recurring series while keeping past meetings. The organizer can change the end date. An absence-reply schedule affects email only.",
+  "q066": "The target is a work notebook. The employee needs the desktop catalog. The mobile store article also mentions getting a work app, but applies to a phone.",
+  "q072": "A deployment operator wants limited availability for testers before a rollout. Confirm desktop scope and package approval. Individual employees installing an already listed app cannot control distribution.",
+  "q075": "The target is the employee’s own phone. The connected work laptop and advertised guest network are background details. The personal-device network applies.",
+  "q077": "The job is ready for collection and the question explicitly excludes a stuck queue. Release without a badge requires a managed phone. Confirm that prerequisite before recommending it.",
+  "q082": "The file still exists and the employee successfully saved an unwanted edit. Earlier revisions are in version history. There is no indication that the employee lacks edit permission or deleted the whole file.",
+  "q086": "The organizer needs to end all future reservations while retaining past entries. Changing the venue for one occurrence would leave the rest of the series in place."
+}

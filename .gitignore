@@ -16,3 +16,9 @@ reports/
 .clasp.json
 .clasprc.json
 appsscript.local.json
+*.sqlite*
+local-only/
+benchmark/.qdrant/
+benchmark/.models/
+benchmark/.review/
+benchmark/.venv/

@@ -1,0 +1,922 @@
+{
+  "queries": [
+    {
+      "id": "v001",
+      "source": "p07",
+      "kind": "direct",
+      "text": "Where do I look on my work laptop to check if it counts as managed for staff Wi-Fi?",
+      "section": 1,
+      "evidence": "open This computer and read the line below the inventory number"
+    },
+    {
+      "id": "v002",
+      "source": "p07",
+      "kind": "paraphrase",
+      "text": "My office just moved and the laptop is still picking up the Wi-Fi settings for our previous site. Who can sort that out?",
+      "section": 2,
+      "evidence": "request a location correction from the equipment counter"
+    },
+    {
+      "id": "v003",
+      "source": "p07",
+      "kind": "contrast",
+      "text": "I can see two Staff networks on my issued computer. Which one do I use to avoid the visitor sign-up screen?",
+      "section": 3,
+      "evidence": "Pick the Staff entry marked with a small case icon."
+    },
+    {
+      "id": "v004",
+      "source": "p07",
+      "kind": "near",
+      "text": "How do I roll back a Staff wireless profile on my laptop to the version installed before the last refresh?",
+      "section": null,
+      "evidence": null,
+      "missing": "Procedure to restore a previous profile version"
+    },
+    {
+      "id": "v005",
+      "source": "p07",
+      "kind": "partial",
+      "text": "How do I check if my laptop is using wireless after undocking and save the route history to a file for support?",
+      "section": null,
+      "evidence": null,
+      "missing": "Steps to export route history"
+    },
+    {
+      "id": "v006",
+      "source": "p08",
+      "kind": "direct",
+      "text": "What should I do if the square for registering my phone times out at the directory?",
+      "section": 2,
+      "evidence": "start again at Personal equipment to get a fresh square"
+    },
+    {
+      "id": "v007",
+      "source": "p08",
+      "kind": "paraphrase",
+      "text": "I've already handed in my old mobile. Which option frees up its Wi-Fi slot when I can't bring it back in?",
+      "section": 5,
+      "evidence": "select Retired without handset and confirm the retirement on the directory"
+    },
+    {
+      "id": "v008",
+      "source": "p08",
+      "kind": "contrast",
+      "text": "How can I tell if the building guide on my phone is loading via Staff Wi-Fi or my cellular plan?",
+      "section": 4,
+      "evidence": "Turn off mobile data briefly and open the public floor guide from the receipt."
+    },
+    {
+      "id": "v009",
+      "source": "p08",
+      "kind": "near",
+      "text": "How can I renew my personal phone's Staff wireless plan ahead of the renewal date on the receipt?",
+      "section": null,
+      "evidence": null,
+      "missing": "Early plan renewal process"
+    },
+    {
+      "id": "v010",
+      "source": "p08",
+      "kind": "partial",
+      "text": "Where do I find my registered phones at the directory and how do I rename one that's already enrolled?",
+      "section": null,
+      "evidence": null,
+      "missing": "Renaming an existing registered handset"
+    },
+    {
+      "id": "v011",
+      "source": "p09",
+      "kind": "direct",
+      "text": "Where else should I check for a stapled printout besides the main bin at a shared office printer?",
+      "section": 3,
+      "evidence": "Check the upper tray as well as the main bin"
+    },
+    {
+      "id": "v012",
+      "source": "p09",
+      "kind": "paraphrase",
+      "text": "A jam cut off the third stapled packet of ten. Which recovery option will spare me another copy of the first two packets?",
+      "section": 5,
+      "evidence": "select Restart current set"
+    },
+    {
+      "id": "v013",
+      "source": "p09",
+      "kind": "contrast",
+      "text": "Which print destination on my laptop sends a document to a badge reader at this office instead of straight to my printer at home?",
+      "section": 1,
+      "evidence": "Select Hold for pickup for your current building."
+    },
+    {
+      "id": "v014",
+      "source": "p09",
+      "kind": "near",
+      "text": "How can I extend the pickup expiry time for a job already waiting in the office print queue?",
+      "section": null,
+      "evidence": null,
+      "missing": "Changing expiry for a pending job"
+    },
+    {
+      "id": "v015",
+      "source": "p09",
+      "kind": "partial",
+      "text": "How do I identify the right held job among several copies of the same name and change its paper size at the release station?",
+      "section": null,
+      "evidence": null,
+      "missing": "Modifying paper size at the printer for a held job"
+    },
+    {
+      "id": "v016",
+      "source": "p10",
+      "kind": "direct",
+      "text": "What driver setting do I pick when adding a home printer on my work laptop?",
+      "section": 3,
+      "evidence": "Select Use standard driver"
+    },
+    {
+      "id": "v017",
+      "source": "p10",
+      "kind": "paraphrase",
+      "text": "My new printer at home chopped off the bottom of the border on the sample sheet. What setting needs changing?",
+      "section": 4,
+      "evidence": "Adjust the paper size in Queue defaults"
+    },
+    {
+      "id": "v018",
+      "source": "p10",
+      "kind": "contrast",
+      "text": "I printed at home through the cable queue by mistake. Now that Wi-Fi is working, what should I do with the first job before resending?",
+      "section": 5,
+      "evidence": "Cancel the waiting job before you send another copy over the working connection."
+    },
+    {
+      "id": "v019",
+      "source": "p10",
+      "kind": "near",
+      "text": "How do I turn off color printing by default for a home printer in the workplace print panel?",
+      "section": null,
+      "evidence": null,
+      "missing": "Home queue color preferences"
+    },
+    {
+      "id": "v020",
+      "source": "p10",
+      "kind": "partial",
+      "text": "How do I check if my laptop allows personal printers and apply to get an Office only restriction lifted?",
+      "section": null,
+      "evidence": null,
+      "missing": "Process for requesting a laptop eligibility change"
+    },
+    {
+      "id": "v021",
+      "source": "p11",
+      "kind": "direct",
+      "text": "After refreshing the remote desktop picture, how long do I give the clock to move?",
+      "section": 2,
+      "evidence": "watch the clock inside the desktop for a full minute"
+    },
+    {
+      "id": "v022",
+      "source": "p11",
+      "kind": "paraphrase",
+      "text": "The workstation I used this morning is asleep but it still has a lock on my remote view. What do I select to free it up?",
+      "section": 4,
+      "evidence": "Choose Release previous viewer for the old desk"
+    },
+    {
+      "id": "v023",
+      "source": "p11",
+      "kind": "contrast",
+      "text": "I have unsaved edits in a frozen remote window. Which command closes only my view instead of ending the session?",
+      "section": 3,
+      "evidence": "Choose Detach viewer from the row menu."
+    },
+    {
+      "id": "v024",
+      "source": "p11",
+      "kind": "near",
+      "text": "Can I set the remote desktop launcher to reconnect automatically whenever a running seat becomes detached?",
+      "section": null,
+      "evidence": null,
+      "missing": "Configuration for automatic reconnection"
+    },
+    {
+      "id": "v025",
+      "source": "p11",
+      "kind": "partial",
+      "text": "How do I capture the frozen seat's state and download a copy of that report onto my laptop?",
+      "section": null,
+      "evidence": null,
+      "missing": "Local download of the captured session report"
+    },
+    {
+      "id": "v026",
+      "source": "p12",
+      "kind": "direct",
+      "text": "What information goes in the workload field of a new desktop allocation request?",
+      "section": 3,
+      "evidence": "give one example of the work you plan to run and include any memory estimate supplied by the project lead"
+    },
+    {
+      "id": "v027",
+      "source": "p12",
+      "kind": "paraphrase",
+      "text": "My remote seat was due to open today, but I can't click the launch button. What should I compare first?",
+      "section": 5,
+      "evidence": "compare the location and time on the notice with the start shown in the launcher"
+    },
+    {
+      "id": "v028",
+      "source": "p12",
+      "kind": "contrast",
+      "text": "Which pool size suits a memory-heavy overnight calculation as opposed to interactive graphics work?",
+      "section": 2,
+      "evidence": "A compute seat is sized for long calculations that need additional memory."
+    },
+    {
+      "id": "v029",
+      "source": "p12",
+      "kind": "near",
+      "text": "How do I transfer the unused days of an approved desktop allocation to another member of my project?",
+      "section": null,
+      "evidence": null,
+      "missing": "Transferring reserved dates between users"
+    },
+    {
+      "id": "v030",
+      "source": "p12",
+      "kind": "partial",
+      "text": "How do I suggest a range of start dates for a waitlisted seat and arrange to get a text message when one opens up?",
+      "section": null,
+      "evidence": null,
+      "missing": "Enabling text notifications for an opening"
+    },
+    {
+      "id": "v031",
+      "source": "p01",
+      "kind": "direct",
+      "text": "How long does the staff password form stay open after I finish verification?",
+      "section": 3,
+      "evidence": "opens a blank password form for five minutes"
+    },
+    {
+      "id": "v032",
+      "source": "p01",
+      "kind": "paraphrase",
+      "text": "Just back from leave and my employment status is on hold. Who can unblock my employee account so I can reset my password?",
+      "section": 1,
+      "evidence": "The staffing coordinator must restore the record before a reset can begin."
+    },
+    {
+      "id": "v033",
+      "source": "p01",
+      "kind": "contrast",
+      "text": "I've changed my staff password. Which screen on a shift terminal should I use to check it instead of the number pad?",
+      "section": 4,
+      "evidence": "Use the full staff entrance on the terminal to test the phrase."
+    },
+    {
+      "id": "v034",
+      "source": "p01",
+      "kind": "near",
+      "text": "How many of my previous staff passwords does the recovery desk check for reuse when I save a new one?",
+      "section": null,
+      "evidence": null,
+      "missing": "Number of previous employee passwords compared"
+    },
+    {
+      "id": "v035",
+      "source": "p01",
+      "kind": "partial",
+      "text": "What should I bring to the identity counter for an employee reset without a reader and where can I book a slot at that counter?",
+      "section": null,
+      "evidence": null,
+      "missing": "Booking procedure for a supervised reset"
+    },
+    {
+      "id": "v036",
+      "source": "p02",
+      "kind": "direct",
+      "text": "Who should I contact about an outdated callback number before my visitor password reset?",
+      "section": 3,
+      "evidence": "arrange a contact review with the visitor desk"
+    },
+    {
+      "id": "v037",
+      "source": "p02",
+      "kind": "paraphrase",
+      "text": "My research visit is still running but the person who brought me in left the organization. Who can appoint someone to vouch for me now?",
+      "section": 2,
+      "evidence": "the host unit must name a replacement sponsor in the register"
+    },
+    {
+      "id": "v038",
+      "source": "p02",
+      "kind": "contrast",
+      "text": "I have a daily building pass and a project host but no employee number. Do I start my password reset at the staff desk or the visitor portal?",
+      "section": 1,
+      "evidence": "Use the visitor entrance even if you sit on site every day or carry a building pass."
+    },
+    {
+      "id": "v039",
+      "source": "p02",
+      "kind": "near",
+      "text": "How many recovery passes can my sponsor approve for the same visitor handle in a day?",
+      "section": null,
+      "evidence": null,
+      "missing": "Daily limit on visitor recovery passes"
+    },
+    {
+      "id": "v040",
+      "source": "p02",
+      "kind": "partial",
+      "text": "How soon after sponsor approval must I open the pass and how do I ask for more time while it's still valid?",
+      "section": null,
+      "evidence": null,
+      "missing": "Extension process for an unused visitor pass"
+    },
+    {
+      "id": "v041",
+      "source": "p03",
+      "kind": "direct",
+      "text": "Whose approval do I need to let an employee read a Limited project topic?",
+      "section": 2,
+      "evidence": "obtain approval from the named topic owner for each topic in the request"
+    },
+    {
+      "id": "v042",
+      "source": "p03",
+      "kind": "paraphrase",
+      "text": "A colleague I just gave read access to can also see an unpublished article. Where can I check for extra permissions from a group?",
+      "section": 4,
+      "evidence": "open Effective roles to see whether the employee already has broader access through a project group"
+    },
+    {
+      "id": "v043",
+      "source": "p03",
+      "kind": "contrast",
+      "text": "I'm giving one staff member read access to our project. How do I spot a group in the results so I don't add a whole team by mistake?",
+      "section": 3,
+      "evidence": "A small arrow beside a result indicates a group."
+    },
+    {
+      "id": "v044",
+      "source": "p03",
+      "kind": "near",
+      "text": "How can I export the list of staff readers and their approved topics from the project's Audience settings?",
+      "section": null,
+      "evidence": null,
+      "missing": "Export of employee topic permissions"
+    },
+    {
+      "id": "v045",
+      "source": "p03",
+      "kind": "partial",
+      "text": "Where do I set the last day of access for a temporary employee reader and how can I schedule a reminder a week before that date?",
+      "section": null,
+      "evidence": null,
+      "missing": "Scheduling an employee access expiry reminder"
+    },
+    {
+      "id": "v046",
+      "source": "p04",
+      "kind": "direct",
+      "text": "Which action ends a single visitor's access to a project release early?",
+      "section": 5,
+      "evidence": "open the invitation and choose End access"
+    },
+    {
+      "id": "v047",
+      "source": "p04",
+      "kind": "paraphrase",
+      "text": "Our guest uses a screen reader that reads every item in the project contents as the same number. How can I get it to speak the titles?",
+      "section": 4,
+      "evidence": "In Release display, select Announce topic names and rebuild the contents panel."
+    },
+    {
+      "id": "v048",
+      "source": "p04",
+      "kind": "contrast",
+      "text": "I can manage the staff audience, but outside reading is locked. Who has to turn on the visitor view?",
+      "section": 2,
+      "evidence": "the space owner must enable a separate visitor view"
+    },
+    {
+      "id": "v049",
+      "source": "p04",
+      "kind": "near",
+      "text": "How can I find the date a visitor last opened each topic in a cleared project release?",
+      "section": null,
+      "evidence": null,
+      "missing": "Per-topic visitor reading history"
+    },
+    {
+      "id": "v050",
+      "source": "p04",
+      "kind": "partial",
+      "text": "What's the latest expiry I can set for a visitor invitation and how can I stop that reader from printing the release?",
+      "section": null,
+      "evidence": null,
+      "missing": "Print restriction controls for visitor releases"
+    },
+    {
+      "id": "v051",
+      "source": "p05",
+      "kind": "direct",
+      "text": "Which option in desktop Account status renews my expired session for a licensed app?",
+      "section": 3,
+      "evidence": "Choose Renew session beside the account that owns the assigned seat."
+    },
+    {
+      "id": "v052",
+      "source": "p05",
+      "kind": "paraphrase",
+      "text": "My task timer has a striped gap after I logged back in. How do I leave the lost time out of my hours?",
+      "section": 5,
+      "evidence": "select Keep pause to leave that period out of the work total"
+    },
+    {
+      "id": "v053",
+      "source": "p05",
+      "kind": "contrast",
+      "text": "Which two sign-in results tell me to renew my desktop session instead of asking for an app seat?",
+      "section": 1,
+      "evidence": "Look for Session expired beside Desktop and Assigned beside App license."
+    },
+    {
+      "id": "v054",
+      "source": "p05",
+      "kind": "near",
+      "text": "How do I change the interval before my desktop session expires and the app asks me to sign in again?",
+      "section": null,
+      "evidence": null,
+      "missing": "Desktop session lifetime settings"
+    },
+    {
+      "id": "v055",
+      "source": "p05",
+      "kind": "partial",
+      "text": "Where in the app can I check the desktop verification time after renewal and how can I set an alert before the next expiry?",
+      "section": null,
+      "evidence": null,
+      "missing": "Configuring a session expiration warning"
+    },
+    {
+      "id": "v056",
+      "source": "p06",
+      "kind": "direct",
+      "text": "How do I force the app to look up a newly issued license at the welcome screen?",
+      "section": 4,
+      "evidence": "open License options and choose Check assignments now"
+    },
+    {
+      "id": "v057",
+      "source": "p06",
+      "kind": "paraphrase",
+      "text": "I changed teams and my software seat still bills the old department. What should I click to report the move without losing that seat?",
+      "section": 5,
+      "evidence": "Open the assignment history and choose Report unit change."
+    },
+    {
+      "id": "v058",
+      "source": "p06",
+      "kind": "contrast",
+      "text": "The app opened in advanced mode but my seat only covers basic. What can I try before requesting the higher edition?",
+      "section": 2,
+      "evidence": "select Start basic edition from the welcome screen and try signing in there"
+    },
+    {
+      "id": "v059",
+      "source": "p06",
+      "kind": "near",
+      "text": "How can I see my position on the app license waiting list for a particular edition?",
+      "section": null,
+      "evidence": null,
+      "missing": "Queue rank of a pending seat request"
+    },
+    {
+      "id": "v060",
+      "source": "p06",
+      "kind": "partial",
+      "text": "Which seat type should I request for two approved workstations and how do I set it up for offline use on one of them?",
+      "section": null,
+      "evidence": null,
+      "missing": "Configuring offline use of a named license"
+    },
+    {
+      "id": "v061",
+      "source": "p13",
+      "kind": "direct",
+      "text": "Which edit scope lets me move just next Wednesday's recurring appointment?",
+      "section": 2,
+      "evidence": "choose This occurrence in the scope window"
+    },
+    {
+      "id": "v062",
+      "source": "p13",
+      "kind": "paraphrase",
+      "text": "The room desk rejected the new time for one of our weekly meetings. What should I click to clear the failed booking before I search again?",
+      "section": 5,
+      "evidence": "In Location details select Release rejected hold"
+    },
+    {
+      "id": "v063",
+      "source": "p13",
+      "kind": "contrast",
+      "text": "I changed the room for just this week's session and added a guest. Should the update go to everyone or just the newcomer?",
+      "section": 4,
+      "evidence": "Select Send update to everyone for a change of time or room."
+    },
+    {
+      "id": "v064",
+      "source": "p13",
+      "kind": "near",
+      "text": "How can I cancel just one date of a recurring appointment without sending a cancellation to the guest list?",
+      "section": null,
+      "evidence": null,
+      "missing": "Silent cancellation of a single meeting"
+    },
+    {
+      "id": "v065",
+      "source": "p13",
+      "kind": "partial",
+      "text": "How do I add a stand-in for this week's meeting only and hide their address from the other guests?",
+      "section": null,
+      "evidence": null,
+      "missing": "Hiding the substitute address from other attendees"
+    },
+    {
+      "id": "v066",
+      "source": "p14",
+      "kind": "direct",
+      "text": "What count should I put in Ends after when changing a fixed-length meeting series halfway through?",
+      "section": 3,
+      "evidence": "enter only the remaining sessions under Ends after"
+    },
+    {
+      "id": "v067",
+      "source": "p14",
+      "kind": "paraphrase",
+      "text": "We met early last week, but the calendar preview wants to schedule that same session again after our timetable changes. How can I prevent that?",
+      "section": 4,
+      "evidence": "Expand Changed dates and mark that row Keep with earlier meetings."
+    },
+    {
+      "id": "v068",
+      "source": "p14",
+      "kind": "contrast",
+      "text": "Which edit option moves every weekly check-in from next month on, instead of moving only the first one?",
+      "section": 2,
+      "evidence": "select This and following meetings"
+    },
+    {
+      "id": "v069",
+      "source": "p14",
+      "kind": "near",
+      "text": "How do I merge the old and new schedules back into one recurring invitation after publishing a split?",
+      "section": null,
+      "evidence": null,
+      "missing": "Recombining published invitation series"
+    },
+    {
+      "id": "v070",
+      "source": "p14",
+      "kind": "partial",
+      "text": "How do I publish both parts of a revised recurring invitation together and schedule the notices to go out tomorrow morning?",
+      "section": null,
+      "evidence": null,
+      "missing": "Scheduling delayed delivery of series updates"
+    },
+    {
+      "id": "v071",
+      "source": "p15",
+      "kind": "direct",
+      "text": "How do I add a shared mailbox from my team roster to the mail sidebar?",
+      "section": 1,
+      "evidence": "expand Team boxes and choose Add from roster"
+    },
+    {
+      "id": "v072",
+      "source": "p15",
+      "kind": "paraphrase",
+      "text": "My shift is ending halfway through an email response. What will let the next person finish typing where I left off?",
+      "section": 5,
+      "evidence": "use Save to team drafts before you give up the assignment"
+    },
+    {
+      "id": "v073",
+      "source": "p15",
+      "kind": "contrast",
+      "text": "I got a copy of a support request in my inbox. Where should I start the reply to make it come from the team address instead of mine?",
+      "section": 3,
+      "evidence": "Use Reply inside the team folder."
+    },
+    {
+      "id": "v074",
+      "source": "p15",
+      "kind": "near",
+      "text": "How can I set our shared mailbox to assign new incoming conversations to teammates in rotation?",
+      "section": null,
+      "evidence": null,
+      "missing": "Automatic round-robin assignment of incoming mail"
+    },
+    {
+      "id": "v075",
+      "source": "p15",
+      "kind": "partial",
+      "text": "Where can I confirm a reply was filed in the team mailbox and how do I get a receipt when the customer reads it?",
+      "section": null,
+      "evidence": null,
+      "missing": "Customer read receipts for shared mailbox replies"
+    },
+    {
+      "id": "v076",
+      "source": "p16",
+      "kind": "direct",
+      "text": "How do I open a colleague's delegated mail folders from the sidebar using their email address?",
+      "section": 2,
+      "evidence": "select Colleague folders and choose Open by address"
+    },
+    {
+      "id": "v077",
+      "source": "p16",
+      "kind": "paraphrase",
+      "text": "I'm about to finish covering someone's inbox and their unfinished items are still pinging me. How do I hand those alerts back?",
+      "section": 5,
+      "evidence": "choose Transfer reminder and set the owner as recipient"
+    },
+    {
+      "id": "v078",
+      "source": "p16",
+      "kind": "contrast",
+      "text": "I need to start a new email for my manager instead of replying to a message in their delegated inbox. Which command do I use?",
+      "section": 3,
+      "evidence": "choose Compose for owner from the menu beside their initials"
+    },
+    {
+      "id": "v079",
+      "source": "p16",
+      "kind": "near",
+      "text": "How can the owner set up a repeating delegation of their personal inbox for every Friday afternoon?",
+      "section": null,
+      "evidence": null,
+      "missing": "Scheduling recurring mailbox delegation"
+    },
+    {
+      "id": "v080",
+      "source": "p16",
+      "kind": "partial",
+      "text": "Where can I check which folders my colleague shared with me and how do I request an extra folder through the mail app?",
+      "section": null,
+      "evidence": null,
+      "missing": "In-app procedure for requesting additional delegated folders"
+    },
+    {
+      "id": "v081",
+      "source": "p17",
+      "kind": "direct",
+      "text": "Which command in version history makes my chosen snapshot the live library file?",
+      "section": 4,
+      "evidence": "choose Restore as current"
+    },
+    {
+      "id": "v082",
+      "source": "p17",
+      "kind": "paraphrase",
+      "text": "My recovered report keeps pulling today's chart data when I open it. How can I save a copy that shows the numbers from last quarter?",
+      "section": 5,
+      "evidence": "In Preview options choose Export with fixed figures."
+    },
+    {
+      "id": "v083",
+      "source": "p17",
+      "kind": "contrast",
+      "text": "I only want a paragraph back from an older save. How do I recover that part while keeping everyone's newer work?",
+      "section": 3,
+      "evidence": "choose Open read only from the preview and copy the missing passage into the current draft"
+    },
+    {
+      "id": "v084",
+      "source": "p17",
+      "kind": "near",
+      "text": "How do I pin a particular saved revision in the library's version history so it can never expire?",
+      "section": null,
+      "evidence": null,
+      "missing": "Preventing expiry of an individual revision"
+    },
+    {
+      "id": "v085",
+      "source": "p17",
+      "kind": "partial",
+      "text": "Where do I find the revision number for the last good save and how do I email a link that opens precisely that snapshot?",
+      "section": null,
+      "evidence": null,
+      "missing": "Creating a shareable link to a specific revision"
+    },
+    {
+      "id": "v086",
+      "source": "p18",
+      "kind": "direct",
+      "text": "What details should I write down from a Removed entry when tracking a missing library document?",
+      "section": 1,
+      "evidence": "note the folder path and time"
+    },
+    {
+      "id": "v087",
+      "source": "p18",
+      "kind": "paraphrase",
+      "text": "A coworker has already put a different spreadsheet under the name of the one I deleted. Which recovery choice protects their new sheet?",
+      "section": 4,
+      "evidence": "select Keep both to preserve the newer file"
+    },
+    {
+      "id": "v088",
+      "source": "p18",
+      "kind": "contrast",
+      "text": "I deleted a team file through a synced folder on my computer. Where should I look for it if my own bin is empty?",
+      "section": 2,
+      "evidence": "Start from the group library if your personal bin is empty."
+    },
+    {
+      "id": "v089",
+      "source": "p18",
+      "kind": "near",
+      "text": "How can the library custodian recover a deleted document after its recovery bin expiry date has passed?",
+      "section": null,
+      "evidence": null,
+      "missing": "Recovery process beyond the bin retention period"
+    },
+    {
+      "id": "v090",
+      "source": "p18",
+      "kind": "partial",
+      "text": "How can I put a deleted document back in its original folder and restore its old sharing permissions if they've changed?",
+      "section": null,
+      "evidence": null,
+      "missing": "Reinstating historical sharing permissions after recovery"
+    },
+    {
+      "id": "v091",
+      "source": "p01",
+      "kind": "compound",
+      "text": "The time clock keeps trying my old staff password. How long should I hold the grey corner key after switching workers and which option clears my saved login?",
+      "section": 5,
+      "evidence": "hold the grey corner key for three seconds",
+      "second_evidence": "Select Forget viewer when the options appear."
+    },
+    {
+      "id": "v092",
+      "source": "p02",
+      "kind": "compound",
+      "text": "Where do I drop off a borrowed visitor card after a password reset at reception, and what do I do if the return slot is full?",
+      "section": 5,
+      "evidence": "Slide the borrowed card into the blue return slot under the booth display.",
+      "second_evidence": "hand the card to the shift attendant and ask for a manual return against the tag number"
+    },
+    {
+      "id": "v093",
+      "source": "p03",
+      "kind": "compound",
+      "text": "New employees keep hitting a restricted topic at the start of our project guide. What should I move to the top and how can I test the result before publishing?",
+      "section": 5,
+      "evidence": "Drag the public introduction above the first restricted topic",
+      "second_evidence": "select Preview for new members"
+    },
+    {
+      "id": "v094",
+      "source": "p04",
+      "kind": "compound",
+      "text": "What links do I need to strip out of a visitor's project copy and who clears it before I can send an invitation?",
+      "section": 2,
+      "evidence": "Remove references to staff discussions and private notes from the visitor copy.",
+      "second_evidence": "Send the preview to the release owner for clearance."
+    },
+    {
+      "id": "v095",
+      "source": "p05",
+      "kind": "compound",
+      "text": "I'm about to renew an expired session. How far should I let the app's background task get and how can I tell the app has exited completely?",
+      "section": 2,
+      "evidence": "Let any operation marked Finishing reach Complete.",
+      "second_evidence": "wait for its tray symbol to disappear"
+    },
+    {
+      "id": "v096",
+      "source": "p06",
+      "kind": "compound",
+      "text": "I'm applying for software for a short project. What date do I give on the request and which status means I can actually launch the app?",
+      "section": 3,
+      "evidence": "Include the proposed last day of use for short projects.",
+      "second_evidence": "Wait for Issued before opening the app again."
+    },
+    {
+      "id": "v097",
+      "source": "p07",
+      "kind": "compound",
+      "text": "Which setting stops my loan desk Wi-Fi from connecting automatically and how can I give Staff priority if the temporary entry can't be removed?",
+      "section": 5,
+      "evidence": "Clear Join when nearby first.",
+      "second_evidence": "use the pin beside Staff to place it first until the loan expires"
+    },
+    {
+      "id": "v098",
+      "source": "p08",
+      "kind": "compound",
+      "text": "After I register my personal phone, where can I see the label I gave it and where do I find the date the Wi-Fi plan needs renewing?",
+      "section": 3,
+      "evidence": "The label appears on the directory when you review your registered equipment.",
+      "second_evidence": "The receipt includes a renewal date."
+    },
+    {
+      "id": "v099",
+      "source": "p09",
+      "kind": "compound",
+      "text": "Where can I tell whether my office print job expired, and if it shows as released instead, what should I check before reprinting when the tray is empty?",
+      "section": 4,
+      "evidence": "Open Recent activity and look for Expired beside the pickup number.",
+      "second_evidence": "check the printer display for a paper fault before you send another copy"
+    },
+    {
+      "id": "v100",
+      "source": "p10",
+      "kind": "compound",
+      "text": "My home network keeps my laptop and printer from seeing each other. How can I hook them up and how do I avoid duplicate printer entries during setup?",
+      "section": 2,
+      "evidence": "connect a printer cable directly to the laptop",
+      "second_evidence": "Use one connection method at a time during setup."
+    },
+    {
+      "id": "v101",
+      "source": "p11",
+      "kind": "compound",
+      "text": "The clock is still stuck after I reconnect to my remote desktop. Which diagnostic do I run and what extra detail does the pool desk need if the seat vanishes from the list?",
+      "section": 5,
+      "evidence": "run Capture session state from the launcher",
+      "second_evidence": "include its last known status"
+    },
+    {
+      "id": "v102",
+      "source": "p12",
+      "kind": "compound",
+      "text": "Which desktop seat comes with a graphics processor, and what dates should I request if only one phase of the project needs that bigger seat?",
+      "section": 2,
+      "evidence": "A drawing seat includes a graphics processor",
+      "second_evidence": "enter the dates of that part in the request"
+    },
+    {
+      "id": "v103",
+      "source": "p13",
+      "kind": "compound",
+      "text": "I'm moving one weekly call to the next day. Which control should I use to change the day and what should I leave alone so the responses stay attached?",
+      "section": 3,
+      "evidence": "Use the date picker beside the start time",
+      "second_evidence": "Keep the meeting identifier so existing replies travel with this session."
+    },
+    {
+      "id": "v104",
+      "source": "p14",
+      "kind": "compound",
+      "text": "What details should I put in the note when our recurring meeting changes permanently, and should I ask people who already accepted to reply again?",
+      "section": 5,
+      "evidence": "Include the effective date and time zone in the note",
+      "second_evidence": "Ask guests to respond to the new invitation even if they accepted the old one."
+    },
+    {
+      "id": "v105",
+      "source": "p15",
+      "kind": "compound",
+      "text": "In our shared inbox, what does the number next to Incoming count and what does a bold subject tell me?",
+      "section": 2,
+      "evidence": "A number beside the folder counts items awaiting a first response.",
+      "second_evidence": "The bold style on a subject simply shows that you have yet to read it."
+    },
+    {
+      "id": "v106",
+      "source": "p16",
+      "kind": "compound",
+      "text": "While I'm covering a coworker's inbox, where can I verify where a reply was filed and whose folder gets it under Delegate copy only?",
+      "section": 4,
+      "evidence": "Check the delivery receipt in your activity panel for the filing location.",
+      "second_evidence": "the response stays in your sent folder"
+    },
+    {
+      "id": "v107",
+      "source": "p17",
+      "kind": "compound",
+      "text": "What kind of access do I need to undo a bad save in the library and which snapshots can someone with read access inspect?",
+      "section": 1,
+      "evidence": "You need to be an editor of the current file to make an older revision current.",
+      "second_evidence": "Readers can inspect any snapshots the library owner has made visible."
+    },
+    {
+      "id": "v108",
+      "source": "p18",
+      "kind": "compound",
+      "text": "Our landing page link is broken after a file recovery. Who can fix that shared shortcut and what details should I give them?",
+      "section": 5,
+      "evidence": "Only the page maintainer can edit a shared shortcut.",
+      "second_evidence": "give them the old shortcut label and the full new path"
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "pages": [
+    {
+      "id": "p13",
+      "title": "Editing one occurrence of a repeating meeting",
+      "body": "## Find the original appointment\nUse the calendar that sent the invitation. The organizer can edit a single occurrence of a recurring meeting even after several dates have passed. A guest who drags a block on their own calendar makes a private adjustment. The other guests still have the time on the original invitation. To tell which copy you have open, expand Meeting information and match the organizer to the calendar name above the grid. A meeting forwarded to you can look like an invitation you created.\n\n## Choose the date to edit\nSwitch to Week and open the block on the date in question. If you started from a reminder, choose Show in calendar first. The reminder may point to the next available meeting after a missed one. Select Edit, then choose This occurrence in the scope window. Check for a single date in the editor header before touching the time or location. If you see a pattern such as every other week, close the editor without saving and open the dated block again. On a small screen, expand the header using the arrow beside the meeting name. The scope appears immediately below the date. The master entry in the search results always opens on the pattern.\n\n## Make a temporary change\nFill in both ends of the new time slot. Use the date picker beside the start time for a meeting moving to another day. Dragging across midnight in the grid can leave the old end date in place. Keep the meeting identifier so existing replies travel with this session. You can also change the agenda in this copy or invite a substitute for the day. For a guest covering just one shift, add the substitute to the dated guest list. The standing roster will apply again at the following meeting. A change to the agenda here stays with the chosen date even when a guest views the whole series.\n\n## Send the invitation update\nReview the old and new values in Changes. The left column should show the original day, even if you moved this meeting into a different week. Select Send update to everyone for a change of time or room. The option to notify added guests only is useful when the sole change is an extra attendee. Using it after a move leaves the other guests with stale details. A small bent arrow on the new block marks an exception. Check the next two meetings in the grid to confirm that their times and guest lists still match the usual schedule.\n\n## Resolve a room refusal\nThe room desk processes a move separately from the invitations. If a refusal arrives after the update went out, open the moved block from the calendar. The refusal message often links to the time the room was first requested. In Location details select Release rejected hold before picking a replacement room. Merely erasing the room name leaves a pending request against the new time. Wait for the gray clock to disappear from the room row, then use Find a space for the revised interval. Pick a room whose available window covers the entire session, including any setup minutes listed below the start time. Send a second update with the new location to the full guest list. A solid check beside the room means the desk accepted that date. The location printed in the meeting description is free text, so correct it separately if it still gives directions to the old room."
+    },
+    {
+      "id": "p14",
+      "title": "Revising a meeting series from a chosen date onward",
+      "body": "## Plan the new schedule\nA permanent change to a recurring invitation needs a boundary between the old schedule and the new one. Only the organizer can divide a series. Before you start, open the schedule summary and record the last planned date, the regular participants and any changes already arranged for individual weeks. For a series with a fixed number of sessions, count how many are still due. A new weekday can fit a different number of meetings into the same span of months. Agree on whether the end date or the number of sessions matters before you adjust the pattern.\n\n## Set the boundary\nFind the first session that should follow the revised schedule on the calendar as it stands today. Dates without a meeting have no edit command. If the change starts during a break, go forward to the first regular slot after the break. For example, if the Tuesday review moves to Thursdays in June, start from the first affected Tuesday. Open its details, choose Edit and select This and following meetings. The preview shows two strips divided by a vertical line. Confirm that the last meeting you want to keep is on the left. Everything on the right will use the revised pattern. Editing the entire history can replace old meeting details in the calendars of attendees who use them as a record of decisions.\n\n## Define the repeating pattern\nUnder New schedule, set the first start date, local time and length. Choose the weekdays in the repeat panel as a separate step. Moving the start date leaves the old weekday selected until you change it there. For a fortnightly rotation, anchor the interval to the first working week of the new cycle. Inspect at least three proposed dates to catch an unintended gap. If the project has a fixed session count, enter only the remaining sessions under Ends after. That count includes the first meeting shown on the right. Check the preview for the intended final date before continuing.\n\n## Keep earlier exceptions in place\nThe preview lists exceptions according to their original slot. A session brought forward across the boundary may appear on the new side even though the team has already met. Expand Changed dates and mark that row Keep with earlier meetings. This preserves the actual meeting date and stops the planner from generating a second visit for the same slot. If a session changed sides, review the remaining count once more. For exceptions still ahead of you, compare the individual notes against your record and carry over any special arrangements that still apply. The preview flags room requests that need fresh confirmation.\n\n## Publish the revised invitations\nSelect Review delivery. The organizer calendar retains the earlier meetings with their original replies. Guests will receive a notice shortening the old series and an invitation covering the new dates. Include the effective date and time zone in the note so people can match the two messages. Choose Publish together and leave the editor open until both entries show Sent. Ask guests to respond to the new invitation even if they accepted the old one. Check the calendar on both sides of the boundary. One ending block and one starting block should appear in the intended weeks. If delivery is still pending, inspect the two entries in Outgoing updates before trying again. A second split while delivery is queued can create overlapping schedules."
+    },
+    {
+      "id": "p15",
+      "title": "Handling correspondence in a shared team mailbox",
+      "body": "## Add the team address\nA shared mailbox has its own address and a common set of folders where a group can keep track of incoming mail. To open one, you need to be listed on its team roster. Receiving a copy of each message through a mailing list does not put you on that roster. In the mail sidebar expand Team boxes and choose Add from roster. Select the exact address printed on the team's published contact details. Two desks can have the same display name. Pin the box if you cover it regularly. Unpinning a box later removes the shortcut and leaves the group's mail in place.\n\n## Pick up a conversation\nExpand the address and open its Incoming folder. A number beside the folder counts items awaiting a first response. The bold style on a subject simply shows that you have yet to read it. Open the latest message in a thread and check the strip above the subject for a teammate's name. If the strip is empty, choose Take conversation before drafting a reply. Wait for your name to appear there. Someone else can take the same item while you are reading, in which case their name appears and the reply pane stays closed. Use the activity list to see whether a response is already in progress.\n\n## Reply from the group\nUse Reply inside the team folder. The sender field should show the shared address alone. Starting from a copy delivered to your personal inbox can put your own address in this field. In that case close the draft and reopen the original under Team boxes. For a fresh outgoing message, highlight the team address in the sidebar before choosing New message. Open the sender menu and check that the group signature has loaded. Remove any personal signoff inserted by a saved reply. If the address is missing from the menu, have the roster coordinator check your sending role. The reading role alone lets you view and sort correspondence.\n\n## Verify the outgoing copy\nAfter sending, look under Dispatched within the team box. A copy stored here is visible to the next person who works on the conversation. It can take a moment to appear while the outgoing item is still marked Queued. Leave the thread open until the copy shows its delivery time. Select Waiting on customer if you need more information. A new incoming reply will return the thread to the active list. When the request is complete, choose Close conversation. Closing clears the assignment and files the whole exchange under Completed. Moving a single message by hand can leave the rest of the thread in Incoming.\n\n## Hand work to another shift\nFor an unfinished case, open Activity and choose Add shift note. Record the last action and what the next person needs to check. The note appears beside the thread for the team and is excluded from the outgoing message. If a draft is still open, use Save to team drafts before you give up the assignment. Drafts left in the editor remain tied to the person who started them. Open the menu next to your name and select Return to queue. A hollow circle beside the subject shows that another teammate can take it. When a particular person has agreed to finish the case, use Assign to colleague instead and check their name in the activity list. The next shift can pick up a saved response through the draft link below the note."
+    },
+    {
+      "id": "p16",
+      "title": "Working in a colleague's delegated personal mailbox",
+      "body": "## Confirm the delegation\nWhen someone asks you to cover their personal mail, the owner chooses which folders to share and which actions to allow. Check the delegation notice for the owner's address, the dates of cover and the list of available folders. An invitation to manage their calendar alone leaves the inbox private. The owner can let you read messages without authorizing replies. Look for the words Reply on behalf in the notice before agreeing to handle outgoing mail. A new delegation takes effect at the starting time shown in the owner's time zone.\n\n## Open the owner's folders\nIn the mail sidebar select Colleague folders and choose Open by address. Enter the personal address from the notice and select the matching person in the directory. An entry with the owner's initials appears below your own folders. Expand that entry to find the folders included in the arrangement. The owner may have chosen a single subfolder, such as Correspondence for review. In that case the parent folder serves as a path to the shared material and may look empty. Use the search box inside the selected folder to keep your own messages out of the results.\n\n## Write on behalf of the owner\nOpen the message in the owner's folder and choose Reply as delegate. Check the line above the recipient field. It should show your name followed by on behalf of the owner. This line stays visible to recipients so they can tell who prepared the response. If you see only your own name, cancel the draft and check which folder you opened. A message the owner forwarded to you is a personal copy and has no delegation controls. For a new conversation, choose Compose for owner from the menu beside their initials. Include your own contact details if the recipient should direct follow up questions to you while the owner is away.\n\n## Leave a record of sent mail\nThe owner's preference for outgoing copies appears at the foot of the compose pane. With File for owner selected, the service places the response in the owner's sent folder even when that folder is outside the set you can browse. Check the delivery receipt in your activity panel for the filing location. If the owner chose Delegate copy only, the response stays in your sent folder. Agree on how to summarize that work for the owner's return. Forwarding a personal sent copy to the original recipients would send them the same answer twice. Avoid moving the original message into a folder that other delegates cannot see.\n\n## Pass reminders back\nA flag you set while covering a colleague can continue to prompt you after the arrangement ends. Before your last day, open Reminders and filter by the owner's initials. For each item that still needs a decision, choose Transfer reminder and set the owner as recipient. The transfer window carries over the due date but leaves the alert hour blank. Enter a new alert time using the owner's local clock. Save and wait for the small envelope beside the flag to change to a check. You can then dismiss your own alert without marking the underlying work complete. If the owner has declined a transfer, the flag remains with you and the activity panel shows the reason. Review those entries together before the closing time in the delegation notice."
+    },
+    {
+      "id": "p17",
+      "title": "Restoring an earlier version of an overwritten file",
+      "body": "## Check the current file\nAn accidental save can leave a document in its usual folder with some of its contents missing. Open the folder in the document library and inspect the file's activity. A row marked Saved with the time of the unwanted edit is a good place to start. The file must still have its original library entry and at least one earlier saved revision. A local draft that never reached the library has no entry in this history. You need to be an editor of the current file to make an older revision current. Readers can inspect any snapshots the library owner has made visible.\n\n## Locate the last good revision\nSelect the file once and open Version history in the details pane. Each row records the author, the save time and the size at that point. Expand a group of rapid saves using the arrow next to its time range. Start with the row immediately before the accidental change and choose Preview. Check a paragraph or cell that you know was affected. A small file size can help you spot a large deletion, but a replacement of similar length may have exactly the same size. If the preview still shows the mistake, step back through the rows until the missing content appears. Note the revision number displayed above the preview. The order of rows can change while you work if someone else saves a change, and the revision number will let you find the same snapshot again.\n\n## Keep useful edits made later\nCompare the candidate revision with the current document before replacing anything. Other contributors may have added good work since the unwanted save. If just one passage needs repair, choose Open read only from the preview and copy the missing passage into the current draft. Save it with a short description of the repair. For a larger change, use Save separate copy on the current revision and put the copy in your working folder. This gives you a place to retrieve recent contributions after the older content goes back into use. Ask anyone actively editing to finish syncing and close the document.\n\n## Make the selected version current\nIn the history pane open the action menu on the verified row and choose Restore as current. Read the timestamp in the confirmation window carefully. The library copies that revision to the top of the history and gives it a new number. The intervening saves remain available below it. The existing file address stays the same, so colleagues can use their usual links. Reopen the file from its folder to check the repaired content. If an edit arrived while you were reviewing the preview, the library asks you to review the new save before it will apply the restore.\n\n## Check linked figures\nA restored report may display old charts correctly in preview and then show newer figures when opened in the editor. The preview holds a picture of each chart at save time. A linked chart can refresh from a separate workbook on opening. To preserve the figures as they appeared in the report, close the editor without saving and return to the verified revision. In Preview options choose Export with fixed figures. Open the export and check its chart captions against the reporting period. This copy keeps the chart images even if the source data changes later. Put it beside the report under a name that includes the period. Keep the editable report for future updates. Reverting the report leaves the underlying workbook untouched."
+    },
+    {
+      "id": "p18",
+      "title": "Recovering a deleted file from a library",
+      "body": "## Trace the missing item\nStart in the document library where the file last appeared. Clear any view filters and search the whole library using a distinctive part of its name. If another contributor moved or renamed it, the activity record shows its new location. For a deletion, look for a Removed entry and note the folder path and time. A shortcut in your recent items can survive removal of the target. A broken shortcut by itself tells you very little about what happened to the document. If several items disappeared together, check the activity for their parent folder too. A folder removed as a unit can produce one entry under the folder name even when it held dozens of files.\n\n## Search the recovery bin\nChoose Recovery bin at the foot of the library sidebar. A file removed from a group folder goes to that library's bin, even when you removed it from a synced folder on your computer. Start from the group library if your personal bin is empty. The person who removed an item and the library custodian can recover it while it remains listed. Sort by removal date and compare the original path on each candidate with your notes. The date in this view refers to removal, so it may be many months later than the last edit. The Expires column gives the last day the item can be recovered here.\n\n## Return a file to its folder\nTick the matching row in the recovery bin and choose Return to original folder. The confirmation panel shows the full destination and the number of items selected. Check both before confirming, especially after searching by a name shared by several projects. If the folder has since been removed, choose Pick destination and select an existing folder in the same library. To put the original folder structure back as well, cancel the file operation and recover the parent folder first. Inspect its contents before repeating the file recovery. The file may already be inside it.\n\n## Resolve a duplicate name\nA new document may now occupy the place where the original was stored. When a name collision appears, select Keep both to preserve the newer file. The recovered item receives a numbered suffix. Write down the revised name shown on the completion screen, then compare the two documents before deciding which should have the original name. A file with the same name can have a different owner or purpose. For a batch of items, review each conflict separately. The apply to all option repeats the same decision even in folders you have yet to inspect.\n\n## Reconnect a folder shortcut\nAfter recovery, open the document directly from the destination folder and verify its contents. If a shortcut on the library landing page still opens an error, inspect its target under Shortcut details. A change of folder or a numbered suffix can leave the shortcut pointing to an obsolete path. Copy the new path from the recovered item's details. On the landing page, choose Edit target and paste the new path into the destination field. Leave the shortcut label intact so regular visitors can still recognize it. Save and test from the landing page after closing the document. Only the page maintainer can edit a shared shortcut. If you need their help, give them the old shortcut label and the full new path so they can distinguish it from any other links with similar names."
+    }
+  ],
+  "queries": [
+    {
+      "id": "c001",
+      "source": "p13",
+      "kind": "direct",
+      "text": "How can I edit just one occurrence of a recurring calendar meeting?",
+      "section": 2,
+      "evidence": "choose This occurrence in the scope window"
+    },
+    {
+      "id": "c002",
+      "source": "p13",
+      "kind": "paraphrase",
+      "text": "I dragged our catch-up to noon on my copy. Why does everyone else still see eleven?",
+      "section": 1,
+      "evidence": "on their own calendar makes a private adjustment"
+    },
+    {
+      "id": "c003",
+      "source": "p13",
+      "kind": "contrast",
+      "text": "A colleague is covering for me at the next planning session only. How do I include them without inviting them every week?",
+      "section": 3,
+      "evidence": "add the substitute to the dated guest list"
+    },
+    {
+      "id": "c004",
+      "source": "p13",
+      "kind": "detail",
+      "text": "The room desk declined the new slot after I sent the update. What do I clear before choosing another space?",
+      "section": 5,
+      "evidence": "select Release rejected hold before picking a replacement room"
+    },
+    {
+      "id": "c005",
+      "source": "p13",
+      "kind": "near",
+      "text": "Can I make the agenda attachment expire automatically an hour after this meeting ends?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c006",
+      "source": "p13",
+      "kind": "outside",
+      "text": "How do I adjust the line weight of a shape in a drawing?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c007",
+      "source": "p14",
+      "kind": "direct",
+      "text": "How do I change all future meetings in a series starting next month?",
+      "section": 2,
+      "evidence": "select This and following meetings"
+    },
+    {
+      "id": "c008",
+      "source": "p14",
+      "kind": "paraphrase",
+      "text": "If we move our standing review from Tuesdays to Thursdays, does picking a Thursday as the start take care of the repeat settings?",
+      "section": 3,
+      "evidence": "Choose the weekdays in the repeat panel as a separate step"
+    },
+    {
+      "id": "c009",
+      "source": "p14",
+      "kind": "contrast",
+      "text": "We are shifting every remaining workshop to a later time. Will the team have to accept again or will their old replies count?",
+      "section": 5,
+      "evidence": "respond to the new invitation even if they accepted the old one"
+    },
+    {
+      "id": "c010",
+      "source": "p14",
+      "kind": "detail",
+      "text": "A session that we held early shows up on the wrong side of the split. How can I stop the planner from scheduling it twice?",
+      "section": 4,
+      "evidence": "mark that row Keep with earlier meetings"
+    },
+    {
+      "id": "c011",
+      "source": "p14",
+      "kind": "near",
+      "text": "How can I make the repeat rule automatically skip regional public holidays?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c012",
+      "source": "p14",
+      "kind": "outside",
+      "text": "Can I trim the silence from the beginning of an audio recording?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c013",
+      "source": "p15",
+      "kind": "direct",
+      "text": "How do I add our shared team mailbox to the mail sidebar?",
+      "section": 1,
+      "evidence": "expand Team boxes and choose Add from roster"
+    },
+    {
+      "id": "c014",
+      "source": "p15",
+      "kind": "paraphrase",
+      "text": "Two of us are answering the same enquiries. How do I claim a thread so my teammate sees I'm working on it?",
+      "section": 2,
+      "evidence": "choose Take conversation before drafting a reply"
+    },
+    {
+      "id": "c015",
+      "source": "p15",
+      "kind": "contrast",
+      "text": "I need the customer to see only the department address, with no individual staff member named. Where should I start my reply?",
+      "section": 3,
+      "evidence": "Use Reply inside the team folder."
+    },
+    {
+      "id": "c016",
+      "source": "p15",
+      "kind": "detail",
+      "text": "I'm going off shift with a response half written. How can the next shift pick up the unfinished text?",
+      "section": 5,
+      "evidence": "use Save to team drafts before you give up the assignment"
+    },
+    {
+      "id": "c017",
+      "source": "p15",
+      "kind": "near",
+      "text": "Can I set up automatic round robin assignment of new team messages?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c018",
+      "source": "p15",
+      "kind": "outside",
+      "text": "How do I enter a second currency on a travel expense claim?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c019",
+      "source": "p16",
+      "kind": "direct",
+      "text": "How do I open the personal mailbox a colleague delegated to me?",
+      "section": 2,
+      "evidence": "select Colleague folders and choose Open by address"
+    },
+    {
+      "id": "c020",
+      "source": "p16",
+      "kind": "paraphrase",
+      "text": "My manager asked me to cover her inbox while she's away. What wording in the notice tells me I can answer people?",
+      "section": 1,
+      "evidence": "Look for the words Reply on behalf in the notice"
+    },
+    {
+      "id": "c021",
+      "source": "p16",
+      "kind": "contrast",
+      "text": "I'm acting for one person while they're away. Will recipients be able to tell that I wrote the reply for them?",
+      "section": 3,
+      "evidence": "show your name followed by on behalf of the owner"
+    },
+    {
+      "id": "c022",
+      "source": "p16",
+      "kind": "detail",
+      "text": "When handing a flagged task back, why do I have to enter the hour again if the deadline is already there?",
+      "section": 5,
+      "evidence": "carries over the due date but leaves the alert hour blank"
+    },
+    {
+      "id": "c023",
+      "source": "p16",
+      "kind": "near",
+      "text": "Can a delegate export a monthly report showing the owner's busiest correspondents?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c024",
+      "source": "p16",
+      "kind": "outside",
+      "text": "Which frame rate should I use for a live stream of a product demonstration?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c025",
+      "source": "p17",
+      "kind": "direct",
+      "text": "How do I restore a previous version of a file I accidentally overwrote?",
+      "section": 4,
+      "evidence": "choose Restore as current"
+    },
+    {
+      "id": "c026",
+      "source": "p17",
+      "kind": "paraphrase",
+      "text": "The history groups a bunch of saves together from this morning. How can I see the individual ones?",
+      "section": 2,
+      "evidence": "using the arrow next to its time range"
+    },
+    {
+      "id": "c027",
+      "source": "p17",
+      "kind": "contrast",
+      "text": "The document is still there, but I saved over one paragraph. Can I bring it back without losing the edits my coworkers made afterward?",
+      "section": 3,
+      "evidence": "copy the missing passage into the current draft"
+    },
+    {
+      "id": "c028",
+      "source": "p17",
+      "kind": "detail",
+      "text": "The chart looks right in preview but refreshes to today's numbers as soon as I open the report. How do I keep the old figures?",
+      "section": 5,
+      "evidence": "In Preview options choose Export with fixed figures"
+    },
+    {
+      "id": "c029",
+      "source": "p17",
+      "kind": "near",
+      "text": "Can I schedule a comparison of two revisions to run automatically every Friday?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c030",
+      "source": "p17",
+      "kind": "outside",
+      "text": "How do I convert a scanned receipt into an itemized invoice?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c031",
+      "source": "p18",
+      "kind": "direct",
+      "text": "I've found the deleted file in the library recovery bin. How do I put it back where it was?",
+      "section": 3,
+      "evidence": "choose Return to original folder"
+    },
+    {
+      "id": "c032",
+      "source": "p18",
+      "kind": "paraphrase",
+      "text": "I removed a project file from a synced folder on my laptop, but my personal bin is empty. Where else should I look?",
+      "section": 2,
+      "evidence": "Start from the group library if your personal bin is empty"
+    },
+    {
+      "id": "c033",
+      "source": "p18",
+      "kind": "contrast",
+      "text": "I deleted the original and somebody created a different file with the same name. How can I recover mine without replacing theirs?",
+      "section": 4,
+      "evidence": "select Keep both to preserve the newer file"
+    },
+    {
+      "id": "c034",
+      "source": "p18",
+      "kind": "detail",
+      "text": "A link on our library landing page broke after the recovered document got a number on the end. How can I point the shortcut at it again?",
+      "section": 5,
+      "evidence": "choose Edit target and paste the new path"
+    },
+    {
+      "id": "c035",
+      "source": "p18",
+      "kind": "near",
+      "text": "How do I get a document back after its recovery bin entry has expired?",
+      "section": null,
+      "evidence": null
+    },
+    {
+      "id": "c036",
+      "source": "p18",
+      "kind": "outside",
+      "text": "Can I change the order of the displays when I connect a second monitor?",
+      "section": null,
+      "evidence": null
+    }
+  ]
+}

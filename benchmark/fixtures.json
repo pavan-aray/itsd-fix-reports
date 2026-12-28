@@ -1,0 +1,906 @@
+{
+  "pages": [
+    {
+      "id": "p01",
+      "title": "Move sign-in approvals to a replacement phone",
+      "body": "## Before the change\nKeep the original handset connected until the new one receives a test prompt. You must be able to approve on the existing device.\n## Pair the replacement\nFrom the account dashboard, select Sign-in devices, then Add a phone. Confirm the request on the original handset and complete setup on the replacement. Run the test before removing the previous entry."
+    },
+    {
+      "id": "p02",
+      "title": "Request account recovery after losing the only approval device",
+      "body": "## When you cannot confirm a sign-in\nUse the help link on the sign-in screen if your enrolled phone is missing and you have no other verification method. Select Lost device and request a call from the support desk.\n## What happens next\nSupport will verify your identity and explain how to register again. Report the missing phone separately if it belongs to the company."
+    },
+    {
+      "id": "p03",
+      "title": "Restore delayed approval notifications on a sleeping phone",
+      "body": "## Prompts appear only when the app opens\nBattery saving can suspend the verification app while the screen is locked. In phone settings, allow notifications for the app and permit background activity. Check the schedule for quiet hours.\n## Test delivery\nLock the screen and start a test from your account dashboard. Only accept a request you initiated."
+    },
+    {
+      "id": "p04",
+      "title": "IT only | Reconcile duplicate phone registrations",
+      "body": "## Scope for identity technicians\nUse this procedure when the enrollment inventory shows two active entries for the same physical handset after a repair. A second device owned by the employee is a separate registration.\n## Review\nCompare the enrollment history with the repair record. Mark the obsolete entry for retirement under the standard review process. Confirm that the inventory lists one active registration when review finishes."
+    },
+    {
+      "id": "p05",
+      "title": "Reconnect a managed laptop to staff Wi-Fi after a profile update",
+      "body": "## Saved network is out of date\nA company notebook may repeatedly try to join the office wireless network after a configuration rollout. Connect it to a wired desk port and open Device settings.\n## Refresh\nChoose Sync workplace profiles. Wait for the new wireless profile to appear, disconnect the cable and select the staff network. Report a missing profile to support."
+    },
+    {
+      "id": "p06",
+      "title": "Join the employee wireless network from a personal phone",
+      "body": "## Bring your own phone\nOpen mobile network settings on your own handset and choose the employee mobile network. Sign in through the welcome page with your work account. Read and accept the personal device terms.\n## Check the connection\nSwitch off cellular data briefly and load an internal notice. Turn cellular data back on after the test."
+    },
+    {
+      "id": "p07",
+      "title": "Sponsor temporary guest Wi-Fi for a visitor",
+      "body": "## For the employee hosting a visit\nOpen Guest access in the workplace portal. Pick the building, arrival time and end of the visit. Enter the visitor's contact address and submit the sponsorship request.\n## At reception\nThe visitor receives instructions for joining the guest wireless network. Access expires at the end of the approved visit."
+    },
+    {
+      "id": "p08",
+      "title": "IT only | Triage a wireless outage in one seating area",
+      "body": "## For network support\nStart an area incident when several nearby laptops and phones lose wireless coverage together while adjacent zones remain connected. Record the affected desk row and time of first impact.\n## Check coverage\nCompare the access point status with the floor plan and power events. Attach findings to the incident and assign it to the building network team."
+    },
+    {
+      "id": "p09",
+      "title": "Release held print jobs without a staff badge",
+      "body": "## At the secure printer\nIf you left your badge at home, open My printing on a managed phone while standing at the printer. Choose the document from Held jobs, select Mobile release and scan the location label on the printer panel.\n## Collect the document\nConfirm the printer location on the phone before releasing the pages. Wait for the entire job to finish."
+    },
+    {
+      "id": "p10",
+      "title": "Cancel a stuck print job in the laptop queue",
+      "body": "## One document blocks your other jobs\nWhen the same file remains at Sending on your computer, open Printers in system settings. Select the destination and open its queue. Cancel your stalled document.\n## Retry\nWait for the entry to disappear before sending a single test page. If cancellation never completes, include the displayed status in a support request."
+    },
+    {
+      "id": "p11",
+      "title": "Set two-sided printing for portrait pages that turn like a book",
+      "body": "## Choose the binding edge\nIn the print dialog, expand Layout and turn on Print on both sides. Select Long edge for a portrait document that will be bound along the left side. Short edge flips the reverse side for turning pages from the top.\n## Preview\nPrint the first two pages on one sheet to check orientation."
+    },
+    {
+      "id": "p12",
+      "title": "IT only | Resume a paused shared print queue",
+      "body": "## For print service operators\nCheck the service dashboard when jobs from multiple employees are waiting on the same server queue. Confirm that the maintenance hold has ended and the destination reports Ready.\n## Restore service\nResume the shared queue under the approved change record. Watch the first queued job complete and confirm that the pending count falls before closing the incident."
+    },
+    {
+      "id": "p13",
+      "title": "Select the microphone in the desktop meeting app",
+      "body": "## Others cannot hear you in the installed client\nOpen Audio preferences in the desktop meeting app. Under Input, choose the headset microphone instead of the built-in array. Unmute the headset and speak into it.\n## Confirm\nThe input meter should move. Place a test call in the app before rejoining the meeting."
+    },
+    {
+      "id": "p14",
+      "title": "Allow microphone access for a meeting in a browser tab",
+      "body": "## Site permission was denied\nIf a web meeting reports that audio capture is blocked, open the site controls beside the address bar. Change Microphone to Allow for the meeting site and reload the tab.\n## Rejoin\nSelect the intended input when prompted and run the browser sound check before joining."
+    },
+    {
+      "id": "p15",
+      "title": "Route meeting audio to the conference room speakers",
+      "body": "## Remote voices play through your laptop\nAfter connecting to the room display, open the meeting's audio menu. Under Speaker output, select the room sound system. Leave the microphone selection unchanged.\n## Check volume\nPlay a test tone and raise the volume on the wall panel until the sound reaches the far end of the table."
+    },
+    {
+      "id": "p16",
+      "title": "IT only | Investigate an offline meeting room console",
+      "body": "## For audiovisual support\nUse the room management dashboard when a permanently installed touch controller shows Disconnected and the Join button is unavailable. Compare its last check-in with the room computer's status.\n## Dispatch\nIf the computer is still online, assign a controller inspection to onsite support. Include the room location and the timestamp of the last successful check-in."
+    },
+    {
+      "id": "p17",
+      "title": "Request edit access to a read-only shared folder",
+      "body": "## You can see files but cannot save changes\nFrom the shared folder's details, choose Request access. Select Contributor and describe the updates you need to make. Submit the request to the folder owner.\n## After approval\nReopen the folder from the approval notice. Check that New file and Upload are available before resuming work."
+    },
+    {
+      "id": "p18",
+      "title": "Recover a deleted document from a shared folder",
+      "body": "## The file is missing after deletion\nOpen the shared workspace in a browser and select Deleted items. Filter by the removal date and check the original folder shown beside the document.\n## Restore\nSelect the document and choose Restore to original location. Refresh the folder view. If the item has expired, ask the workspace owner about retention."
+    },
+    {
+      "id": "p19",
+      "title": "Restore an earlier version of an overwritten document",
+      "body": "## The file still exists\nOpen the document menu and choose Version history. Preview a revision saved before the unwanted edits and check the contents. Download a copy of the current version if you might need it later.\n## Restore\nChoose Make current on the earlier revision. Reopen the document and confirm that your changes are back."
+    },
+    {
+      "id": "p20",
+      "title": "IT only | Transfer shared folder ownership after a departure",
+      "body": "## For storage administrators\nUse the ownership review queue when the sole owner of a team folder has left the company. Confirm the departure record and obtain the department's approved successor.\n## Handover\nAssign the new owner through the storage console, preserve existing contributor permissions and record the approval. Ask the successor to verify that access requests now reach them."
+    },
+    {
+      "id": "p21",
+      "title": "Open an approved shared mailbox in webmail",
+      "body": "## The team inbox is missing from the folder list\nOnce your membership has been approved, open webmail and expand Folders. Choose Add shared mailbox, search for the team's display name and select Add.\n## Check the result\nExpand the new entry to read its inbox. Mail sent to the team stays separate from your personal messages."
+    },
+    {
+      "id": "p22",
+      "title": "Send a reply from the shared mailbox address",
+      "body": "## Choose the sender\nIf you already have permission to send as the team, open the original message in the shared inbox. Start a reply and turn on Show From in the compose menu.\n## Before sending\nChoose the shared address in From. Check that the team name appears above the recipients before you send the reply."
+    },
+    {
+      "id": "p23",
+      "title": "Schedule automatic absence replies for personal email",
+      "body": "## Set a time range\nIn your own mailbox settings, open Automatic replies. Set the first and last times you will be away and check the time zone. Write a short message with a return date and a backup contact.\n## Save\nChoose the audience and save the schedule. Replies stop automatically at the end of the selected period."
+    },
+    {
+      "id": "p24",
+      "title": "IT only | Provision a new shared mailbox",
+      "body": "## For messaging administrators\nUse the approved mailbox creation request to confirm the proposed team address is unused and that a business owner is listed. Create the shared mailbox in the messaging console.\n## Verify delivery\nApply the approved membership list, send a test message and have the owner confirm receipt. Record the result before marking the request complete."
+    },
+    {
+      "id": "p25",
+      "title": "Change the room for one occurrence of a recurring meeting",
+      "body": "## Keep the rest of the series intact\nAs organizer, open the date that needs a different venue. Choose This occurrence and remove the original room from that invitation. Select an available room for the same time.\n## Notify guests\nSend the update for this occurrence only. Check a later date to confirm it still has the original room."
+    },
+    {
+      "id": "p26",
+      "title": "Cancel all future meetings in a recurring series",
+      "body": "## Keep past calendar entries\nAs organizer, open the repeating event and edit the recurrence pattern. Set the series end date to the last meeting you intend to keep.\n## Release the rooms\nSend the update to all attendees. Check that calendar entries after the end date are gone and that earlier events remain visible."
+    },
+    {
+      "id": "p27",
+      "title": "Find a meeting room with a hearing loop and enough seats",
+      "body": "## Filter the room directory\nIn the booking panel, enter your meeting date and time. Set Minimum capacity to the expected headcount. Under Accessibility, select Hearing loop.\n## Confirm facilities\nReview the equipment list for an available room before adding it to the invitation. The room details also show the location of the listening area."
+    },
+    {
+      "id": "p28",
+      "title": "IT only | Correct a room's published seating capacity",
+      "body": "## For room directory administrators\nWhen the booking panel advertises the wrong number of seats after a layout change, check the signed facilities update. Open the room resource record and amend the capacity field.\n## Publish\nRefresh the directory listing and confirm the room appears under the correct headcount filter. Attach the facilities approval to the change record."
+    },
+    {
+      "id": "p29",
+      "title": "Allow pop-ups to launch a remote desktop from the web portal",
+      "body": "## Launch opens no window\nWhen you select a desktop in the remote work portal, your browser may display a blocked window icon in the address bar. Allow pop-ups for the portal site only.\n## Try again\nRefresh the page and select the desktop once. A separate browser window should open with the remote session."
+    },
+    {
+      "id": "p30",
+      "title": "Update a saved VPN password on a managed laptop",
+      "body": "## Connection fails after a password change\nThe laptop's remote access client may keep trying a previous password. Open the client, choose the work VPN profile and select Forget saved sign-in.\n## Reconnect\nStart the connection again and enter your current work password when prompted. Wait for Connected before opening internal resources."
+    },
+    {
+      "id": "p31",
+      "title": "Reconnect to a frozen remote desktop without signing out",
+      "body": "## Preserve open applications\nIf the remote screen is unresponsive but your local computer still works, use Disconnect on the session toolbar. Signing out would close the applications in the remote workspace.\n## Resume\nReturn to the remote work portal, select Active sessions and choose Resume beside the existing desktop. Check your open documents before continuing."
+    },
+    {
+      "id": "p32",
+      "title": "IT only | Investigate a remote desktop pool with no available hosts",
+      "body": "## For virtual desktop operators\nOpen a capacity incident when several users receive No desktops available from the same pool. In the broker dashboard, compare active sessions with the number of hosts accepting connections.\n## Review maintenance\nCheck for hosts still marked as draining after a maintenance window. Escalate to the platform team with the pool status and change record."
+    },
+    {
+      "id": "p33",
+      "title": "Install an approved app on a managed laptop",
+      "body": "## Use the desktop software catalog\nOn your company computer, open the software catalog from the applications menu. Search for the listed program, choose the laptop edition and select Install. Keep the computer connected to power until the progress bar completes.\n## Open the program\nWhen the status changes to Installed, launch it from the applications menu."
+    },
+    {
+      "id": "p34",
+      "title": "Install a work app on a company phone",
+      "body": "## Use the managed mobile store\nOn a company-issued handset, open the work profile and tap the managed store. Find the approved mobile app and tap Get. Keep the work profile active during the download.\n## Locate the app\nLook for the new icon in the work section of the home screen."
+    },
+    {
+      "id": "p35",
+      "title": "Request software missing from the laptop catalog",
+      "body": "## Submit a new software request\nIf your program is absent from the desktop catalog, open the service portal and choose Software review. Enter the product, business purpose, number of users and any licensing information.\n## Track the decision\nFollow the request in My cases. The review team will contact you about approval and distribution options."
+    },
+    {
+      "id": "p36",
+      "title": "IT only | Publish an approved laptop app to a pilot group",
+      "body": "## For desktop deployment technicians\nAfter the package has passed review, open the deployment console and select the approved build. Assign availability to the designated pilot group and keep general distribution disabled.\n## Validate\nCheck that the program appears in the software catalog on a pilot laptop. Record the installation result before requesting wider release."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q001",
+      "kind": "literal",
+      "text": "How do I move sign-in approvals to a replacement phone?",
+      "relevant": [
+        "p01"
+      ]
+    },
+    {
+      "id": "q002",
+      "kind": "paraphrase",
+      "text": "I upgraded my mobile and can still tap yes on the old one. How do I switch over?",
+      "relevant": [
+        "p01"
+      ]
+    },
+    {
+      "id": "q003",
+      "kind": "literal",
+      "text": "How can I request account recovery after losing my only approval device?",
+      "relevant": [
+        "p02"
+      ]
+    },
+    {
+      "id": "q004",
+      "kind": "paraphrase",
+      "text": "My mobile was stolen and there's no other way for me to prove it's me at login. How do I get back in?",
+      "relevant": [
+        "p02"
+      ]
+    },
+    {
+      "id": "q005",
+      "kind": "literal",
+      "text": "How do I fix delayed approval notifications when my phone is asleep?",
+      "relevant": [
+        "p03"
+      ]
+    },
+    {
+      "id": "q006",
+      "kind": "paraphrase",
+      "text": "Nothing buzzes when I log in until I wake my mobile and bring the authenticator to the front.",
+      "relevant": [
+        "p03"
+      ]
+    },
+    {
+      "id": "q007",
+      "kind": "literal",
+      "text": "As an identity technician, how do I reconcile duplicate phone registrations?",
+      "relevant": [
+        "p04"
+      ]
+    },
+    {
+      "id": "q008",
+      "kind": "paraphrase",
+      "text": "I handle enrollment audits. One repaired handset now counts twice against a staff member's allowance. How should I clean up the inventory?",
+      "relevant": [
+        "p04"
+      ]
+    },
+    {
+      "id": "q009",
+      "kind": "literal",
+      "text": "How do I reconnect my managed laptop to staff Wi-Fi after a profile update?",
+      "relevant": [
+        "p05"
+      ]
+    },
+    {
+      "id": "q010",
+      "kind": "paraphrase",
+      "text": "Ever since IT pushed new settings, my work notebook keeps trying and failing to get online at my desk. The cable works.",
+      "relevant": [
+        "p05"
+      ]
+    },
+    {
+      "id": "q011",
+      "kind": "literal",
+      "text": "How do I join the employee wireless network from a personal phone?",
+      "relevant": [
+        "p06"
+      ]
+    },
+    {
+      "id": "q012",
+      "kind": "paraphrase",
+      "text": "Can I get my own mobile on the office Wi-Fi so I don't use up my data plan at work?",
+      "relevant": [
+        "p06"
+      ]
+    },
+    {
+      "id": "q013",
+      "kind": "literal",
+      "text": "Where do I sponsor temporary guest Wi-Fi for a visitor?",
+      "relevant": [
+        "p07"
+      ]
+    },
+    {
+      "id": "q014",
+      "kind": "paraphrase",
+      "text": "Someone from outside the company is coming in for a demo. How can I arrange internet for them just for the afternoon?",
+      "relevant": [
+        "p07"
+      ]
+    },
+    {
+      "id": "q015",
+      "kind": "literal",
+      "text": "Network support here. How do we triage a wireless outage in one seating area?",
+      "relevant": [
+        "p08"
+      ]
+    },
+    {
+      "id": "q016",
+      "kind": "paraphrase",
+      "text": "I'm on the connectivity team. Every device along a single bank of desks has lost Wi-Fi, but everyone across the aisle is fine. What should we check?",
+      "relevant": [
+        "p08"
+      ]
+    },
+    {
+      "id": "q017",
+      "kind": "literal",
+      "text": "Can I release held print jobs without my staff badge?",
+      "relevant": [
+        "p09"
+      ]
+    },
+    {
+      "id": "q018",
+      "kind": "paraphrase",
+      "text": "I've left my swipe card at home. Is there a way to pick up the pages I sent to the copier using my mobile?",
+      "relevant": [
+        "p09"
+      ]
+    },
+    {
+      "id": "q019",
+      "kind": "literal",
+      "text": "How do I cancel a stuck print job in the laptop queue?",
+      "relevant": [
+        "p10"
+      ]
+    },
+    {
+      "id": "q020",
+      "kind": "paraphrase",
+      "text": "My computer has been trying to send one PDF to the copier all morning. How do I get it out of the way so the next one goes through?",
+      "relevant": [
+        "p10"
+      ]
+    },
+    {
+      "id": "q021",
+      "kind": "literal",
+      "text": "Which two-sided printing setting gives me book-style portrait pages?",
+      "relevant": [
+        "p11"
+      ]
+    },
+    {
+      "id": "q022",
+      "kind": "paraphrase",
+      "text": "The backs of my upright handouts are upside down when I flip them from right to left. What should I change?",
+      "relevant": [
+        "p11"
+      ]
+    },
+    {
+      "id": "q023",
+      "kind": "literal",
+      "text": "How should a print service operator resume a paused shared print queue?",
+      "relevant": [
+        "p12"
+      ]
+    },
+    {
+      "id": "q024",
+      "kind": "paraphrase",
+      "text": "I'm managing the spooler after maintenance. Everyone's documents are still on hold even though the copier is ready. How do I restart delivery for the floor?",
+      "relevant": [
+        "p12"
+      ]
+    },
+    {
+      "id": "q025",
+      "kind": "literal",
+      "text": "How do I select my headset microphone in the desktop meeting app?",
+      "relevant": [
+        "p13"
+      ]
+    },
+    {
+      "id": "q026",
+      "kind": "paraphrase",
+      "text": "The installed call client picks up people across the office instead of my voice through the boom on my headphones. Where do I switch inputs?",
+      "relevant": [
+        "p13"
+      ]
+    },
+    {
+      "id": "q027",
+      "kind": "literal",
+      "text": "How do I allow microphone access for a meeting in a browser tab?",
+      "relevant": [
+        "p14"
+      ]
+    },
+    {
+      "id": "q028",
+      "kind": "paraphrase",
+      "text": "I clicked deny when the call website asked to use my mic. How can I undo that?",
+      "relevant": [
+        "p14"
+      ]
+    },
+    {
+      "id": "q029",
+      "kind": "literal",
+      "text": "How can I route meeting audio to the conference room speakers?",
+      "relevant": [
+        "p15"
+      ]
+    },
+    {
+      "id": "q030",
+      "kind": "paraphrase",
+      "text": "We're all around the table but the people on the call are only audible from my notebook. How do I put them on the big sound system?",
+      "relevant": [
+        "p15"
+      ]
+    },
+    {
+      "id": "q031",
+      "kind": "literal",
+      "text": "How should audiovisual support investigate an offline meeting room console?",
+      "relevant": [
+        "p16"
+      ]
+    },
+    {
+      "id": "q032",
+      "kind": "paraphrase",
+      "text": "I'm the onsite AV tech. The fixed touchscreen on the table has lost its link and nobody can start a call from it. Where should I look first?",
+      "relevant": [
+        "p16"
+      ]
+    },
+    {
+      "id": "q033",
+      "kind": "literal",
+      "text": "How can I request edit access to a read-only shared folder?",
+      "relevant": [
+        "p17"
+      ]
+    },
+    {
+      "id": "q034",
+      "kind": "paraphrase",
+      "text": "I can browse the team's files but I need someone to let me add and change things there. Who can grant that?",
+      "relevant": [
+        "p17"
+      ]
+    },
+    {
+      "id": "q035",
+      "kind": "literal",
+      "text": "How can I recover a deleted document from a shared folder?",
+      "relevant": [
+        "p18"
+      ]
+    },
+    {
+      "id": "q036",
+      "kind": "paraphrase",
+      "text": "I accidentally threw a team file in the trash. How do I put it back where everyone can find it?",
+      "relevant": [
+        "p18"
+      ]
+    },
+    {
+      "id": "q037",
+      "kind": "literal",
+      "text": "How do I restore an earlier version of an overwritten document?",
+      "relevant": [
+        "p19"
+      ]
+    },
+    {
+      "id": "q038",
+      "kind": "paraphrase",
+      "text": "I saved over a report and need what it said yesterday. Can I roll it back?",
+      "relevant": [
+        "p19"
+      ]
+    },
+    {
+      "id": "q039",
+      "kind": "literal",
+      "text": "As a storage administrator, how do I transfer shared folder ownership after a departure?",
+      "relevant": [
+        "p20"
+      ]
+    },
+    {
+      "id": "q040",
+      "kind": "paraphrase",
+      "text": "I'm responsible for file services. The only person able to approve team drive requests has left the company. How do I put their successor in charge?",
+      "relevant": [
+        "p20"
+      ]
+    },
+    {
+      "id": "q041",
+      "kind": "literal",
+      "text": "How do I open an approved shared mailbox in webmail?",
+      "relevant": [
+        "p21"
+      ]
+    },
+    {
+      "id": "q042",
+      "kind": "paraphrase",
+      "text": "They gave me access to the group's email, but I still only see my own messages on the mail website. Where do I add the other inbox?",
+      "relevant": [
+        "p21"
+      ]
+    },
+    {
+      "id": "q043",
+      "kind": "literal",
+      "text": "How do I send a reply from the shared mailbox address?",
+      "relevant": [
+        "p22"
+      ]
+    },
+    {
+      "id": "q044",
+      "kind": "paraphrase",
+      "text": "I'm authorized to answer customer emails on behalf of our group. How can I make the recipient see our team name instead of mine?",
+      "relevant": [
+        "p22"
+      ]
+    },
+    {
+      "id": "q045",
+      "kind": "literal",
+      "text": "Where do I schedule automatic absence replies for personal email?",
+      "relevant": [
+        "p23"
+      ]
+    },
+    {
+      "id": "q046",
+      "kind": "paraphrase",
+      "text": "I'm on holiday next week. How do I tell everyone who writes to me when I'll be back without checking my inbox?",
+      "relevant": [
+        "p23"
+      ]
+    },
+    {
+      "id": "q047",
+      "kind": "literal",
+      "text": "As a messaging administrator, how do I provision a new shared mailbox?",
+      "relevant": [
+        "p24"
+      ]
+    },
+    {
+      "id": "q048",
+      "kind": "paraphrase",
+      "text": "I run mail services. A department has approval for its first group inbox. How do I create it and check that messages arrive?",
+      "relevant": [
+        "p24"
+      ]
+    },
+    {
+      "id": "q049",
+      "kind": "literal",
+      "text": "How do I change the room for one occurrence of a recurring meeting?",
+      "relevant": [
+        "p25"
+      ]
+    },
+    {
+      "id": "q050",
+      "kind": "paraphrase",
+      "text": "Our weekly catch-up needs a bigger space next Tuesday only. Can I move just that date?",
+      "relevant": [
+        "p25"
+      ]
+    },
+    {
+      "id": "q051",
+      "kind": "literal",
+      "text": "How can I cancel all future meetings in a recurring series?",
+      "relevant": [
+        "p26"
+      ]
+    },
+    {
+      "id": "q052",
+      "kind": "paraphrase",
+      "text": "We're done with our weekly catch-ups. How do I stop the invites going forward while keeping a record of when we met?",
+      "relevant": [
+        "p26"
+      ]
+    },
+    {
+      "id": "q053",
+      "kind": "literal",
+      "text": "How do I find a meeting room with a hearing loop and enough seats?",
+      "relevant": [
+        "p27"
+      ]
+    },
+    {
+      "id": "q054",
+      "kind": "paraphrase",
+      "text": "We need space for a dozen people and someone uses a hearing aid with a telecoil. How do I narrow down where we can meet?",
+      "relevant": [
+        "p27"
+      ]
+    },
+    {
+      "id": "q055",
+      "kind": "literal",
+      "text": "As a room directory administrator, how do I correct the published seating capacity?",
+      "relevant": [
+        "p28"
+      ]
+    },
+    {
+      "id": "q056",
+      "kind": "paraphrase",
+      "text": "I maintain the facilities listings. After a refit the calendar still says twice as many people fit in the space. Where do I fix that number?",
+      "relevant": [
+        "p28"
+      ]
+    },
+    {
+      "id": "q057",
+      "kind": "literal",
+      "text": "How do I allow pop-ups for remote desktop launch in the web portal?",
+      "relevant": [
+        "p29"
+      ]
+    },
+    {
+      "id": "q058",
+      "kind": "paraphrase",
+      "text": "I click my virtual computer on the website and nothing happens except a tiny crossed-out window near the URL. How do I get in?",
+      "relevant": [
+        "p29"
+      ]
+    },
+    {
+      "id": "q059",
+      "kind": "literal",
+      "text": "How do I update my saved VPN password on a managed laptop?",
+      "relevant": [
+        "p30"
+      ]
+    },
+    {
+      "id": "q060",
+      "kind": "paraphrase",
+      "text": "I changed my login yesterday and now the secure tunnel on my work notebook keeps using the old details. How can I make it ask me again?",
+      "relevant": [
+        "p30"
+      ]
+    },
+    {
+      "id": "q061",
+      "kind": "literal",
+      "text": "Can I reconnect to a frozen remote desktop without signing out?",
+      "relevant": [
+        "p31"
+      ]
+    },
+    {
+      "id": "q062",
+      "kind": "paraphrase",
+      "text": "My virtual computer stopped responding mid-edit, but the machine in front of me works. How do I get back to my unsaved work?",
+      "relevant": [
+        "p31"
+      ]
+    },
+    {
+      "id": "q063",
+      "kind": "literal",
+      "text": "How should virtual desktop operators investigate a pool with no available hosts?",
+      "relevant": [
+        "p32"
+      ]
+    },
+    {
+      "id": "q064",
+      "kind": "paraphrase",
+      "text": "I'm on infrastructure duty. After patching, a whole group gets turned away because there are no free virtual machines. Where can I check capacity?",
+      "relevant": [
+        "p32"
+      ]
+    },
+    {
+      "id": "q065",
+      "kind": "literal",
+      "text": "How do I install an approved app on a managed laptop?",
+      "relevant": [
+        "p33"
+      ]
+    },
+    {
+      "id": "q066",
+      "kind": "paraphrase",
+      "text": "I see the program I need in the company software list. How do I get it running on my work notebook?",
+      "relevant": [
+        "p33"
+      ]
+    },
+    {
+      "id": "q067",
+      "kind": "literal",
+      "text": "How do I install a work app on my company phone?",
+      "relevant": [
+        "p34"
+      ]
+    },
+    {
+      "id": "q068",
+      "kind": "paraphrase",
+      "text": "Where do I tap to download one of the approved tools onto the mobile my employer gave me?",
+      "relevant": [
+        "p34"
+      ]
+    },
+    {
+      "id": "q069",
+      "kind": "literal",
+      "text": "How do I request software that's missing from the laptop catalog?",
+      "relevant": [
+        "p35"
+      ]
+    },
+    {
+      "id": "q070",
+      "kind": "paraphrase",
+      "text": "My team needs a new program for our work computers. It isn't on the list of things we can download. How do we get it considered?",
+      "relevant": [
+        "p35"
+      ]
+    },
+    {
+      "id": "q071",
+      "kind": "literal",
+      "text": "How do deployment technicians publish an approved laptop app to a pilot group?",
+      "relevant": [
+        "p36"
+      ]
+    },
+    {
+      "id": "q072",
+      "kind": "paraphrase",
+      "text": "I manage endpoint rollouts. How do I make a packaged program available to a few testers before the rest of the company sees it?",
+      "relevant": [
+        "p36"
+      ]
+    },
+    {
+      "id": "q073",
+      "kind": "contrast",
+      "text": "I have two phones in front of me. The old one still gets every approval instantly. How can I move sign-in to the new one before trading it in?",
+      "relevant": [
+        "p01"
+      ]
+    },
+    {
+      "id": "q074",
+      "kind": "contrast",
+      "text": "It's the same phone I've always used, and the approval is there as soon as I open the app. How do I get it to alert me while locked?",
+      "relevant": [
+        "p03"
+      ]
+    },
+    {
+      "id": "q075",
+      "kind": "contrast",
+      "text": "I work here, but my phone is mine. Which Wi-Fi should I use when my work laptop is already connected and the lobby offers guest access?",
+      "relevant": [
+        "p06"
+      ]
+    },
+    {
+      "id": "q076",
+      "kind": "contrast",
+      "text": "Everyone around me is online and my staff phone connects too. Only my company laptop lost office Wi-Fi right after the wireless settings rollout. How can I refresh it?",
+      "relevant": [
+        "p05"
+      ]
+    },
+    {
+      "id": "q077",
+      "kind": "contrast",
+      "text": "The copier says my document is waiting for collection, not stuck on my computer. I forgot my card today. Can I still get the printout?",
+      "relevant": [
+        "p09"
+      ]
+    },
+    {
+      "id": "q078",
+      "kind": "contrast",
+      "text": "Coworkers are printing normally. My job is stuck at Sending on my own computer and never reaches the badge reader. How do I cancel it?",
+      "relevant": [
+        "p10"
+      ]
+    },
+    {
+      "id": "q079",
+      "kind": "contrast",
+      "text": "My headset works in the installed meeting app, but this call opened on the web and the site says microphone access is blocked. How do I enable it?",
+      "relevant": [
+        "p14"
+      ]
+    },
+    {
+      "id": "q080",
+      "kind": "contrast",
+      "text": "Remote attendees hear us clearly. How do I get their voices out of the laptop and onto the room speakers without changing the mic?",
+      "relevant": [
+        "p15"
+      ]
+    },
+    {
+      "id": "q081",
+      "kind": "contrast",
+      "text": "I deleted the whole file from our team space, not just the text inside it. Where can I recover it if there's nothing left to click?",
+      "relevant": [
+        "p18"
+      ]
+    },
+    {
+      "id": "q082",
+      "kind": "contrast",
+      "text": "The report is still in our shared folder, but I erased a section and saved. Can I get yesterday's copy back without looking in the trash?",
+      "relevant": [
+        "p19"
+      ]
+    },
+    {
+      "id": "q083",
+      "kind": "contrast",
+      "text": "I'm already allowed to read the team inbox. How do I make it appear beside my own folders in the browser without setting up another mailbox?",
+      "relevant": [
+        "p21"
+      ]
+    },
+    {
+      "id": "q084",
+      "kind": "contrast",
+      "text": "I can already open the group inbox and have send permission. Why do my manual replies show my personal address and how can I choose the team address?",
+      "relevant": [
+        "p22"
+      ]
+    },
+    {
+      "id": "q085",
+      "kind": "contrast",
+      "text": "I need to release our usual room just for Friday and book a different one for the same meeting. How do I keep later bookings unchanged?",
+      "relevant": [
+        "p25"
+      ]
+    },
+    {
+      "id": "q086",
+      "kind": "contrast",
+      "text": "The whole project has ended. How do I free every upcoming room reservation in the repeating invite while preserving the old events?",
+      "relevant": [
+        "p26"
+      ]
+    },
+    {
+      "id": "q087",
+      "kind": "contrast",
+      "text": "The VPN is connected and the portal accepts my sign-in, but the desktop never launches. The browser says it prevented another window. How can I allow it?",
+      "relevant": [
+        "p29"
+      ]
+    },
+    {
+      "id": "q088",
+      "kind": "contrast",
+      "text": "I got into my virtual desktop and worked for an hour before the screen froze. How do I return to the same session and keep my apps open?",
+      "relevant": [
+        "p31"
+      ]
+    },
+    {
+      "id": "q089",
+      "kind": "contrast",
+      "text": "I've already got the phone app. The desktop version is listed as available for my company notebook. How do I install that copy?",
+      "relevant": [
+        "p33"
+      ]
+    },
+    {
+      "id": "q090",
+      "kind": "contrast",
+      "text": "I need the laptop edition, but only the mobile version is offered. Where can an employee submit the missing program for review?",
+      "relevant": [
+        "p35"
+      ]
+    }
+  ]
+}
