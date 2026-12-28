@@ -106,10 +106,11 @@ def evaluate(dataset, bundle):
     return table, rows, {c["id"]:c["title"] for c in chunks}
 
 
-def report():
+def report(inferred=None):
     result = {"summary":{}, "titles":{}, "details":[]}
     for dataset in ("prior","new"):
-        scores = json.loads(signals.cache(dataset).read_text(encoding="utf-8"))
+        scores = inferred[dataset] if inferred is not None else json.loads(
+            signals.cache(dataset).read_text(encoding="utf-8"))
         summary, rows, titles = evaluate(dataset, scores)
         result["titles"].update(titles)
         result["summary"][dataset] = summary
@@ -117,16 +118,32 @@ def report():
     return result
 
 
+def guard(result):
+    """Protect every reference, including correct cases below the cosine threshold."""
+    for name, table in result["summary"].items():
+        metrics = table["all"]
+        failures = set(metrics["lost"]) | set(metrics["missing_evidence"])
+        require(not failures, f"Recall regression on {name}. Keep the previous results. Check {sorted(failures)}")
+
+
 def main():
     require(sys.argv[1:] in (["run"],["replay"]), "Use run or replay")
+    inferred = None
     if sys.argv[1] == "run":
         models = signals.LocalModels()
+        inferred = {}
         for dataset in ("prior", "new"):
-            signals.generate(dataset, models)
-    result = report()
+            chunks, queries = signals.corpus(dataset)
+            inferred[dataset] = signals.infer(chunks, [q["text"] for q in queries], models)
+    result = report(inferred)
     print(json.dumps({d:s["all"] for d,s in result["summary"].items()},indent=2))
-    if sys.argv[1] == "run":
+    guard(result)
+    if inferred is not None:
+        for dataset,bundle in inferred.items():
+            save(signals.cache(dataset),bundle)
         save(OUTPUT,result)
+        from .auto_view import main as render
+        render()
     else:
         require(result==json.loads(OUTPUT.read_text(encoding="utf-8")), "Replay differs from recorded run")
 

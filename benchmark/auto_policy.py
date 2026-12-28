@@ -65,6 +65,9 @@ def features(query, group, chunks, probe):
         rank += 0.012*min(3,len(anchors)) + 0.020*bool(target and target[-1] in words)
     if task == "contrast":
         rank += 0.5*(probe-dense)
+    if re.search(r"\bor\b", positive,re.I):
+        # In an explicit choice, prefer the article that discusses both options.
+        rank += .012 * len(set(terms(positive)) & words)
     # A recurring change is different from an exception affecting a single item.
     if re.search(r"\b(every|all future|from .+ on|permanently)\b",positive,re.I):
         if re.search(r"\b(one|single|individual|once)\b",title,re.I):
@@ -93,6 +96,11 @@ def gap(query, a):
     source, words = a["source"], a["words"]
     if a["dense"] < .39 and a["cross"] < 0:
         return "Neither retrieval nor passage relevance provides enough evidence."
+    if re.match(r"(?:can|could|does|is there|would|will)\b",query,re.I) and a["cross"] < -6:
+        return "The article is related, but the requested capability has weak passage support."
+    offered = re.search(r"\b(?:offer|provide|include|allow|support)s?\s+(?:an? |the )?(\w+)",query,re.I)
+    if offered and stem(offered[1].lower()) not in words and a["cross"] < 0:
+        return "No support for the requested service was found in the candidate."
     if EXPIRY.search(query) and not EXPIRY.search(source):
         return "The cited procedure does not address the requested time beyond a limit."
     # Conditions must be licensed in context. Avoid projecting a matching term
@@ -110,9 +118,14 @@ def gap(query, a):
         for match in SCOPE.finditer(query):
             if match[0].lower() not in source:
                 return "The requested setting or schedule lacks support."
-    if re.search(r"\bhow (?:many|much)\b",query,re.I) and not re.search(
-            r"\b(?:limit|maximum|up to|no more than|per day|per month)\b|[$£€]",source):
-        return "No explicit quantity or policy limit supports the request."
+    quantity = re.search(r"\bhow (?:many|much)\s+(\w+)",query,re.I)
+    if quantity:
+        unit = stem(quantity[1].lower())
+        number = r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|hundred)\b"
+        quantified = any(stem(m[1])==unit for m in re.finditer(number+r"\s+(\w+)",source))
+        if not quantified and not re.search(
+                r"\b(?:limit|maximum|up to|no more than|per day|per month)\b|[$£€]",source):
+            return "No explicit quantity or policy limit supports the request."
     # A requested field or setting should be connected to its action, not merely
     # mentioned elsewhere. Inspect the requested operation and its object together.
     request = re.match(r"how (?:do|can|could) (?:i|we) (change|modify|adjust|set|view|see|find) (.+)",query,re.I)
@@ -134,7 +147,10 @@ def gap(query, a):
         targets = terms(part)
         if targets and targets[0] in OPERATIONS and targets[0] not in words:
             return "The second operation is missing from the procedure."
-        if len(targets)>=2 and a["probe"] < .40 and (
+        # Short requests for the result or indicator of the preceding action
+        # often omit the referent. Check the complete request in those cases.
+        referential = re.match(r"(?:what\b|(?:will|does|would|is) (?:that|this|it)\b)",part,re.I)
+        if not referential and len(targets)>=2 and a["probe"] < .40 and (
                 not words.intersection(targets) or
                 (len(words.intersection(targets))<=1 and a["probe"] < .35) or
                 (targets[0] not in words and part.lower().startswith("how ")) or
