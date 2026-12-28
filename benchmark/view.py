@@ -4,18 +4,52 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).parent
+METHODS = ("bm25", "cosine", "legacy", "bounded", "article", "hybrid")
+
+
+def load_pinned(filename, digest):
+    source = (ROOT / filename).read_text(encoding="utf-8")
+    if sha256(source.encode()).hexdigest() != digest:
+        raise ValueError(f"{filename} does not match the revised benchmark results.")
+    return json.loads(source)
+
+
+def join_questions(queries, details, titles):
+    """Keep the question text and expected pages tied to the scored rankings."""
+    questions = {q["id"]: q for q in queries}
+    if (len(questions) != len(queries) or len(details) != len(queries)
+            or {row["id"] for row in details} != questions.keys()):
+        raise ValueError("Missing or duplicate benchmark questions.")
+    rows = []
+    for row in details:
+        q = questions[row["id"]]
+        if row["kind"] != q["kind"] or not q["relevant"] or not set(q["relevant"]) <= titles.keys():
+            raise ValueError(f"Invalid question metadata for {q['id']}.")
+        for method in METHODS:
+            pages = row["rankings"][method]
+            rank = next((i for i, p in enumerate(pages, 1) if p in q["relevant"]), None)
+            if (len(pages) > 10 or len(set(pages)) != len(pages) or not set(pages) <= titles.keys()
+                    or row["ranks"][method] != rank):
+                raise ValueError(f"Invalid {method} ranking for {q['id']}.")
+        rows.append({**q, "rankings": row["rankings"], "ranks": row["ranks"]})
+    return rows
 
 
 def build():
-    source = (ROOT / "fixtures.json").read_text(encoding="utf-8")
-    results = json.loads((ROOT / "results.json").read_text(encoding="utf-8"))
-    if sha256(source.encode()).hexdigest() != results["fixture_sha256"]:
-        raise ValueError("Regenerate results for the current fixture before building the viewer.")
-    fixtures = json.loads(source)
-    questions = {q["id"]: q for q in fixtures["queries"]}
+    results = json.loads((ROOT / "revised-results.json").read_text(encoding="utf-8"))
+    fixtures = load_pinned("fixtures.json", results["fixture_sha256"])
+    holdout = load_pinned("holdout.json", results["holdout_sha256"])
+    reviews = json.loads((ROOT / "miss-review.json").read_text(encoding="utf-8"))
+    titles = {p["id"]: p["title"] for p in fixtures["pages"]}
+    sets = {key: join_questions(source["queries"], results["sets"][key]["details"], titles)
+            for key, source in (("holdout", holdout), ("original", fixtures))}
+    missed = {row["id"] for row in sets["original"] if row["ranks"]["legacy"] != 1}
+    if reviews.keys() != missed or any(not isinstance(r, str) or not r.strip() for r in reviews.values()):
+        raise ValueError("Each original hybrid first-place miss needs a review.")
     data = {
-        "titles": {p["id"]: p["title"] for p in fixtures["pages"]},
-        "rows": [{**row, **questions[row["id"]]} for row in results["details"]],
+        "titles": titles,
+        "sets": sets,
+        "reviews": reviews,
         "model": results["model"],
         "chunks": results["chunks"],
         "k": results["rrf_k"],
@@ -26,107 +60,228 @@ def build():
 
 
 HTML = """<!doctype html>
-<html lang="en"><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Retrieval comparison · Synthetic benchmark</title>
+<title>Article retrieval · Synthetic benchmark</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#142f32;font:16px/1.5 system-ui,sans-serif}
-main{max-width:1070px;margin:auto;padding:32px 4vw}h1,h2,p{margin:0}
-h1{font:normal clamp(2.15rem,5vw,3.6rem)/1.2 Georgia,serif;letter-spacing:-.04em}
-h2{font-size:1.18rem}small,label,footer,#meta{font-size:.88rem;color:#465f61}
-.eyebrow{font:bold .76rem/2 monospace;text-transform:uppercase;letter-spacing:.12em;color:#006d5d}
-header{border-left:4px solid #007963;padding-left:18px;margin-bottom:24px}
-section,article{background:white;border:1px solid #d7dfd9;border-radius:14px;padding:20px}
-.flex,form{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-form{justify-content:start;margin:22px 0 12px}label{display:grid;gap:4px;font-weight:600}
-button,select{padding:8px 12px;background:white;border:1px solid #94a9a3;border-radius:7px;color:inherit;font:inherit;cursor:pointer}
-button:hover{background:#eaf6f1}:focus-visible{outline:3px solid #306bbc;outline-offset:2px}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:10px 0}
-th,td{width:25%;text-align:left;padding:9px 6px;border-bottom:1px solid #edf0ed}
-thead{font-size:.84rem;color:#465f61}td{font-weight:650}
-.track{height:6px;background:#ebefed;border-radius:5px;margin-top:4px}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f3;color:#152e35;font:16px/1.48 system-ui,sans-serif}
+main{max-width:1250px;margin:auto;padding:32px 4vw}
+h1,h2,h3,p,ol{margin:0}
+h1{font:normal clamp(2rem,4vw,3rem)/1.2 Georgia,serif;letter-spacing:-.035em;margin:4px 0 8px}
+h2{font-size:1.15rem}h3{font-size:1rem}
+small,label,details,#meta,#count,.rank{font-size:.87rem;color:#425962}
+.eyebrow{font:bold .78rem/1.4 monospace;text-transform:uppercase;letter-spacing:.12em;color:#006457}
+header{border-left:4px solid #00735f;padding-left:18px}
+section,article{background:white;border:1px solid #d4dedc;border-radius:14px;padding:20px;margin-top:16px}
+.flex,#sets,.controls,.browse{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.flex{justify-content:space-between}
+#sets{margin:22px 0 14px}
+label{display:grid;gap:4px;font-weight:600}
+button,select{padding:8px 12px;background:white;border:1px solid #8b9f9e;border-radius:7px;color:inherit;font:inherit;cursor:pointer}
+button:hover{background:#eaf6f1}button[aria-pressed=true]{color:#fff;background:#114b46;border-color:#114b46}
+#sets button{font-size:.94rem;font-weight:650}
+:focus-visible{outline:3px solid #306bbc;outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:8px 0}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #dce6e2}
+th:first-child{width:31%}td{font-weight:650;width:23%}
+thead,tfoot{font-size:.86rem;color:#425962}
+tbody th:before,.column{border-top:4px solid var(--tone)}
+tbody th:before{content:'';display:inline-block;width:15px;vertical-align:middle;margin-right:8px}
+.bm25{--tone:#4c639a}.cosine{--tone:#68409e}.legacy{--tone:#aa5722}
+.bounded{--tone:#985774}.article{--tone:#006784}.hybrid{--tone:#007562}
+tbody .hybrid{background:#eef8f4}
+.track{height:5px;background:#e1e8e6;border-radius:5px;margin-top:4px}
 .track div{height:100%;border-radius:inherit;background:var(--tone)}
-#question{font:1.35rem/1.34 Georgia,serif;margin:12px 0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 0}
-.column{border-top:4px solid var(--tone);padding-top:9px;font-size:.94rem}
-ol{padding-left:24px;margin:8px 0}li{padding:5px 3px}.hit{background:#e3f4ea;color:#125436;font-weight:650}
-footer{margin:20px 0}#example{min-width:0}#pick{max-width:100%}
-@media(max-width:690px){.grid{grid-template-columns:1fr}section,article{padding:12px}
-main{padding:20px 3vw}th,td{font-size:.85rem;padding:8px 2px}form label{flex:1}select{width:100%;min-width:0}}
-</style>
-<main>
-<header><div class="eyebrow">Synthetic benchmark · Retrieval only</div>
-<h1>Which page comes first?</h1>
-<p id="meta"></p><p>Real Dottie performance remains unevaluated.</p></header>
-<form>
-<label>Question type<select id="kind"><option value="">All types</option><option value="literal">Literal</option><option value="paraphrase">Paraphrase</option><option value="contrast">Contrast</option></select></label>
-<label>Compare against BM25<select id="method"><option value="hybrid">Hybrid</option><option value="cosine">Cosine</option></select></label>
-<label>First place<select id="change"><option value="">All outcomes</option><option value="1">Gained</option><option value="-1">Lost</option><option value="0">Unchanged</option></select></label>
-</form>
-<section><div class="flex"><h2>Retrieval scores</h2><strong id="count" role="status"></strong></div>
-<table aria-label="Scores for filtered questions"><thead><tr><th>Method</th><th>Rank 1</th><th>Top 3</th><th>MRR@10</th></tr></thead><tbody id="scores"></tbody></table>
-<small>Hits count questions with an expected page in the first one or three results.
-MRR@10 averages the reciprocal of its first rank, scoring zero for a miss.</small></section>
-<br>
+.gain{color:#006548}.loss{color:#9c2c20}
+#changes{font-size:.94rem;font-weight:600;margin:12px 0 4px}
+#question{font:1.43rem/1.36 Georgia,serif;margin:16px 0 8px}
+#review{margin-top:14px;padding:10px 14px;background:#fff6de;color:#593210;border-left:3px solid #aa5722}
+#reason{display:block;margin-top:3px}
+#lists{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}
+.column{padding-top:9px;font-size:.91rem;overflow-wrap:anywhere}
+ol{padding:0;list-style:none;margin-top:8px}
+li{display:flex;padding:7px 4px;gap:6px;border-top:1px solid #e4eae8}
+.num{flex:none;width:1.5em;text-align:center;color:#405561;font-variant-numeric:tabular-nums}
+.hit{background:#dcf4e8;color:#0b5138;font-weight:650}
+details{margin-top:12px;border-top:1px solid #dce6e2;padding-top:10px}
+summary{font-weight:650;color:#114b46;cursor:pointer}details p{margin-top:6px}
+@media(max-width:950px){#lists{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+  main{padding:20px 3vw}section,article{padding:12px}
+  #sets button,.controls label{flex:1 1 42%}
+  select,label{min-width:0;width:100%}select{padding:8px 5px}#pick{width:auto;flex:1}
+  .browse{width:100%;gap:6px}th,td{font-size:.84rem;padding:7px 3px}
+  tbody th:before{display:none}th:first-child{width:33%}#lists{grid-template-columns:1fr}
+  td small{display:block;font-size:.76rem}
+}
+@media(max-width:380px){#sets button,.controls label{flex-basis:100%}}
+</style></head>
+<body><main>
+<header><div class="eyebrow">Synthetic benchmark · Article retrieval</div>
+<h1>Which article comes first?</h1>
+<p id="meta"></p><p>This test measures retrieval only. It does not evaluate Dottie’s answers.</p>
+<p>The original formula let two weak matches outrank one strong match. The revised hybrid limits that keyword bonus and reads each short article in full.</p></header>
+<div id="sets" role="group" aria-label="Question set">
+<button data-set="holdout">Fresh holdout</button>
+<button data-set="original">Original questions</button>
+<button data-set="misses">Original hybrid misses</button>
+</div>
+<div class="controls">
+<label>Question type<select id="kind"></select></label>
+<label>Revised hybrid vs<select id="method">
+<option value="legacy">Original hybrid</option><option value="cosine">Passage cosine</option>
+<option value="bounded">Bounded hybrid</option><option value="article">Article cosine</option>
+<option value="bm25">BM25</option>
+</select></label>
+<label>Rank 1 outcome<select id="change">
+<option value="">All outcomes</option><option value="1">Gained</option><option value="-1">Lost</option>
+<option value="0">Unchanged</option><option value="miss">Revised hybrid missed</option>
+</select></label>
+</div>
+<section><div class="flex"><h2>Retrieval scores</h2><span id="count" role="status"></span></div>
+<div id="summary">
+<table aria-label="Scores and revised hybrid differences for filtered questions">
+<thead><tr><th scope="col">Method</th><th scope="col">Rank 1</th><th scope="col">Top 3</th><th scope="col">MRR@10</th></tr></thead>
+<tbody id="scores"></tbody><tfoot id="differences"></tfoot></table>
+<p id="changes"></p>
+<small>Rank 1 and Top 3 count questions with an expected article in those positions.
+MRR@10 averages the reciprocal of its first rank and counts a miss as zero.</small>
+</div>
+<details><summary>How the six methods rank articles</summary>
+<p><b>BM25</b> scores matching terms. <b>Passage cosine</b> uses the best matching passage from each article
+with <span id="model"></span>. <b>Article cosine</b> uses EmbeddingGemma on each complete short article.</p>
+<p><b>Original hybrid</b> combines the BM25 and passage cosine rankings with equal-weight reciprocal rank fusion
+(k = <span id="k"></span>). <b>Bounded hybrid</b> adds a small bonus to passage cosine.
+The bonus is 0.02 divided by the BM25 rank, or zero outside the BM25 top 10.</p>
+<p><b>Revised hybrid</b> reranks the combined top 10 lists from BM25 and passage cosine.
+It uses 75% article cosine and 25% passage cosine, then adds the same BM25 bonus.
+The revision changes the model inputs and the ranking rule, so the comparison cannot isolate the effect of fusion alone.</p>
+</details></section>
 <article id="example">
-<div class="flex"><h2>Inspect a question</h2><div>
+<div class="flex"><h2>Inspect a question</h2>
+<div class="browse">
 <button id="prev" aria-label="Previous question">←</button>
 <select id="pick" aria-label="Choose question"></select>
-<button id="next" aria-label="Next question">→</button></div></div>
-<div aria-live="polite"><p id="question"></p><p><b>Expected page</b> · <span id="expected"></span></p>
-<div class="grid" id="lists"></div></div>
+<button id="next" aria-label="Next question">→</button>
+</div>
+<select id="depth" aria-label="Candidate list depth"><option value="3">Top 3 articles</option><option value="10">Top 10 articles</option></select>
+</div>
+<div aria-live="polite"><p id="question"></p>
+<p><b>Expected article</b> · <span id="expected"></span></p>
+<small>Green shading marks the expected article in each list.</small>
+<p id="review"><b>Why the original hybrid missed rank 1</b><span id="reason"></span></p></div>
+<div id="lists"></div>
 </article>
-<footer id="foot"></footer>
 </main>
+<script id="data" type="application/json">DATA_HERE</script>
 <script>
 'use strict';
-const {titles,rows,model,chunks,k}=DATA_HERE;
 const $=id=>document.getElementById(id);
-const methods=[['bm25','BM25','#45618c'],['cosine','Cosine','#007562'],['hybrid','Hybrid','#985025']];
-const label=id=>titles[id].replaceAll('&','&amp;').replaceAll('<','&lt;');
-$('meta').textContent=rows.length+' questions · '+Object.keys(titles).length+' pages · '+chunks+' passages';
-$('foot').textContent='Cosine uses '+model+'. Hybrid combines BM25 and cosine with reciprocal rank fusion (k = '+k+'). Green shading marks expected pages in the first three results.';
-let matches=[];
+const {titles,sets,reviews,model,chunks,k}=JSON.parse($('data').textContent);
+const methods={bm25:'BM25',cosine:'Passage cosine',legacy:'Original hybrid',
+  bounded:'Bounded hybrid',article:'Article cosine',hybrid:'Revised hybrid'};
+sets.misses=sets.original.filter(row=>Object.hasOwn(reviews,row.id));
+$('meta').textContent='Both question sets use the same '+Object.keys(titles).length+' synthetic articles and '+chunks+' passages.';
+$('model').textContent=model;
+$('k').textContent=k;
+let rows=[],matches=[];
+
 function inspect(){
   const row=matches[$('pick').selectedIndex];
   if(!row)return;
   $('question').textContent=row.text;
   $('expected').textContent=row.relevant.map(id=>titles[id]).join(' or ');
-  $('lists').innerHTML=methods.map(([key,name,color])=>{
-    const rank=row.ranks[key], top=row.rankings[key].slice(0,3);
-    const items=top.map(id=>'<li class="'+(row.relevant.includes(id)?'hit':'')+'">'+label(id)+'</li>').join('');
-    return '<div class="column" style="--tone:'+color+'"><b>'+name+'</b> · '+
-      (rank?'Expected #'+rank:'Outside top 10')+(items?'<ol>'+items+'</ol>':'<p>No results</p>')+'</div>';
+  $('review').hidden=!Object.hasOwn(reviews,row.id);
+  $('reason').textContent=reviews[row.id]||'';
+  $('lists').replaceChildren();
+  for(const [key,name] of Object.entries(methods)){
+    const column=document.createElement('div');
+    column.className='column '+key;
+    const rank=row.ranks[key],top=row.rankings[key].slice(0,Number($('depth').value));
+    column.innerHTML='<h3>'+name+'</h3><p class="rank">'+
+      (rank?'Expected at #'+rank:'Outside top 10')+'</p>';
+    const list=document.createElement('ol');
+    top.forEach((id,index)=>{
+      const item=document.createElement('li'),num=document.createElement('span');
+      num.className='num';
+      num.textContent=index+1;
+      item.append(num,titles[id]);
+      if(row.relevant.includes(id))item.className='hit';
+      list.append(item);
+    });
+    column.append(top.length?list:'No results');
+    $('lists').append(column);
+  }
+}
+
+function score(){
+  const n=matches.length,stats={};
+  const cell=(value,ratio)=>'<td>'+value+'<div aria-hidden="true" class="track"><div style="width:'+
+    ratio*100+'%"></div></div></td>';
+  const hits=count=>cell(count+' <small>of '+n+'</small>',count/n);
+  $('scores').innerHTML=Object.entries(methods).map(([key,name])=>{
+    const ranks=matches.map(row=>row.ranks[key]).filter(Boolean);
+    const first=ranks.filter(r=>r===1).length,three=ranks.filter(r=>r<=3).length;
+    const mrr=ranks.reduce((sum,r)=>sum+1/r,0)/n;
+    stats[key]=[first,three,mrr];
+    return '<tr class="'+key+'"><th scope="row">'+name+'</th>'+hits(first)+hits(three)+
+      cell(mrr.toFixed(4),mrr)+'</tr>';
+  }).join('');
+  const baselines=new Set(['cosine','legacy',$('method').value]);
+  $('differences').innerHTML=[...baselines].map(key=>{
+    const cells=stats.hybrid.map((value,i)=>{
+      const diff=Number((value-stats[key][i]).toFixed(4));
+      const tone=diff>0?'gain':diff<0?'loss':'';
+      return '<td class="'+tone+'">'+(diff>0?'+':'')+(i===2?diff.toFixed(4):diff)+'</td>';
+    });
+    return '<tr><th scope="row">Revised vs '+methods[key]+'</th>'+cells.join('')+'</tr>';
   }).join('');
 }
+
 function filter(){
-  const kind=$('kind').value, change=$('change').value, method=$('method').value;
-  const delta=r=>Number(r.ranks[method]===1)-Number(r.ranks.bm25===1);
-  matches=rows.filter(r=>(!kind||r.kind===kind)&&(!change||delta(r)===Number(change)));
-  const n=matches.length;
+  const kind=$('kind').value,change=$('change').value,method=$('method').value;
+  const delta=row=>Number(row.ranks.hybrid===1)-Number(row.ranks[method]===1);
+  matches=rows.filter(row=>(!kind||row.kind===kind)&&
+    (!change||(change==='miss'?row.ranks.hybrid!==1:delta(row)===Number(change))));
+  const n=matches.length,previous=$('pick').value;
   $('count').textContent=n?n+' of '+rows.length+' questions':'No matches. Try another filter.';
-  $('scores').innerHTML=methods.map(([key,name,color])=>{
-    const ranks=matches.map(r=>r.ranks[key]).filter(Boolean);
-    const hits=max=>ranks.filter(r=>r<=max).length;
-    const mrr=ranks.reduce((sum,r)=>sum+1/r,0)/n;
-    const cell=(val,ratio)=>n?'<td>'+val+'<div aria-hidden="true" class="track"><div style="width:'+ratio*100+'%"></div></div></td>':'<td>—</td>';
-    return '<tr style="--tone:'+color+'"><th scope="row">'+name+'</th>'+
-      cell(hits(1),hits(1)/n)+cell(hits(3),hits(3)/n)+cell(mrr.toFixed(4),mrr)+'</tr>';
-  }).join('');
-  $('example').hidden=!n;
+  $('summary').hidden=$('example').hidden=!n;
   $('pick').replaceChildren(...matches.map(r=>new Option(r.id+' · '+r.kind,r.id)));
-  $('pick').selectedIndex=Math.max(0,matches.findIndex(r=>delta(r)!==0));
+  if(!n)return;
+  const gained=matches.filter(r=>delta(r)===1).length,lost=matches.filter(r=>delta(r)===-1).length;
+  $('changes').textContent='Revised hybrid vs '+methods[method]+' at rank 1 · '+
+    gained+' gained · '+lost+' lost · '+(n-gained-lost)+' unchanged';
+  score();
+  $('pick').selectedIndex=Math.max(0,matches.findIndex(r=>r.id===previous));
   inspect();
 }
+
+function selectSet(key){
+  rows=sets[key];
+  for(const button of document.querySelectorAll('[data-set]')){
+    button.setAttribute('aria-pressed',button.dataset.set===key);
+  }
+  const kinds=[...new Set(rows.map(row=>row.kind))];
+  $('kind').replaceChildren(new Option('All types',''),
+    ...kinds.map(kind=>new Option(kind[0].toUpperCase()+kind.slice(1),kind)));
+  $('change').value='';
+  filter();
+}
+for(const button of document.querySelectorAll('[data-set]')){
+  const key=button.dataset.set;
+  button.append(' · '+sets[key].length);
+  button.onclick=()=>selectSet(key);
+}
 for(const id of ['kind','method','change'])$(id).onchange=filter;
-$('pick').onchange=inspect;
+for(const id of ['pick','depth'])$(id).onchange=inspect;
 for(const [id,step] of [['prev',-1],['next',1]])$(id).onclick=()=>{
   $('pick').selectedIndex=($('pick').selectedIndex+step+matches.length)%matches.length;
   inspect();
 };
-filter();
-</script></html>"""
+selectSet('holdout');
+</script></body></html>"""
 
 
 if __name__ == "__main__":

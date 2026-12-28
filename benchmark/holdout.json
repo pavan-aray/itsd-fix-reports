@@ -1,0 +1,868 @@
+{
+  "queries": [
+    {
+      "id": "h001",
+      "kind": "literal",
+      "text": "I can still approve prompts on my old handset. How do I pair my new phone for sign-in and check that it works?",
+      "relevant": [
+        "p01"
+      ]
+    },
+    {
+      "id": "h002",
+      "kind": "paraphrase",
+      "text": "I upgraded my mobile and still have both. How do I get those 'is this you?' alerts on the one I'm keeping?",
+      "relevant": [
+        "p01"
+      ]
+    },
+    {
+      "id": "h003",
+      "kind": "contrast",
+      "text": "I'm trading in my phone tomorrow and can still verify logins on it. When is it safe to remove it from my account?",
+      "relevant": [
+        "p01"
+      ]
+    },
+    {
+      "id": "h004",
+      "kind": "literal",
+      "text": "My only enrolled phone is missing. How do I get help from the sign-in screen if I have no other verification method?",
+      "relevant": [
+        "p02"
+      ]
+    },
+    {
+      "id": "h005",
+      "kind": "paraphrase",
+      "text": "I lost my mobile and now I'm locked out of work. How can I get back in when there's no backup way to prove it's me?",
+      "relevant": [
+        "p02"
+      ]
+    },
+    {
+      "id": "h006",
+      "kind": "contrast",
+      "text": "I have a new phone but the old one was stolen and that was my only way to approve a login. Who can help me start over?",
+      "relevant": [
+        "p02"
+      ]
+    },
+    {
+      "id": "h007",
+      "kind": "literal",
+      "text": "My approval prompts only appear when I open the verification app. What phone settings should I check?",
+      "relevant": [
+        "p03"
+      ]
+    },
+    {
+      "id": "h008",
+      "kind": "paraphrase",
+      "text": "Why does my mobile stay silent while it's locked and then show all the login alerts at once when I go into the app?",
+      "relevant": [
+        "p03"
+      ]
+    },
+    {
+      "id": "h009",
+      "kind": "contrast",
+      "text": "I'm still using the same phone and I can approve requests if the app is open. How can I test if they come through with the screen off?",
+      "relevant": [
+        "p03"
+      ]
+    },
+    {
+      "id": "h010",
+      "kind": "literal",
+      "text": "As an identity technician, what should I review if enrollment inventory shows two active entries for the same repaired handset?",
+      "relevant": [
+        "p04"
+      ]
+    },
+    {
+      "id": "h011",
+      "kind": "paraphrase",
+      "text": "The repair shop returned one mobile to a staff member, but our records now show it twice. How do we clean that up?",
+      "relevant": [
+        "p04"
+      ]
+    },
+    {
+      "id": "h012",
+      "kind": "contrast",
+      "text": "I'm reviewing sign-in devices for an employee with two phones who just had one repaired. How do I tell which of the three registrations we should keep?",
+      "relevant": [
+        "p04"
+      ]
+    },
+    {
+      "id": "h013",
+      "kind": "literal",
+      "text": "Our managed notebook keeps trying to join staff Wi-Fi since the wireless profile rollout. How can I refresh its configuration?",
+      "relevant": [
+        "p05"
+      ]
+    },
+    {
+      "id": "h014",
+      "kind": "paraphrase",
+      "text": "IT pushed out new settings and now my work laptop just spins when I try to get online wirelessly in the office. How can I fix it?",
+      "relevant": [
+        "p05"
+      ]
+    },
+    {
+      "id": "h015",
+      "kind": "contrast",
+      "text": "Only my company laptop stopped connecting to the office Wi-Fi after the update. My phone and my coworkers' machines are fine. What should I try?",
+      "relevant": [
+        "p05"
+      ]
+    },
+    {
+      "id": "h016",
+      "kind": "literal",
+      "text": "How do I sign in to the employee mobile network on my personal handset and check the connection?",
+      "relevant": [
+        "p06"
+      ]
+    },
+    {
+      "id": "h017",
+      "kind": "paraphrase",
+      "text": "Can I get my own cell onto the office Wi-Fi for work, and how do I know it's actually using it?",
+      "relevant": [
+        "p06"
+      ]
+    },
+    {
+      "id": "h018",
+      "kind": "contrast",
+      "text": "I'm on staff but I bought this phone myself. Which Wi-Fi do I join, and how do I make sure I can read our internal notices?",
+      "relevant": [
+        "p06"
+      ]
+    },
+    {
+      "id": "h019",
+      "kind": "literal",
+      "text": "What details do I need for a guest wireless access request for someone visiting our building?",
+      "relevant": [
+        "p07"
+      ]
+    },
+    {
+      "id": "h020",
+      "kind": "paraphrase",
+      "text": "A supplier's spending the afternoon with us. How do I arrange internet for them just while they're here?",
+      "relevant": [
+        "p07"
+      ]
+    },
+    {
+      "id": "h021",
+      "kind": "contrast",
+      "text": "I'm hosting an outside consultant for a day. How do I get them on Wi-Fi and when will their access run out?",
+      "relevant": [
+        "p07"
+      ]
+    },
+    {
+      "id": "h022",
+      "kind": "literal",
+      "text": "Several laptops and phones lost wireless coverage in one desk row. What should network support record and check before assignment?",
+      "relevant": [
+        "p08"
+      ]
+    },
+    {
+      "id": "h023",
+      "kind": "paraphrase",
+      "text": "Everyone at one bank of desks dropped off Wi-Fi at once. I'm on help desk duty. How do I investigate and who should get the ticket?",
+      "relevant": [
+        "p08"
+      ]
+    },
+    {
+      "id": "h024",
+      "kind": "contrast",
+      "text": "The next zone is online but even personal phones have lost Wi-Fi in this part of the floor. As the network tech, how do I narrow down the cause?",
+      "relevant": [
+        "p08"
+      ]
+    },
+    {
+      "id": "h025",
+      "kind": "literal",
+      "text": "I left my badge at home. How do I collect a document from Held jobs at the secure printer?",
+      "relevant": [
+        "p09"
+      ]
+    },
+    {
+      "id": "h026",
+      "kind": "paraphrase",
+      "text": "I'm standing at the copier and just realized I forgot my swipe card. Can I still pick up the pages I sent?",
+      "relevant": [
+        "p09"
+      ]
+    },
+    {
+      "id": "h027",
+      "kind": "contrast",
+      "text": "The file is already waiting at the printer, but I have only my company phone and no badge. How do I get my copy out?",
+      "relevant": [
+        "p09"
+      ]
+    },
+    {
+      "id": "h028",
+      "kind": "literal",
+      "text": "One document in my printer queue stays at Sending and blocks everything behind it. How can I clear it and retry?",
+      "relevant": [
+        "p10"
+      ]
+    },
+    {
+      "id": "h029",
+      "kind": "paraphrase",
+      "text": "My laptop won't finish sending a report to the copier and now nothing else I send gets through. How do I get that report out of the way?",
+      "relevant": [
+        "p10"
+      ]
+    },
+    {
+      "id": "h030",
+      "kind": "contrast",
+      "text": "Other people can print to this machine. What do I tell support if my own file is still in the computer's queue after I tried to cancel it?",
+      "relevant": [
+        "p10"
+      ]
+    },
+    {
+      "id": "h031",
+      "kind": "literal",
+      "text": "Which binding edge in the print layout should I use for a two-sided portrait document bound on the left?",
+      "relevant": [
+        "p11"
+      ]
+    },
+    {
+      "id": "h032",
+      "kind": "paraphrase",
+      "text": "The back of every sheet comes out upside down when I turn the page sideways like a paperback. How do I fix that?",
+      "relevant": [
+        "p11"
+      ]
+    },
+    {
+      "id": "h033",
+      "kind": "contrast",
+      "text": "I want to print on both sides and flip from right to left. How can I check the orientation before I print the whole report?",
+      "relevant": [
+        "p11"
+      ]
+    },
+    {
+      "id": "h034",
+      "kind": "literal",
+      "text": "I'm the print service operator. What must I verify before restarting a server queue on a maintenance hold?",
+      "relevant": [
+        "p12"
+      ]
+    },
+    {
+      "id": "h035",
+      "kind": "paraphrase",
+      "text": "We've finished servicing the printer but the whole team's documents are still waiting. How do I get them moving again from the admin side?",
+      "relevant": [
+        "p12"
+      ]
+    },
+    {
+      "id": "h036",
+      "kind": "contrast",
+      "text": "Several employees' jobs are backed up on the same server after maintenance. As the operator, how do I confirm service is restored before closing the ticket?",
+      "relevant": [
+        "p12"
+      ]
+    },
+    {
+      "id": "h037",
+      "kind": "literal",
+      "text": "How do I set the headset as my input in the installed meeting client and check the microphone level?",
+      "relevant": [
+        "p13"
+      ]
+    },
+    {
+      "id": "h038",
+      "kind": "paraphrase",
+      "text": "I joined a call from the program on my computer. I can hear everybody but they can't hear me through my headset. What can I try?",
+      "relevant": [
+        "p13"
+      ]
+    },
+    {
+      "id": "h039",
+      "kind": "contrast",
+      "text": "My headset mic works on web calls, but the desktop app picks up the laptop mic instead. How can I switch it and test before I rejoin?",
+      "relevant": [
+        "p13"
+      ]
+    },
+    {
+      "id": "h040",
+      "kind": "literal",
+      "text": "My web meeting says audio capture is blocked. How do I fix microphone permissions for that site?",
+      "relevant": [
+        "p14"
+      ]
+    },
+    {
+      "id": "h041",
+      "kind": "paraphrase",
+      "text": "I clicked no when the call page asked to use my mic and now nobody can hear me. Can I undo that just for this website?",
+      "relevant": [
+        "p14"
+      ]
+    },
+    {
+      "id": "h042",
+      "kind": "contrast",
+      "text": "My mic works in the installed app. How can I get past the access denied warning when I join the same call in a browser tab?",
+      "relevant": [
+        "p14"
+      ]
+    },
+    {
+      "id": "h043",
+      "kind": "literal",
+      "text": "After connecting the room display, how do I change the meeting's speaker output and check the volume?",
+      "relevant": [
+        "p15"
+      ]
+    },
+    {
+      "id": "h044",
+      "kind": "paraphrase",
+      "text": "Everyone around the table is straining to hear the call because the voices are coming out of my little laptop. How can I play them over the big sound system?",
+      "relevant": [
+        "p15"
+      ]
+    },
+    {
+      "id": "h045",
+      "kind": "contrast",
+      "text": "The remote attendees hear us fine, but their voices are coming from my computer. How do I use the room speakers without messing up our mic?",
+      "relevant": [
+        "p15"
+      ]
+    },
+    {
+      "id": "h046",
+      "kind": "literal",
+      "text": "The room touch controller says Disconnected and Join is unavailable. What should AV support check in the management dashboard?",
+      "relevant": [
+        "p16"
+      ]
+    },
+    {
+      "id": "h047",
+      "kind": "paraphrase",
+      "text": "I'm covering AV. The fixed panel on the table won't let anyone start the call and looks like it's lost its connection. What do I do next?",
+      "relevant": [
+        "p16"
+      ]
+    },
+    {
+      "id": "h048",
+      "kind": "contrast",
+      "text": "The conference room computer is online but the built-in touch panel is disconnected. As a support tech, who do I assign this to and what details do they need?",
+      "relevant": [
+        "p16"
+      ]
+    },
+    {
+      "id": "h049",
+      "kind": "literal",
+      "text": "I can see files in a shared folder but can't save changes. Which access level should I request and how?",
+      "relevant": [
+        "p17"
+      ]
+    },
+    {
+      "id": "h050",
+      "kind": "paraphrase",
+      "text": "Our team's directory lets me look at everything but won't let me add my work. How do I get permission to put files there?",
+      "relevant": [
+        "p17"
+      ]
+    },
+    {
+      "id": "h051",
+      "kind": "contrast",
+      "text": "I'm a viewer and need to upload new files to a coworker's folder. How do I ask for that and tell when the permission has taken effect?",
+      "relevant": [
+        "p17"
+      ]
+    },
+    {
+      "id": "h052",
+      "kind": "literal",
+      "text": "I deleted a file from our shared workspace. How can I use the removal date to find it and get it back in the right folder?",
+      "relevant": [
+        "p18"
+      ]
+    },
+    {
+      "id": "h053",
+      "kind": "paraphrase",
+      "text": "I accidentally trashed a report the whole team uses yesterday. How can I put it back where everyone expects to find it?",
+      "relevant": [
+        "p18"
+      ]
+    },
+    {
+      "id": "h054",
+      "kind": "contrast",
+      "text": "A coworker deleted our document, so it's gone from the shared folder entirely. How do I bring it back and who can help if it's too old?",
+      "relevant": [
+        "p18"
+      ]
+    },
+    {
+      "id": "h055",
+      "kind": "literal",
+      "text": "How do I preview a saved revision in Version history and bring back the contents from before my last edits?",
+      "relevant": [
+        "p19"
+      ]
+    },
+    {
+      "id": "h056",
+      "kind": "paraphrase",
+      "text": "I saved over the good draft with a bunch of bad changes. Can I roll it back and still keep a copy of what I have now?",
+      "relevant": [
+        "p19"
+      ]
+    },
+    {
+      "id": "h057",
+      "kind": "contrast",
+      "text": "Our file is still in the folder and opens fine, but someone replaced the text. How do I put yesterday's draft back in place?",
+      "relevant": [
+        "p19"
+      ]
+    },
+    {
+      "id": "h058",
+      "kind": "literal",
+      "text": "As a storage administrator, how should I handle the ownership review for a team folder whose sole owner left the company?",
+      "relevant": [
+        "p20"
+      ]
+    },
+    {
+      "id": "h059",
+      "kind": "paraphrase",
+      "text": "I'm on the file services team. The only person in charge of this directory quit. How do I hand it over to their replacement?",
+      "relevant": [
+        "p20"
+      ]
+    },
+    {
+      "id": "h060",
+      "kind": "contrast",
+      "text": "The person who used to approve folder access has left. As the admin, how do I redirect those requests to their successor without disrupting current contributors?",
+      "relevant": [
+        "p20"
+      ]
+    },
+    {
+      "id": "h061",
+      "kind": "literal",
+      "text": "I have approved membership in a shared mailbox. How can I make its inbox appear in the webmail folder list?",
+      "relevant": [
+        "p21"
+      ]
+    },
+    {
+      "id": "h062",
+      "kind": "paraphrase",
+      "text": "I've just been added to our team's email account but can't see its messages when I check mail online. Where do I bring it up?",
+      "relevant": [
+        "p21"
+      ]
+    },
+    {
+      "id": "h063",
+      "kind": "contrast",
+      "text": "Our group inbox already exists and I have permission to read it. How do I see it separately from my own mail in the browser?",
+      "relevant": [
+        "p21"
+      ]
+    },
+    {
+      "id": "h064",
+      "kind": "literal",
+      "text": "I have send-as permission for the team inbox. How do I set the From field when replying to a message?",
+      "relevant": [
+        "p22"
+      ]
+    },
+    {
+      "id": "h065",
+      "kind": "paraphrase",
+      "text": "A customer wrote to our group. How do I answer so they see our department's name instead of mine?",
+      "relevant": [
+        "p22"
+      ]
+    },
+    {
+      "id": "h066",
+      "kind": "contrast",
+      "text": "I can already read mail in the shared inbox. When I reply, how can I check it's going out under the team address before I hit send?",
+      "relevant": [
+        "p22"
+      ]
+    },
+    {
+      "id": "h067",
+      "kind": "literal",
+      "text": "How do I set a time range and audience for automatic replies in my own mailbox?",
+      "relevant": [
+        "p23"
+      ]
+    },
+    {
+      "id": "h068",
+      "kind": "paraphrase",
+      "text": "I'm going on vacation next week. Can my email tell people when I'm back and stop doing it when I return?",
+      "relevant": [
+        "p23"
+      ]
+    },
+    {
+      "id": "h069",
+      "kind": "contrast",
+      "text": "I want an out-of-office message only on my individual account while I'm away. How do I schedule it and what should I include?",
+      "relevant": [
+        "p23"
+      ]
+    },
+    {
+      "id": "h070",
+      "kind": "literal",
+      "text": "As a messaging administrator, what checks do I need before creating a shared mailbox and how do I verify delivery?",
+      "relevant": [
+        "p24"
+      ]
+    },
+    {
+      "id": "h071",
+      "kind": "paraphrase",
+      "text": "Our mail team got the go-ahead to set up a brand new group inbox. How do I get everyone on it and confirm it's working?",
+      "relevant": [
+        "p24"
+      ]
+    },
+    {
+      "id": "h072",
+      "kind": "contrast",
+      "text": "The department doesn't have an inbox yet. I'm the admin handling the approved creation ticket. How do I check the proposed address and what evidence do I record before closing?",
+      "relevant": [
+        "p24"
+      ]
+    },
+    {
+      "id": "h073",
+      "kind": "literal",
+      "text": "As organizer, how can I update the room on one date in a meeting series and notify the guests?",
+      "relevant": [
+        "p25"
+      ]
+    },
+    {
+      "id": "h074",
+      "kind": "paraphrase",
+      "text": "We need to hold next Tuesday's weekly check-in somewhere else at the usual time. How do I send the new location just for that week?",
+      "relevant": [
+        "p25"
+      ]
+    },
+    {
+      "id": "h075",
+      "kind": "contrast",
+      "text": "I'm keeping every date on the recurring invite, but our usual room is unavailable tomorrow. How do I move tomorrow's session and verify the rest are unchanged?",
+      "relevant": [
+        "p25"
+      ]
+    },
+    {
+      "id": "h076",
+      "kind": "literal",
+      "text": "As organizer, how do I end a repeating calendar event and release the rooms while keeping past entries?",
+      "relevant": [
+        "p26"
+      ]
+    },
+    {
+      "id": "h077",
+      "kind": "paraphrase",
+      "text": "Our weekly catch-up is done for good after Friday. How do I clear the later invites off everyone's calendars without losing the old ones?",
+      "relevant": [
+        "p26"
+      ]
+    },
+    {
+      "id": "h078",
+      "kind": "contrast",
+      "text": "I booked the same room every Monday for the whole year. We're stopping the meetings next month. How do I remove all the dates from then onward and free up the space?",
+      "relevant": [
+        "p26"
+      ]
+    },
+    {
+      "id": "h079",
+      "kind": "literal",
+      "text": "How can I filter the booking panel by minimum capacity and hearing loop availability for my meeting?",
+      "relevant": [
+        "p27"
+      ]
+    },
+    {
+      "id": "h080",
+      "kind": "paraphrase",
+      "text": "One of my guests uses a hearing aid with a loop setting. Where can we meet so they can listen and all twelve of us can sit down?",
+      "relevant": [
+        "p27"
+      ]
+    },
+    {
+      "id": "h081",
+      "kind": "contrast",
+      "text": "I'm booking a space for eight and need a hearing loop. How can I check both the seating and where the listening area is before I invite people?",
+      "relevant": [
+        "p27"
+      ]
+    },
+    {
+      "id": "h082",
+      "kind": "literal",
+      "text": "I'm a room directory admin. How do I update the capacity field after a layout change and verify the headcount filter?",
+      "relevant": [
+        "p28"
+      ]
+    },
+    {
+      "id": "h083",
+      "kind": "paraphrase",
+      "text": "Facilities took out half the chairs but our booking tool still says twenty people will fit. I maintain the listings. How do I fix that?",
+      "relevant": [
+        "p28"
+      ]
+    },
+    {
+      "id": "h084",
+      "kind": "contrast",
+      "text": "Several organizers see the same incorrect seat count when searching for space. As the room admin, what approval do I need to change the listing for everyone?",
+      "relevant": [
+        "p28"
+      ]
+    },
+    {
+      "id": "h085",
+      "kind": "literal",
+      "text": "The remote work portal shows a blocked window icon in the address bar when I launch a desktop. How can I get it to open?",
+      "relevant": [
+        "p29"
+      ]
+    },
+    {
+      "id": "h086",
+      "kind": "paraphrase",
+      "text": "I click my virtual PC on the website and nothing happens except a little warning near the URL. How can I get the session to appear?",
+      "relevant": [
+        "p29"
+      ]
+    },
+    {
+      "id": "h087",
+      "kind": "contrast",
+      "text": "I can pick a remote desktop in the browser, but the new window gets blocked before I can start work. How do I fix this for just that site?",
+      "relevant": [
+        "p29"
+      ]
+    },
+    {
+      "id": "h088",
+      "kind": "literal",
+      "text": "My work VPN profile still uses the previous password after a change. How do I get the client to prompt me again?",
+      "relevant": [
+        "p30"
+      ]
+    },
+    {
+      "id": "h089",
+      "kind": "paraphrase",
+      "text": "I changed my login yesterday and now the company laptop keeps trying the old details when I connect to the office from home. How do I make it ask again?",
+      "relevant": [
+        "p30"
+      ]
+    },
+    {
+      "id": "h090",
+      "kind": "contrast",
+      "text": "I can sign in to websites with my new password, but the VPN app on my work notebook won't connect. How do I replace the credentials it remembers?",
+      "relevant": [
+        "p30"
+      ]
+    },
+    {
+      "id": "h091",
+      "kind": "literal",
+      "text": "My remote session has stopped responding. How do I get back to that desktop and preserve open applications?",
+      "relevant": [
+        "p31"
+      ]
+    },
+    {
+      "id": "h092",
+      "kind": "paraphrase",
+      "text": "My work PC in the cloud just hung halfway through a report. How can I get back in without losing what I was working on?",
+      "relevant": [
+        "p31"
+      ]
+    },
+    {
+      "id": "h093",
+      "kind": "contrast",
+      "text": "The portal launched my session fine and my local laptop still responds, but the remote screen is stuck. How do I return to that same session with my files open?",
+      "relevant": [
+        "p31"
+      ]
+    },
+    {
+      "id": "h094",
+      "kind": "literal",
+      "text": "Multiple users in one pool see 'No desktops available'. What should I check in the broker dashboard as a virtual desktop operator?",
+      "relevant": [
+        "p32"
+      ]
+    },
+    {
+      "id": "h095",
+      "kind": "paraphrase",
+      "text": "I'm on support and a whole group can't get a virtual PC since last night's maintenance. The system says they're all taken. Where do I start?",
+      "relevant": [
+        "p32"
+      ]
+    },
+    {
+      "id": "h096",
+      "kind": "contrast",
+      "text": "A group of employees can't start new remote desktops in the same pool after maintenance. As the operator, what capacity checks should I do and what do I pass along when escalating?",
+      "relevant": [
+        "p32"
+      ]
+    },
+    {
+      "id": "h097",
+      "kind": "literal",
+      "text": "How do I install the laptop edition of a listed program from the desktop software catalog and tell when it's ready?",
+      "relevant": [
+        "p33"
+      ]
+    },
+    {
+      "id": "h098",
+      "kind": "paraphrase",
+      "text": "IT already offers the tool I need. How do I put it on my work notebook and where do I start it once it's ready?",
+      "relevant": [
+        "p33"
+      ]
+    },
+    {
+      "id": "h099",
+      "kind": "contrast",
+      "text": "I can see the approved program in the catalog on my company computer. There are multiple editions. Which one do I choose for my laptop and what do I do during setup?",
+      "relevant": [
+        "p33"
+      ]
+    },
+    {
+      "id": "h100",
+      "kind": "literal",
+      "text": "How do I download an approved mobile app from the managed store and find its icon afterwards?",
+      "relevant": [
+        "p34"
+      ]
+    },
+    {
+      "id": "h101",
+      "kind": "paraphrase",
+      "text": "Work gave me a new phone. How do I get one of the tools our company offers onto it and where will it show up?",
+      "relevant": [
+        "p34"
+      ]
+    },
+    {
+      "id": "h102",
+      "kind": "contrast",
+      "text": "I've already got this program on my laptop. How do I add the mobile version on my company-issued handset and make sure the download finishes?",
+      "relevant": [
+        "p34"
+      ]
+    },
+    {
+      "id": "h103",
+      "kind": "literal",
+      "text": "The program I need isn't in the desktop catalog. What details should I submit for software review and how do I track it?",
+      "relevant": [
+        "p35"
+      ]
+    },
+    {
+      "id": "h104",
+      "kind": "paraphrase",
+      "text": "My team needs a tool that IT doesn't offer yet for our work notebooks. How do I ask them to consider it and check on their decision?",
+      "relevant": [
+        "p35"
+      ]
+    },
+    {
+      "id": "h105",
+      "kind": "contrast",
+      "text": "I'm an employee trying to get a program for several laptop users. It isn't listed anywhere in our software catalog. How do I start the approval process for it?",
+      "relevant": [
+        "p35"
+      ]
+    },
+    {
+      "id": "h106",
+      "kind": "literal",
+      "text": "As a desktop deployment technician, how do I assign an approved build to the pilot group and validate the installation?",
+      "relevant": [
+        "p36"
+      ]
+    },
+    {
+      "id": "h107",
+      "kind": "paraphrase",
+      "text": "I'm rolling out a new program to a handful of testers on work laptops. How do I make sure everyone else can't get it yet?",
+      "relevant": [
+        "p36"
+      ]
+    },
+    {
+      "id": "h108",
+      "kind": "contrast",
+      "text": "The software has already passed review. As the deployment tech, how do I make it available just to pilot users and what should I record before a wider release?",
+      "relevant": [
+        "p36"
+      ]
+    }
+  ]
+}
