@@ -13,6 +13,8 @@ from .long_eval import CALIBRATION, ROOT, fixtures, lexical, require
 from .verify_run import FRESH, pinned, save
 
 NEW = "831989b393120a07aab905015771272837bb1d1508cb459d70a386961abd086d"
+TRANSFER = "896245798586dbae983c57ae931bf4d18a4ae966e359fb5628c66eb63dd9ebba"
+DATASETS = ("prior","new","transfer")
 MODELS = ROOT / ".models" / "qnli-electra"
 DIGESTS = {
     "tokenizer.json":"d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
@@ -30,10 +32,16 @@ def corpus(dataset):
     if dataset == "prior":
         queries = prior
     else:
-        require(dataset == "new", "Unknown dataset")
+        require(dataset in DATASETS, "Unknown dataset")
         fresh = pinned("auto-holdout.json", NEW)
+        page_count = 6
+        if dataset == "transfer":
+            pages.extend(fresh["pages"])
+            prior.extend(fresh["queries"])
+            fresh = pinned("auto-transfer.json", TRANSFER)
+            page_count = 4
         kinds = ("direct","contrast","compound","paraphrase","near","partial")
-        require(len(fresh["pages"]) == 6 and Counter((q["source"],q["kind"]) for q in fresh["queries"])
+        require(len(fresh["pages"]) == page_count and Counter((q["source"],q["kind"]) for q in fresh["queries"])
                 == Counter((p["id"], k) for p in fresh["pages"] for k in kinds), "Unbalanced holdout")
         pages.extend(fresh["pages"])
         queries = fresh["queries"]
@@ -165,5 +173,5 @@ def generate(dataset, models):
 
 
 if __name__ == "__main__":
-    require(sys.argv[1:] in (["prior"],["new"]), "Use prior or new")
+    require(len(sys.argv)==2 and sys.argv[1] in DATASETS, "Use prior, new or transfer")
     generate(sys.argv[1],LocalModels())

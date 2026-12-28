@@ -108,7 +108,7 @@ def evaluate(dataset, bundle):
 
 def report(inferred=None):
     result = {"summary":{}, "titles":{}, "details":[]}
-    for dataset in ("prior","new"):
+    for dataset in signals.DATASETS:
         scores = inferred[dataset] if inferred is not None else json.loads(
             signals.cache(dataset).read_text(encoding="utf-8"))
         summary, rows, titles = evaluate(dataset, scores)
@@ -127,12 +127,12 @@ def guard(result):
 
 
 def main():
-    require(sys.argv[1:] in (["run"],["replay"]), "Use run or replay")
+    require(sys.argv[1:] in (["run"],["score"],["replay"]), "Use run, score or replay")
     inferred = None
     if sys.argv[1] == "run":
         models = signals.LocalModels()
         inferred = {}
-        for dataset in ("prior", "new"):
+        for dataset in signals.DATASETS:
             chunks, queries = signals.corpus(dataset)
             inferred[dataset] = signals.infer(chunks, [q["text"] for q in queries], models)
     result = report(inferred)
@@ -141,6 +141,7 @@ def main():
     if inferred is not None:
         for dataset,bundle in inferred.items():
             save(signals.cache(dataset),bundle)
+    if sys.argv[1] != "replay":
         save(OUTPUT,result)
         from .auto_view import main as render
         render()

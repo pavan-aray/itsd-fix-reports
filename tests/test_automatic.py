@@ -1,0 +1,131 @@
+"""Exercise the automatic decision path using only synthetic numeric model outputs."""
+
+import json
+from copy import deepcopy
+from pathlib import Path
+from unittest import TestCase
+from unittest.mock import patch
+
+from benchmark import auto_signals as signals, auto_view, automatic as auto
+from benchmark import auto_policy as policy
+
+
+class ValidationTest(TestCase):
+    def setUp(self):
+        self.chunks = [{"id":p} for p in ("a","b") for _ in range(3)]
+        self.pair = [[[0,.8,2.,1.],[1,.6,2.],[2,.4,-1.]], [[3,.6,0.,-1.],[4,.4,1.],[5,.3,-2.]]]
+
+    def test_bounded_and_disjoint_evidence(self):
+        auto.checked_chunks(self.chunks,self.pair)
+        for i, j, wrong in [(0,0,4), (0,0,-1), (0,1,float("nan")), (1,2,float("inf")),
+                            (0,1,2.), (0,1,.3), (2,0,1)]:
+            bad = deepcopy(self.pair)
+            bad[0][i][j] = wrong
+            with self.assertRaises(ValueError):
+                auto.checked_chunks(self.chunks,bad)
+        with self.assertRaises(ValueError):
+            auto.checked_chunks(self.chunks,[self.pair[0],self.pair[0]])
+
+    def test_scores_cannot_move_between_sources_or_questions(self):
+        base = signals.identity(self.chunks, ["question"])
+        self.assertNotEqual(base,signals.identity(self.chunks, ["other question"]))
+        self.assertNotEqual(base,signals.identity(self.chunks[::-1], ["question"]))
+        with self.assertRaisesRegex(ValueError,"different source"):
+            auto.evaluate("prior",{"identity":"bogus","features":[]})
+
+    def test_only_pinned_fixtures_are_accepted(self):
+        with self.assertRaises(ValueError):
+            signals.corpus("live")
+        with patch.object(Path,"read_text",return_value="{}"), self.assertRaises(ValueError):
+            signals.corpus("prior")
+
+    def test_lost_and_regained_are_counted_independently(self):
+        rows = [dict(id="old",before="a",after=None,expected="a",hit=False,candidates=["a","b"]),
+                dict(id="new",before=None,after="a",expected="a",hit=True,candidates=["a","b"]),
+                dict(id="bad",before=None,after="b",expected=None,hit=False,candidates=["a","b"])]
+        result = auto.summarize(rows)
+        self.assertEqual(result["before"]["correct"],result["after"]["correct"])
+        self.assertEqual(result["lost"],["old"])
+        self.assertEqual(result["recovered"],["new"])
+        self.assertEqual(result["unsupported_passed"],["bad"])
+
+    def test_unsupported_action_cannot_ride_on_a_strong_score(self):
+        chunks = [dict(c, title="Inventory", heading="Inspections",
+                       text="Open Inventory to check the device owner.") for c in self.chunks]
+        for question in ("How do I export the inventory to another site?",
+                         "How do I check a device and how do I download the entire inventory?"):
+            decision = policy.verify(question,self.pair,chunks,[.3,.2])
+            self.assertIsNone(decision["page"])
+            self.assertTrue(decision["sections"])
+        good = policy.verify("How do I check the device owner?",self.pair,chunks)
+        self.assertEqual(good["page"],"a")
+
+    def test_missing_clause_and_contrast_are_independent_signals(self):
+        self.assertEqual(signals.focus("How do I print at work instead of at home?"),
+                         ("contrast","How do I print at work?"))
+        self.assertEqual(signals.focus("Where is my plan and can I change the owner?"),
+                         ("additional","can I change the owner?"))
+        self.assertEqual(signals.focus("Can I change the owner?"),("",""))
+
+    def test_recall_gate_blocks_replacement_for_any_reference_loss(self):
+        for field in ("lost","missing_evidence"):
+            values = {"lost":[],"missing_evidence":[]}
+            values[field].append("sample")
+            with self.assertRaisesRegex(ValueError,"sample"):
+                auto.guard({"summary":{"test":{"all":values}}})
+
+
+class AutoReplayTest(TestCase):
+    def test_full_command_scores_all_sources_then_saves_without_review(self):
+        def local_scores(chunks, texts, models):
+            ds = {180:"prior",36:"new",24:"transfer"}[len(texts)]
+            self.assertTrue(all(type(t) is str for t in texts))
+            return json.loads(signals.cache(ds).read_text(encoding="utf-8"))
+
+        with patch.object(auto.sys, "argv", ["automatic", "run"]), patch.object(
+                signals, "LocalModels"), patch.object(signals, "infer", side_effect=local_scores) as infer, \
+                patch.object(auto,"save") as save, patch.object(auto_view,"main") as view, patch("builtins.print"):
+            auto.main()
+        self.assertEqual(infer.call_count, 3)
+        self.assertEqual(save.call_args.args[0],auto.OUTPUT)
+        self.assertEqual(save.call_args.args[1],json.loads(auto.OUTPUT.read_text(encoding="utf-8")))
+        view.assert_called_once()
+
+    def test_full_replay_does_not_load_external_reviews_or_invoke_models(self):
+        read = Path.read_text
+
+        def without_reviews(path,*args,**kwargs):
+            if path.name.startswith("verification-") and path.name != "verification-holdout.json":
+                raise AssertionError(path.name)
+            if path.name in ("extractive-scores.json","long-results.json") or ".review" in path.parts:
+                raise AssertionError(path.name)
+            return read(path,*args,**kwargs)
+
+        with patch.object(Path,"read_text",without_reviews), patch.object(
+                signals,"LocalModels",side_effect=AssertionError), patch.object(
+                signals.h,"local_request",side_effect=AssertionError):
+            results = auto.report()
+        self.assertEqual(results,json.loads(auto.OUTPUT.read_text(encoding="utf-8")))
+        self.assertEqual(len({r["id"] for r in results["details"]}),240)
+        for subset, size, valid in (("prior",180,120), ("new",36,24), ("transfer",24,16)):
+            table = results["summary"][subset]["all"]
+            self.assertEqual(table["answerable"],valid)
+            self.assertEqual(table["unsupported"],size-valid)
+            self.assertEqual(table["retained"]+len(table["lost"]),table["before"]["correct"])
+            self.assertEqual(table["retained"]+len(table["recovered"]),table["after"]["correct"])
+            self.assertEqual(table["reference_hits"]+len(table["missing_evidence"]),valid)
+            self.assertEqual(table["lost"],[])
+            self.assertEqual(table["reference_hits"],valid)
+            self.assertEqual(table["after"]["correct"],valid)
+            self.assertLessEqual(table["after"]["unsupported_returns"],int(subset=="transfer"))
+            self.assertEqual(table["after"]["unsupported_returns"]+table["after"]["rejected"],size-valid)
+        self.assertEqual(results["summary"]["prior"]["all"]["before"],
+                         {"correct":111, "wrong":4, "held":5, "unsupported_returns":45,"rejected":15})
+
+    def test_safe_viewer_matches_results(self):
+        with patch.object(Path,"write_text") as write, patch("builtins.print"):
+            auto_view.main()
+        rendered = write.call_args.args[0]
+        self.assertIn("default-src 'none'",rendered)
+        self.assertNotIn('https://',rendered)
+        self.assertEqual(rendered,(auto.ROOT/"automatic.html").read_text(encoding="utf-8"))

@@ -4,7 +4,7 @@ The connected Monday job [refreshes Confluence](connectors/kb-monitor.md) before
 
 The [private knowledge review](connectors/README.md) reuses that index after draft verification. The separate [synthetic retrieval benchmark](benchmark/README.md) compares BM25, cosine search and hybrid retrieval in a local Qdrant database. Only the fictional test corpus enters the embedding model.
 
-The [answer verification study](benchmark/VERIFICATION.md) documents the [ten false matches](benchmark/UNSUPPORTED.md), the independent evidence checks and how to replay the results for 180 synthetic questions. This experiment is separate from the live Monday scan.
+The [automatic verifier](benchmark/AUTOMATIC.md) checks 240 synthetic questions locally without a reviewer. The [previous assisted study](benchmark/VERIFICATION.md) documents the [ten original false matches](benchmark/UNSUPPORTED.md). Both experiments run separately from the live Monday scan.
 
 For the **Monday scanner**, use the [Apps Script setup and operating guide](apps-script/README.md). It prepares a private draft from Jira, compares four completed weeks and publishes the existing **Weekly intake** only after the reviewer approves. Each newly qualifying ticket appears once. Up to five recurring groups lead the report. Review decisions stay in the existing queue.
 
