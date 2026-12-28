@@ -70,6 +70,22 @@ I–P give the rank, recommendation history, new count, distinct four-week count
 
 **Coverage** accepts curated `Title`, `URL` and comma-separated `Keywords`. The optional FAQ tab uses those same plain-text headers in A–C and up to 500 rows. The optional Confluence lookup reads up to five pages of 100 titles. A failed, incomplete or oversized optional source is skipped. Matching runs against the snapshot taken when a week is queued. No ticket text goes to either source. A unique best match with two or more distinct terms yields a possible link. **Unknown** covers ties, unavailable sources and insufficient matches. A link does not demonstrate what a support assistant can answer. Review suggested process, provisioning and guidance changes in the normal decision queue.
 
+## Checking evidence before publication
+
+The scanner recognizes courteous requests for concrete actions, completed IT work, and direct short success replies. It keeps applicability conditions with the steps. An analyst's message about closing a ticket does not erase a confirmed fix. Subsequent failures, another intervention or a reopening still require a fresh check.
+
+The private Held tab may show these reasons. Read the full conversation in Jira before rechecking a case.
+
+| Reason | What to check |
+| --- | --- |
+| `check_action_and_confirmation` | Which action worked and whether a later reply changed the outcome |
+| `check_employee_followup` | Whether the employee reported success or just progress |
+| `check_employee_identity` | Whether the affected employee confirmed the result personally |
+| `check_automated_reply` | Whether a human reply describes an automation or is itself automated |
+| `screenshot_only` | Whether the actions are available in writing |
+
+When comparing with an earlier report, evaluate its cases separately before applying duplicate exclusion to the next report. Count identical pairs, other verified pairs, holds and exclusions separately. A historic row alone cannot prove current eligibility. Keep the original keys and evidence in the authorized sources and use synthetic fixtures for local regression tests.
+
 ## Recovery
 
 - Use **Resume pending work** after resolving access, quota or network problems. Processing checkpoints every 40 steps and yields after 100 steps or about 210 seconds between steps. A typical confirmed case requires five Jira reads per pass, plus pagination and visibility fallbacks. Check [Apps Script limits](https://developers.google.com/apps-script/guides/services/quotas) against actual volume. An expired search cursor can be discarded with **Restart incomplete search**. An incomplete search cannot publish.
