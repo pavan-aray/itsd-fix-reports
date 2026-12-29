@@ -1,0 +1,230 @@
+{
+  "pages": [
+    {
+      "id": "p25",
+      "title": "Trim an audio clip in Larkspur Cut",
+      "body": "## Select the sound you want to trim\nOpen the sequence in Edit and expand the Sound lanes below the picture strip. Click the waveform for the recording you need. A teal outline should surround just that waveform. If the outline also covers a picture, open the link menu beside the lane name and select Work on sound alone. This keeps the picture at its current length while you remove a breath or a stretch of silence from the recording.\n\n## Make a clean start\nPlay through the lead-in once and pause on the first sound you want to keep. Press the magnifier above the waveform until the individual peaks are visible. Drag the left teal handle to the playhead. For a quiet start, hold Z as you release the handle to snap to the nearest point where the wave crosses the center line. Tap Listen at edge to hear half a second on either side of the cut.\n\n## Shorten the tail\nSelect the right teal handle and drag it back to the last syllable you want to keep. Open the Tail panel if the music or room noise stops abruptly. Set Fade out to 80 ms and play the final word again. Increase the fade a little at a time if you still hear a click. The shaded wedge shows precisely which part of the recording will get quieter. Keep the wedge clear of the last consonant.\n\n## Keep a voice cue in sync\nA shorter recording can leave a blank space in the lane. In the Gap menu choose Leave space to keep the next voice cue at its original time. If you are editing a continuous interview without a picture, choose Close sound gap to pull the remaining recordings in that lane to the left. Before you accept the change, play across the gap with all the other lanes audible and check the timing against the picture.\n\n## Check and save the trim\nChoose Compare in the Sound inspector and switch between Original and Trimmed while the clip plays. If a word is missing, drag the appropriate teal handle outward to reveal more of the original recording. When the timing sounds right, click Apply sound trim. Save the sequence from the File menu. The original audio stays in the media bin, so you can return to the full recording in a later edit."
+    },
+    {
+      "id": "p26",
+      "title": "Shorten a video shot in Larkspur Cut",
+      "body": "## Prepare the picture and its sound\nOpen the sequence in Edit and select the shot in the picture strip. Check the chain symbol below its thumbnail. If you want the camera audio to end on the same frame as the shot, open the link menu and choose Edit picture and sound together. A gold outline should surround both the thumbnail and its waveform. A separate music lane stays outside this selection and keeps its existing length.\n\n## Choose the first frame\nDouble-click the shot to open the Frame desk. Drag the small ruler until you are just past the unwanted opening material. Use the Left and Right arrow keys to move one frame at a time. Once the viewer shows the first frame that belongs in the finished shot, click Mark in. A gold bracket appears under that frame. The dimmed frames to its left will drop out when you apply the change.\n\n## Choose the final frame\nMove near the end of the shot and advance to the last frame you want the audience to see. Click Mark out while that frame is visible. The marked frame is included in the shortened shot. Select Loop selection to preview the range between the gold brackets. Watch for a flash of the next scene as the loop starts over. If one appears, step back a frame from the end and mark the exit again.\n\n## Decide what happens to the following shots\nClick Apply picture trim to open the timing options. Pick Ripple pictures to bring the following shots forward along with their linked camera sound. If the next shot must start at a fixed time, pick Hold picture positions instead. This leaves an empty stretch after the shortened shot. Confirm the timing choice and return to the sequence to check the cut with the other tracks playing.\n\n## Restore a few frames\nIf the cut feels rushed, select the shortened shot and reopen the Frame desk. Turn on Show unused frames to reveal the hidden parts of the source in gray. Drag the gold end bracket to the right until it covers the extra frames you need. Click Apply picture trim again and check the new running time above the picture strip. Save the sequence once the revised shot flows smoothly into the next one."
+    },
+    {
+      "id": "p27",
+      "title": "Draft and publish a feedback survey in Fablegrove Learn",
+      "body": "## Start a survey draft\nOpen the course in Studio and go to Activities. Choose Add activity, then select Feedback survey to collect opinions without awarding points. Give the survey a short title that learners will recognize in the course list. In the Introduction box, explain how you plan to use their feedback. Click Save draft to keep the survey off the learner page while you work on the questions.\n\n## Write the feedback prompts\nOn the Questions tab, click Add prompt. Select Scale for a rating and type a label for each end of the scale. For a follow-up comment, add a second prompt and select Long response. Clear the Required box on that prompt so learners can submit a rating even if they have nothing to add. Drag the dotted grip next to each prompt to put the rating above the comment box, then save your changes.\n\n## Choose how responses are recorded\nGo to Collection and open Response identity. Choose Hide names to remove the learner name from the response table. Under Submission limit, select Once per learner to prevent repeat entries. These settings work together because the course tracks completion separately from the answers. Click Save collection settings before you leave the tab. The identity choice locks as soon as the first response arrives.\n\n## Try the survey as a learner\nChoose Preview survey from the top of the draft. Enter a sample rating, leave the optional comment blank and click Submit preview. Check that the thank-you message appears and that the learner can return to the course. Preview answers disappear when you close the preview and stay out of the response table. Use Back to draft to fix a label or change which prompts require an answer.\n\n## Publish and check access\nOpen Release and select the course group that should receive the survey. Set Opens to Now if the group can answer immediately. To stop collecting feedback after the workshop, enable Closing time and enter the date and time shown in the course time zone. Click Publish survey and look for the Open badge in Activities. Use Copy learner link on the survey row to share a direct route to the form."
+    },
+    {
+      "id": "p28",
+      "title": "Draft and publish a scored quiz in Fablegrove Learn",
+      "body": "## Create a quiz draft\nIn Studio, open the course and select Activities. Click Add activity and choose Scored quiz for a knowledge check that contributes points to the gradebook. Enter the quiz title and add a short description of the skills it covers. Choose the lesson where the quiz should appear and click Save draft. A gray Draft badge means only course editors can open the activity while you prepare it.\n\n## Enter the answer key\nOpen Questions and choose Add item. For an item with one correct answer, pick Single choice and enter the question followed by the possible answers. Click the star beside the right answer to add it to the key. Enter the value of the item in the Points field and click Save item. Check the total above the item list as you add questions so you know how many points the quiz is worth.\n\n## Set the pass mark and retries\nSelect Grading and enter the minimum percentage in Pass mark. For a quiz that allows a second try, set Total attempts to 2. The first submission counts as an attempt. In Score to keep, choose Highest to give learners credit for their better result, even if it came on the first try. Click Save grading rules and check that the summary under the quiz title shows the intended passing percentage.\n\n## Test the scoring\nFrom the draft, open Practice preview and answer the questions as a learner would. Click Grade preview and compare the points shown for each item with the answer key. Practice scores stay out of the course gradebook. If an answer earns the wrong number of points, choose Return to items, edit that item and run the preview again. Check the passing message with a score exactly at the pass mark.\n\n## Release the quiz\nGo to Release and pick the course group that should take the quiz. To make the quiz available later, select Scheduled start and enter the opening date and time in the course time zone. Click Publish quiz. A clock symbol beside the title in Activities confirms the quiz is queued for release. After the opening time, use Learner view to check that the Start quiz button appears in the intended lesson."
+    }
+  ],
+  "queries": [
+    {
+      "id": "t001",
+      "source": "p25",
+      "kind": "direct",
+      "text": "Where do I click to trim the sound on a linked clip without cutting any of the picture?",
+      "section": 1,
+      "evidence": "select Work on sound alone"
+    },
+    {
+      "id": "t002",
+      "source": "p25",
+      "kind": "paraphrase",
+      "text": "How do I get the beginning of my narration to land exactly where the waveform meets the midline?",
+      "section": 2,
+      "evidence": "hold Z as you release the handle"
+    },
+    {
+      "id": "t003",
+      "source": "p25",
+      "kind": "contrast",
+      "text": "I cut silence from a voice track under a demo. Which gap option keeps the next line on cue instead of pulling it forward?",
+      "section": 4,
+      "evidence": "choose Leave space to keep the next voice cue at its original time"
+    },
+    {
+      "id": "t004",
+      "source": "p25",
+      "kind": "compound",
+      "text": "The audio clicks at the end. Which panel has the fade control and what duration should I try first?",
+      "section": 3,
+      "evidence": "Open the Tail panel",
+      "second_evidence": "Set Fade out to 80 ms"
+    },
+    {
+      "id": "t005",
+      "source": "p25",
+      "kind": "near",
+      "text": "Can Larkspur find and trim every pause longer than two seconds in my interview?",
+      "section": null,
+      "evidence": null,
+      "missing": "Automatic detection and batch removal of pauses by duration"
+    },
+    {
+      "id": "t006",
+      "source": "p25",
+      "kind": "partial",
+      "text": "How do I compare the trimmed recording with the original and export a log of the audio cuts as a CSV?",
+      "section": null,
+      "evidence": null,
+      "missing": "Exporting an audio edit log as a CSV"
+    },
+    {
+      "id": "t007",
+      "source": "p26",
+      "kind": "direct",
+      "text": "In the Frame desk, which keys let me find the opening frame one frame at a time?",
+      "section": 2,
+      "evidence": "Use the Left and Right arrow keys"
+    },
+    {
+      "id": "t008",
+      "source": "p26",
+      "kind": "contrast",
+      "text": "I want to cut a few seconds off the video and its camera audio together. Which link setting should I use instead of editing just the waveform?",
+      "section": 1,
+      "evidence": "choose Edit picture and sound together"
+    },
+    {
+      "id": "t009",
+      "source": "p26",
+      "kind": "compound",
+      "text": "Does the frame I mark as the end stay in the clip, and how can I watch the chosen range on repeat?",
+      "section": 3,
+      "evidence": "The marked frame is included in the shortened shot",
+      "second_evidence": "Select Loop selection"
+    },
+    {
+      "id": "t010",
+      "source": "p26",
+      "kind": "paraphrase",
+      "text": "I chopped off a bit too much video. How can I see the leftover footage so I can put the last few frames back?",
+      "section": 5,
+      "evidence": "Turn on Show unused frames"
+    },
+    {
+      "id": "t011",
+      "source": "p26",
+      "kind": "partial",
+      "text": "Which timing option moves the later shots up after I shorten a video, and how do I pin one particular shot so it stays put during that move?",
+      "section": null,
+      "evidence": null,
+      "missing": "Exempting one selected shot from a ripple edit"
+    },
+    {
+      "id": "t012",
+      "source": "p26",
+      "kind": "near",
+      "text": "Is there a way to set a target runtime and let the editor shorten every shot proportionally to fit?",
+      "section": null,
+      "evidence": null,
+      "missing": "Proportional automatic trimming to a target duration"
+    },
+    {
+      "id": "t013",
+      "source": "p27",
+      "kind": "contrast",
+      "text": "We need opinions on the workshop with no marks attached. Which activity do I add in Studio instead of a quiz?",
+      "section": 1,
+      "evidence": "select Feedback survey to collect opinions without awarding points"
+    },
+    {
+      "id": "t014",
+      "source": "p27",
+      "kind": "compound",
+      "text": "I need learner names hidden in the survey results and only one response per person. Which two settings do I pick?",
+      "section": 3,
+      "evidence": "Choose Hide names",
+      "second_evidence": "select Once per learner"
+    },
+    {
+      "id": "t015",
+      "source": "p27",
+      "kind": "direct",
+      "text": "Where do I get a direct link to the published feedback form for my course group?",
+      "section": 5,
+      "evidence": "Use Copy learner link on the survey row"
+    },
+    {
+      "id": "t016",
+      "source": "p27",
+      "kind": "paraphrase",
+      "text": "Can I run through the feedback form as a student without my test entry ending up in the results?",
+      "section": 4,
+      "evidence": "Preview answers disappear when you close the preview and stay out of the response table"
+    },
+    {
+      "id": "t017",
+      "source": "p27",
+      "kind": "near",
+      "text": "Can I show a follow-up survey question only to people who gave the workshop a low rating?",
+      "section": null,
+      "evidence": null,
+      "missing": "Conditional display of prompts based on earlier ratings"
+    },
+    {
+      "id": "t018",
+      "source": "p27",
+      "kind": "partial",
+      "text": "How do I make the survey comment optional and cap it at 250 characters?",
+      "section": null,
+      "evidence": null,
+      "missing": "Setting a character limit on a long response"
+    },
+    {
+      "id": "t019",
+      "source": "p28",
+      "kind": "paraphrase",
+      "text": "How do I arrange for the quiz to go live next Monday morning while I’m away?",
+      "section": 5,
+      "evidence": "select Scheduled start and enter the opening date and time"
+    },
+    {
+      "id": "t020",
+      "source": "p28",
+      "kind": "direct",
+      "text": "How do I mark the correct answer for a single-choice quiz question?",
+      "section": 2,
+      "evidence": "Click the star beside the right answer"
+    },
+    {
+      "id": "t021",
+      "source": "p28",
+      "kind": "compound",
+      "text": "I want to allow one retake and give credit for the better of the two scores. What should I set for attempts and which result should I keep?",
+      "section": 3,
+      "evidence": "set Total attempts to 2",
+      "second_evidence": "In Score to keep, choose Highest"
+    },
+    {
+      "id": "t022",
+      "source": "p28",
+      "kind": "contrast",
+      "text": "Which course activity should I pick for a knowledge check that sends points to the gradebook instead of gathering survey feedback?",
+      "section": 1,
+      "evidence": "choose Scored quiz for a knowledge check that contributes points to the gradebook"
+    },
+    {
+      "id": "t023",
+      "source": "p28",
+      "kind": "partial",
+      "text": "How do I check the item scores in a practice run and send a copy of that practice report to another instructor?",
+      "section": null,
+      "evidence": null,
+      "missing": "Sending a practice score report to an instructor"
+    },
+    {
+      "id": "t024",
+      "source": "p28",
+      "kind": "near",
+      "text": "Can I have each learner receive five random questions from a bank of twenty when they open the quiz?",
+      "section": null,
+      "evidence": null,
+      "missing": "Drawing a random subset of questions from an item bank"
+    }
+  ]
+}

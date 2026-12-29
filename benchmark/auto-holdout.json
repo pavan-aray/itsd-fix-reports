@@ -1,0 +1,342 @@
+{
+  "pages": [
+    {
+      "id": "p19",
+      "title": "Recording a session and editing its transcript in Larkspur Loft",
+      "body": "## Start the recording after rehearsal\n\nThe host can check the microphone in Rehearsal without keeping a copy of the sound. To keep the main session, select Open room and then choose Record from the host bar. Everyone in the room sees a notice. Look for a red clock beside the room name to confirm that capture has begun. A grey clock means the recorder is still connecting. Wait for red before introducing the first speaker.\n\n## Add a written transcript\n\nRecording saves sound and shared slides by default. To get a text file as well, open Recording options and tick Prepare transcript. You can change this setting while the session is running. If you switch it on halfway through, the transcript covers the entire recording, including the portion before you ticked the box. The file appears beside the video in the host’s Library once processing finishes.\n\n## Fix a speaker label\n\nIf several people used the same microphone, their words may all appear under one name. In Library, open the transcript in Edit mode and select the name beside the first affected paragraph. Choose This passage only, type the correct name and save. Changing the name in the speaker list instead would relabel every passage linked to that microphone. The audio stays intact either way.\n\n## Share the video separately\n\nUse the Share button on the video tile to send a viewing link. Leave Include text file clear if viewers should see the slides and hear the discussion without receiving the transcript. Sharing the whole session folder gives readers access to both items. You can check the difference before sending by opening Viewer preview and inspecting the list of attachments under the player.\n\n## Trim the beginning or end\n\nOpen the video in Library and choose Shorten. Drag the left or right handle to the new boundary and select Watch selection to check the cut. Save as copy keeps the original available to the host and makes a new video with a matching excerpt of the transcript. Links to the old video continue to open the longer version. Share the copy from its own tile when it is ready."
+    },
+    {
+      "id": "p20",
+      "title": "Showing live captions during a Larkspur Loft session",
+      "body": "## Read along in the room\n\nTo see words while a speaker is talking, open the ear icon on the bottom bar and choose Show live captions. A strip of text appears below the slides on your screen alone. Live captions work even when the host leaves recording off. They disappear when you leave the room and do not create a transcript in Library. Choose Hide live captions from the same menu to clear the strip.\n\n## Teach Loft a project name\n\nHosts can supply spellings for unfamiliar words before a session. On the room invitation, open Speech notes and enter each project name on its own line under Preferred spellings. Select Apply to this room before letting attendees in. The list helps the live caption writer recognise names as people speak. It applies to this invitation alone, so repeated bookings need their own list.\n\n## Change the language being spoken\n\nWhen a presenter switches languages, ask the host to open the ear icon and change Spoken language to match the new speaker. The change takes effect for everyone at the next pause in speech. The Spoken language control tells Loft which sounds to listen for. It cannot translate the talk for individual listeners. Earlier lines in the strip keep their original wording.\n\n## Make room for the last slide\n\nSometimes the text strip covers the lower edge of a shared diagram. On the strip, choose the pin and select Side panel to move the words to the right of the slides. This choice lasts until you leave the room. Drag the panel divider to give the text more width, or select Bottom from the pin menu to put the words back underneath. Your choice leaves other people's screens alone.\n\n## Recover a stalled caption strip\n\nIf the speaker is still audible but the same line has stayed on screen for over twenty seconds, open the strip menu and choose Reconnect captions. Keep the room open while the dotted line moves. New words should appear at the next sentence. The service skips speech missed during the interruption. If the strip remains blank, tell the host which speaker you can hear."
+    },
+    {
+      "id": "p21",
+      "title": "Reserving a training room at the Wrenwick Learning Centre",
+      "body": "## Check space for group work\n\nIn the Wrenwick booking book, select Rooms and enter the number of people attending, including the trainer. Choose Tables in groups for a workshop where learners will work in small teams. The number beside each room now shows how many people fit with the tables set out that way. The larger number on the room photograph assumes rows of chairs with no tables.\n\n## Hold a date while you check attendance\n\nPick an available block on the room calendar and choose Hold for now. A striped block keeps the room aside until noon on the next working day. You can see the deadline by opening the block. To keep the space beyond that time, reopen the hold and select Confirm room before it expires. The stripes disappear and the booking book sends you a room number by email.\n\n## Request a room with a fixed screen\n\nFor a class that needs a display already in place, filter Rooms by Wall screen before you pick a time. The screen and its wall controls come with the space. A booking from the Equipment desk reserves a portable display only and leaves the room unbooked. Check the photograph on the room details page for the position of the fixed screen in relation to the front table.\n\n## Move one date in a course\n\nOpen Course dates from the original confirmation and select the date that needs to move. Choose Change this class, then pick a free room and time and save. All the other classes keep their existing rooms and times. If you select Change course instead, the book searches for a new slot for every class. Check the date in the heading before you save the change.\n\n## Let the room go early\n\nWhen a workshop finishes early, use the small panel inside the door to release the remaining room time. Tap the title of your class and choose Finished. Once the panel shows Available, other trainers can book the rest of the block. The panel updates the booking book for the current class alone. A later reservation under the same course title stays on the room calendar."
+    },
+    {
+      "id": "p22",
+      "title": "Borrowing portable teaching equipment from Wrenwick",
+      "body": "## Reserve a portable display\n\nUse the Equipment desk in the Wrenwick booking book. Under Displays, choose Screen on wheels and enter the collection and return times. The desk shows how many units are free for that whole period. Select Reserve kit to receive a collection slip. If your class moves between rooms, take the display with you. A wall screen listed on a classroom booking stays in that room.\n\n## Match a loan to a class\n\nThe collection slip has a space for a class reference. Enter the number from the room confirmation there to show the desk staff where you plan to use the kit. Linking the two numbers is optional. The desk keeps the loan times you entered even if you change the room reservation later. Use Edit times on the slip to request a different collection or return time.\n\n## Send a colleague to collect\n\nA colleague can take your place at the counter if you list them on the loan before collection. Open the collection slip in your booking book, select Change collector and enter their staff name. Save to issue a new slip to your colleague. At the desk they need to show the new slip and their own staff badge. The earlier slip stops working as soon as you save the new name.\n\n## Report a missing piece\n\nOpen the case before you leave the counter and compare the contents with the list inside the lid. If a cable or another listed part is missing, ask the attendant to record an exception against the case number before accepting the loan. They can offer a replacement part from the spares drawer. Keep the updated contents list inside the lid for the return check.\n\n## Return kit after the desk closes\n\nSmall teaching kits that fit inside a return locker can go back after the counter closes. Scan the slip at the bank of lockers beside the west stairs and place the closed case in the door that opens. Close the door firmly and wait for a receipt on the locker screen. Keep large wheeled displays with you until the desk reopens, as those units need a handover to an attendant."
+    },
+    {
+      "id": "p23",
+      "title": "Publishing an internal form in Ferncourt Forms",
+      "body": "## Test the draft\n\nFrom the editor, select Try it to see the form at the width of a staff member’s screen. Fill in the questions and press Test submission to check the thank-you message. These practice entries do not appear in the response table. Use Back to draft to adjust the wording. Anyone you invite as an editor can run the same test before you open the form to staff.\n\n## Choose who can open the form\n\nOpen Access on the draft and choose Selected teams for a form meant for specific departments. Add each team by its directory name and save the list. Anyone outside those teams who follows a forwarded link sees a request for access. Choosing All staff instead opens the form to everyone in the staff directory. Neither selection changes which editors can work on the draft.\n\n## Find the link for staff\n\nSelect Publish and wait for the green Open marker beside the title. On the published form, choose Copy response link to get the address to send to staff. The address shown in your browser while writing the questions opens the editor. Staff who follow that address without editing rights see a locked door. You can check the response link in the staff view before circulating it.\n\n## Revise a form that is already open\n\nChoose Edit draft on the published form and save your changes. Staff continue to see the last published version until you select Publish changes. That button replaces the version visible to staff at the same response link. A person who already has the form open sees the previous wording until they reload the page. Check the new copy in staff view after publishing.\n\n## Close the form to new entries\n\nOn the published form, switch Accept entries off to end collection. The response link now shows a closed message and the entries you already received stay in the response table. You can change the message under Closed text in the form settings while collection is off. Switch Accept entries on again to reuse the existing link when you are ready for another round."
+    },
+    {
+      "id": "p24",
+      "title": "Collecting anonymous staff feedback in Ferncourt Forms",
+      "body": "## Start an anonymous collection\n\nBefore publishing a new form, open Response settings and select Anonymous under Identity. Save the draft and check for the outline of a mask next to the form title. Once the first real response arrives, Ferncourt locks the identity setting. To start collecting anonymous feedback after receiving named replies, make a blank copy of the form and set Identity on that copy.\n\n## Resolve a conflict with attachments\n\nIf Anonymous is grey in Response settings, check the questions for a File drop field. A file may carry its author’s name, so Ferncourt disables anonymous collection while the field is present. Remove every File drop question from the draft and save to enable the option again. An optional upload still counts as a File drop even when respondents can skip it.\n\n## Explain the sign-in screen\n\nStaff members may be surprised by a sign-in prompt on an anonymous survey. Ferncourt uses sign-in to check whether a person belongs to the audience you selected. With Identity set to Anonymous, the response table leaves out their staff name and email address. The form still stores what people type in the answer boxes, including any personal details they put there themselves.\n\n## Read results from a small group\n\nFor an anonymous form, the Results tab shows only the number of submissions until five replies have arrived. At five, it also displays totals for each choice and a combined list of written comments. A filter that would show fewer than five replies hides the breakdown for that group. Clear the filter to return to the summary for the full set of replies.\n\n## Prepare a report for colleagues\n\nOpen Results and select Download summary for a report of the anonymous survey. By default the report includes the question text and choice totals. Tick Include comments before downloading to add the written answers. Read through those comments before sharing the report, since people sometimes identify themselves or a colleague in a description of an incident."
+    }
+  ],
+  "queries": [
+    {
+      "id": "n001",
+      "source": "p19",
+      "kind": "direct",
+      "text": "Where do I turn on Prepare transcript for a Loft recording?",
+      "section": 2,
+      "evidence": "open Recording options and tick Prepare transcript"
+    },
+    {
+      "id": "n002",
+      "source": "p19",
+      "kind": "paraphrase",
+      "text": "We passed one mic around at our panel. How do I put just one person's remarks under the right name in the write-up?",
+      "section": 3,
+      "evidence": "Choose This passage only, type the correct name and save"
+    },
+    {
+      "id": "n003",
+      "source": "p19",
+      "kind": "contrast",
+      "text": "Should I share the session folder or the video tile if the team can watch our Loft meeting but shouldn't get the written record?",
+      "section": 4,
+      "evidence": "on the video tile to send a viewing link. Leave Include text file clear"
+    },
+    {
+      "id": "n004",
+      "source": "p19",
+      "kind": "compound",
+      "text": "I'm hosting a Loft session. How do I start recording when we finish rehearsal, and what tells me it's actually running?",
+      "section": 1,
+      "evidence": "select Open room and then choose Record from the host bar",
+      "second_evidence": "a red clock beside the room name"
+    },
+    {
+      "id": "n005",
+      "source": "p19",
+      "kind": "near",
+      "text": "Can I join the two recordings from our morning and afternoon sessions into a single Loft video?",
+      "section": null,
+      "evidence": null,
+      "missing": "Combining separate recordings"
+    },
+    {
+      "id": "n006",
+      "source": "p19",
+      "kind": "partial",
+      "text": "If I record from the start but switch on transcription late, will Loft pick up our opening remarks, and can it email the finished transcript to me on Friday?",
+      "section": null,
+      "evidence": null,
+      "missing": "Scheduled email delivery of a transcript"
+    },
+    {
+      "id": "n007",
+      "source": "p20",
+      "kind": "direct",
+      "text": "What's the way to change Spoken language for everyone's live captions when our next presenter starts?",
+      "section": 3,
+      "evidence": "ask the host to open the ear icon and change Spoken language"
+    },
+    {
+      "id": "n008",
+      "source": "p20",
+      "kind": "paraphrase",
+      "text": "I can hear our trainer fine but the words at the bottom of Loft have been stuck on the same sentence for a minute. What should I try?",
+      "section": 5,
+      "evidence": "open the strip menu and choose Reconnect captions"
+    },
+    {
+      "id": "n009",
+      "source": "p20",
+      "kind": "contrast",
+      "text": "I only want to read along as we go. Does the host have to record the meeting for that, or can I get captions on my own?",
+      "section": 1,
+      "evidence": "open the ear icon on the bottom bar and choose Show live captions"
+    },
+    {
+      "id": "n010",
+      "source": "p20",
+      "kind": "compound",
+      "text": "The subtitles are hiding our chart legend. How do I put them beside the slides, and will that rearrange anyone else's view?",
+      "section": 4,
+      "evidence": "choose the pin and select Side panel",
+      "second_evidence": "Your choice leaves other people's screens alone"
+    },
+    {
+      "id": "n011",
+      "source": "p20",
+      "kind": "near",
+      "text": "Is there a shortcut to make the Loft caption lettering twice as big with my keyboard?",
+      "section": null,
+      "evidence": null,
+      "missing": "Keyboard shortcuts for caption font size"
+    },
+    {
+      "id": "n012",
+      "source": "p20",
+      "kind": "partial",
+      "text": "Where can I give Loft the spelling of our product names for live captions, and how many names can I put on that list?",
+      "section": null,
+      "evidence": null,
+      "missing": "Maximum number of preferred spellings"
+    },
+    {
+      "id": "n013",
+      "source": "p21",
+      "kind": "direct",
+      "text": "How do I narrow the Wrenwick room list down to classrooms with a built-in display?",
+      "section": 3,
+      "evidence": "filter Rooms by Wall screen"
+    },
+    {
+      "id": "n014",
+      "source": "p21",
+      "kind": "paraphrase",
+      "text": "Our course wrapped up an hour ahead of schedule. How can I free up the classroom for whoever needs it next?",
+      "section": 5,
+      "evidence": "Tap the title of your class and choose Finished"
+    },
+    {
+      "id": "n015",
+      "source": "p21",
+      "kind": "contrast",
+      "text": "Change course or Change this class? Only the third week of my Wrenwick series needs a different room.",
+      "section": 4,
+      "evidence": "Choose Change this class, then pick a free room and time and save"
+    },
+    {
+      "id": "n016",
+      "source": "p21",
+      "kind": "compound",
+      "text": "How long do the stripes on my provisional classroom booking last, and what do I click to make it firm?",
+      "section": 2,
+      "evidence": "until noon on the next working day",
+      "second_evidence": "reopen the hold and select Confirm room"
+    },
+    {
+      "id": "n017",
+      "source": "p21",
+      "kind": "near",
+      "text": "Can I put my name on a waiting list for a Wrenwick classroom that's already booked?",
+      "section": null,
+      "evidence": null,
+      "missing": "Joining a room waiting list"
+    },
+    {
+      "id": "n018",
+      "source": "p21",
+      "kind": "partial",
+      "text": "We want little clusters of desks for the workshop. Which seating option gives us the right headcount, and who can I ask to set up the furniture?",
+      "section": null,
+      "evidence": null,
+      "missing": "Contact for arranging furniture setup"
+    },
+    {
+      "id": "n019",
+      "source": "p22",
+      "kind": "direct",
+      "text": "How do I report a missing cable at the Wrenwick equipment counter before I take the kit?",
+      "section": 4,
+      "evidence": "ask the attendant to record an exception against the case number"
+    },
+    {
+      "id": "n020",
+      "source": "p22",
+      "kind": "paraphrase",
+      "text": "I pushed the start of our class back. Will the pickup time for the gear follow automatically since I gave them my classroom reference?",
+      "section": 2,
+      "evidence": "The desk keeps the loan times you entered even if you change the room reservation later"
+    },
+    {
+      "id": "n021",
+      "source": "p22",
+      "kind": "contrast",
+      "text": "We're teaching in two rooms in succession. Do I request a wall screen with the room or borrow something I can roll over to the second class?",
+      "section": 1,
+      "evidence": "Under Displays, choose Screen on wheels"
+    },
+    {
+      "id": "n022",
+      "source": "p22",
+      "kind": "compound",
+      "text": "How do I name my teammate as the person collecting our loan kit, and what will she need to show at the desk?",
+      "section": 3,
+      "evidence": "select Change collector and enter their staff name",
+      "second_evidence": "the new slip and their own staff badge"
+    },
+    {
+      "id": "n023",
+      "source": "p22",
+      "kind": "near",
+      "text": "Does Wrenwick offer a courier to take borrowed teaching equipment to our branch office?",
+      "section": null,
+      "evidence": null,
+      "missing": "Courier delivery of teaching equipment"
+    },
+    {
+      "id": "n024",
+      "source": "p22",
+      "kind": "partial",
+      "text": "Where can I drop off a small teaching kit once the counter shuts, and is there a late fee if I bring it back tomorrow?",
+      "section": null,
+      "evidence": null,
+      "missing": "Fees for late equipment returns"
+    },
+    {
+      "id": "n025",
+      "source": "p23",
+      "kind": "direct",
+      "text": "Where do I get the response link to a Ferncourt form I've just published?",
+      "section": 3,
+      "evidence": "On the published form, choose Copy response link"
+    },
+    {
+      "id": "n026",
+      "source": "p23",
+      "kind": "paraphrase",
+      "text": "Before I send this form out I'd like a dry run all the way through the thank-you screen. How do I keep that out of my results?",
+      "section": 1,
+      "evidence": "press Test submission to check the thank-you message"
+    },
+    {
+      "id": "n027",
+      "source": "p23",
+      "kind": "contrast",
+      "text": "Will saving a draft correction change what people see on the live form, or is there a separate step to release it?",
+      "section": 4,
+      "evidence": "Staff continue to see the last published version until you select Publish changes"
+    },
+    {
+      "id": "n028",
+      "source": "p23",
+      "kind": "compound",
+      "text": "How can I limit our internal form to two departments, and what will someone from another team see if the link gets forwarded?",
+      "section": 2,
+      "evidence": "choose Selected teams for a form meant for specific departments",
+      "second_evidence": "Anyone outside those teams who follows a forwarded link sees a request for access"
+    },
+    {
+      "id": "n029",
+      "source": "p23",
+      "kind": "near",
+      "text": "Can Ferncourt publish our internal form in two languages at the same address?",
+      "section": null,
+      "evidence": null,
+      "missing": "Publishing translated versions at a shared address"
+    },
+    {
+      "id": "n030",
+      "source": "p23",
+      "kind": "partial",
+      "text": "How do I stop new entries on my published form, and can I have Ferncourt automatically open it again on the first Monday next month?",
+      "section": null,
+      "evidence": null,
+      "missing": "Automatic reopening on a scheduled date"
+    },
+    {
+      "id": "n031",
+      "source": "p24",
+      "kind": "direct",
+      "text": "How many replies does an anonymous Ferncourt form need before I can see the breakdown in Results?",
+      "section": 4,
+      "evidence": "until five replies have arrived"
+    },
+    {
+      "id": "n032",
+      "source": "p24",
+      "kind": "paraphrase",
+      "text": "We promised our staff this survey wouldn't put names to answers. Why are they still being asked to log in?",
+      "section": 3,
+      "evidence": "Ferncourt uses sign-in to check whether a person belongs to the audience you selected"
+    },
+    {
+      "id": "n033",
+      "source": "p24",
+      "kind": "contrast",
+      "text": "We've already had a couple of named replies. Can I flip this same form to anonymous or do I need a fresh copy?",
+      "section": 1,
+      "evidence": "make a blank copy of the form and set Identity on that copy"
+    },
+    {
+      "id": "n034",
+      "source": "p24",
+      "kind": "compound",
+      "text": "Our draft has an optional spot to upload a photo. Why is Anonymous greyed out, and how do I get it working again?",
+      "section": 2,
+      "evidence": "Ferncourt disables anonymous collection while the field is present",
+      "second_evidence": "Remove every File drop question from the draft and save"
+    },
+    {
+      "id": "n035",
+      "source": "p24",
+      "kind": "near",
+      "text": "Can I stop people submitting our anonymous staff questionnaire more than once?",
+      "section": null,
+      "evidence": null,
+      "missing": "Preventing repeat submissions on anonymous forms"
+    },
+    {
+      "id": "n036",
+      "source": "p24",
+      "kind": "partial",
+      "text": "How do I get the written comments into my anonymous survey download, and is there a way to have them sorted by theme automatically?",
+      "section": null,
+      "evidence": null,
+      "missing": "Automatic sorting of comments by theme"
+    }
+  ]
+}

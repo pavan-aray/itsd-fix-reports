@@ -1,5 +1,7 @@
 # Does the retrieved procedure actually answer the question?
 
+For unattended verification, see the [automatic benchmark](AUTOMATIC.md). The assisted review below remains available for historical comparison.
+
 [Open the case viewer locally](verification.html) · [Review the ten original mistakes](UNSUPPORTED.md) · [Check the scores](verification-results.json) · [Inspect the evidence](verification-records.json)
 
 **Keep section retrieval and verify the proposed answer against the source.** The evidence review kept every previously correct article in these two synthetic sets. On the fresh set it corrected four wrong articles, recovered two answers below the original cutoff and withheld all 36 questions without a complete documented answer. The review used three independent Codex agents, each handling a different group of 60 questions. Python checked their citations. The scores describe this combined process. A standalone local extractor did considerably worse.

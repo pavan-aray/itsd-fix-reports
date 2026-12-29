@@ -1,5 +1,7 @@
 # Synthetic article retrieval benchmark
 
+Start with the [automatic verifier](AUTOMATIC.md) for the latest unattended run and [interactive results](automatic.html) across 300 synthetic questions. Only the earlier comparison below uses AI reviewers for evidence checks.
+
 [Answer verification and recall checks](VERIFICATION.md) · [Manual review of ten unsupported returns](UNSUPPORTED.md) · [Explore all 180 evidence decisions](verification.html)
 
 [Long article results and chunking recommendation](LONG.md) · [Explore competing procedures and missing answers](long-comparison.html)
