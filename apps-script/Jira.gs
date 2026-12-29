@@ -151,7 +151,9 @@ var JiraReader = (function () {
   }
 
   function needsImage(body) {
-    return picturedSteps(body) && /\b(?:follow|use|repeat|complete|perform|apply) (?:the |these )?(?:steps|instructions|settings)\b[^.!?\n]{0,65}\b(?:screen ?shot|image|picture|attachment)\b/i.test(body);
+    if (!picturedSteps(body)) return false;
+    return /\b(?:follow|use|repeat|complete|perform|apply) (?:the |these )?(?:steps|instructions|settings)\b[^.!?\n]{0,65}\b(?:screen ?shot|image|picture|attachment)\b/i.test(body) ||
+      /\b(?:apply|use|copy|enter|select|choose|match) (?:these|those|the following) (?:settings|options|values|configuration)\s*[:.-]?\s*\[media\]/i.test(body);
   }
 
   // A reported mistake or unsuccessful intervention is not the remedy.
@@ -222,6 +224,8 @@ var JiraReader = (function () {
     const clauses = body.split(/\n|;\s*|(?<=[.!?])\s+|,?\s+and\s+(?=please\s+)/i)
       .flatMap(s => ACTIVE.test(s.trim()) || PASSIVE.test(s) ? s.split(/,\s+(?=then |please )/i) : [s]);
     for (let part of clauses) {
+      // A media node is never the written object of an action.
+      if (part.includes('[media]')) part = part.replace(/\[media\]/g, ' ').replace(/\s+[.!?,:;]*$/, '');
       part = part.trim().replace(/^(?:[-*•]|\d+[.)])\s*/, '')
         .replace(/^(?:hi|hey|hello|good (?:morning|afternoon))(?: [^,!\n]{1,60})?[,!] */i, '')
         .replace(/^(?:then|next|finally),\s+/i, '')
@@ -259,10 +263,15 @@ var JiraReader = (function () {
       steps.push(step);
     }
     if (!steps.length) return null;
+    // An inline image can document a completed IT change. Without a
+    // reference to pictured instructions, its presence alone says nothing
+    // about missing steps. Keep image-only messages on the review path.
+    const pictured = assisted && !/\b(?:steps?|instructions?|as shown|see below|follow|directions?|procedure|pictured|settings below)\b/i.test(body)
+      ? body.replace(/\[media\]/g, '') : body;
     return {
       solution: steps.join('\n'), conditions: conditions.join('\n'),
       actor: assisted ? (advised ? 'Shared' : 'IT') : 'Employee',
-      screenshot: picturedSteps(body) && !advised ? 'Yes' : 'No'
+      screenshot: picturedSteps(pictured) && !advised ? 'Yes' : 'No'
     };
   }
 
@@ -606,6 +615,43 @@ var JiraReader = (function () {
     return c.updateAuthor != null && c.updateAuthor.accountId !== c.author.accountId;
   }
 
+  // Some queues leave the assignee blank. Require two independent workflow
+  // events by the author, bracketing a verified employee reply. Neither a
+  // later closure by itself nor a missing assignment ID proves ownership.
+  function unassignedEvidence(fields, history, pending, reply) {
+    if (fields.assignee !== null || pending.actor !== 'IT' || pending.screenshot !== 'No') return null;
+    const id = pending.analyst.author.accountId;
+    const actionAt = time(pending.analyst.updated || pending.analyst.created);
+    const replyAt = time(reply.created), resolved = time(fields.resolutiondate);
+    if (actionAt >= replyAt || time(reply.updated || reply.created) >= resolved) return null;
+    let waiting = null, closing = null;
+    for (const event of history) {
+      const at = time(event.created);
+      if (at < actionAt) continue;
+      const items = event.items;
+      const field = item => String(item.fieldId || item.field).toLowerCase();
+      if (items.some(i => ['assignee','reporter'].includes(field(i)))) return null;
+      const statuses = items.filter(i => field(i) === 'status');
+      const resolutions = items.filter(i => field(i) === 'resolution');
+      if (!statuses.length && !resolutions.length) continue;
+      if (statuses.length !== 1 || !statuses[0].to || typeof statuses[0].toString !== 'string') return null;
+      const status = statuses[0].toString.trim().toLowerCase();
+      const sameAuthor = Boolean(event.id) && human(event.author) && event.author.accountType === 'atlassian' &&
+        event.author.accountId === id;
+      const resolution = resolutions[0];
+      const successful = resolutions.length === 1 && !resolution.from && !resolution.fromString && resolution.to &&
+        typeof resolution.toString === 'string' && /^(?:done|fixed|resolved|completed|solved)$/i.test(resolution.toString.trim());
+      if (at < replyAt && status === 'waiting for customer' && !resolutions.length && sameAuthor && !waiting) {
+        waiting = event.id;
+      } else if (at > replyAt && /^(?:done|closed|resolved|completed)$/.test(status) && sameAuthor && !closing &&
+          successful && Math.abs(at - resolved) <= 1000) {
+        closing = event.id;
+      } else if (!(at > replyAt && at < resolved && status === 'waiting for support' &&
+          event.author?.accountType === 'app' && !resolutions.length)) return null;
+    }
+    return waiting && closing && waiting !== closing ? [waiting, closing] : null;
+  }
+
   function select(fields, comments, history, analysts) {
     const reporter = fields.reporter;
     if (!human(reporter) || PROXY.test(adf(fields.description))) return null;
@@ -639,13 +685,14 @@ var JiraReader = (function () {
           pair = null;
           continue;
         }
-        const result = pending && (!pending.awaitAssignment ||
-          roleAt(fields, history, 'assignee', time(c.created)) === pending.analyst.author.accountId) &&
+        const owner = pending && pending.awaitAssignment && roleAt(fields, history, 'assignee', time(c.created));
+        const workflow = owner === '' ? unassignedEvidence(fields, history, pending, c) : null;
+        const result = pending && (!pending.awaitAssignment || owner === pending.analyst.author.accountId || workflow) &&
           roleAt(fields, history, 'reporter', time(c.created)) === id &&
           time(pending.analyst.updated || pending.analyst.created) < time(c.created) && response(body, fields, pending);
         if (result) {
           pair = Object.assign({}, pending, {
-            employee: c, explicit: result === 'direct'
+            employee: c, explicit: result === 'direct', workflow
           });
         }
         continue;
@@ -912,6 +959,7 @@ var JiraReader = (function () {
       };
       const evidence = [candidate, proof(pair.analyst), proof(pair.employee), via, source];
       if (pair.itAction) evidence.push(proof(pair.itAction));
+      if (pair.workflow) evidence.push(pair.workflow);
       candidate.stamp = stamp(evidence);
       return {kind: 'eligible', candidate};
     }
