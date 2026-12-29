@@ -53,7 +53,7 @@ var WeeklyFlow = (function () {
 
   function enqueue(state, week, coverage = []) {
     const latest = state.jobs.length ? state.jobs[state.jobs.length - 1].week.start :
-      (state.last && state.last.start);
+      [state.last && state.last.start, state.closedEmpty].filter(Boolean).sort().pop();
     if (latest && latest >= week.start) return;
     // Catch up missed triggers. Publication is strictly oldest first.
     for (let start = latest ? day(latest, 7) : week.start; start <= week.start; start = day(start, 7)) {

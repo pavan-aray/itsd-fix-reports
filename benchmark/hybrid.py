@@ -7,6 +7,7 @@ from http.client import HTTPConnection
 import json
 import math
 from pathlib import Path
+import sqlite3
 
 MODEL = "nomic-embed-text:latest"
 MODEL_DIGEST = "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
@@ -90,7 +91,43 @@ def verify_collection(client, name, chunks):
         check_vector(point.vector)
 
 
-def build_collection(client, chunks, *, article=False):
+def cached_documents(texts, path, *, article):
+    """Reuse unchanged synthetic inputs across snapshots, never cache queries or text."""
+    encoder = (ARTICLE_MODEL, ARTICLE_DIGEST) if article else (MODEL, MODEL_DIGEST)
+    def key(text):
+        return sha256(json.dumps(["doc-v1", encoder, DIMENSIONS, text]).encode()).hexdigest()
+
+    keys = [key(t) for t in texts]
+    unique = dict(zip(keys, texts, strict=True))
+    vectors, missing = {}, []
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, vector TEXT, checksum TEXT)")
+        for k in unique:
+            entry = db.execute("SELECT vector, checksum FROM documents WHERE id = ?", (k,)).fetchone()
+            if entry is None:
+                missing.append(k)
+                continue
+            data, checksum = entry
+            if sha256((k + data).encode()).hexdigest() != checksum:
+                raise ValueError("Synthetic vector cache failed integrity check")
+            vector = json.loads(data)
+            check_vector(vector)
+            vectors[k] = vector
+        if missing:
+            fresh = embed([unique[k] for k in missing], query=False, article=article)
+            with db:
+                for k, vector in zip(missing, fresh, strict=True):
+                    check_vector(vector)
+                    data = json.dumps(vector, separators=(',', ':'), allow_nan=False)
+                    db.execute("INSERT INTO documents VALUES (?,?,?)",
+                               (k, data, sha256((k + data).encode()).hexdigest()))
+                    vectors[k] = vector
+    # An absent section can still belong to a historical test, but it has no
+    # point or vote in the new collection. Never search across collections.
+    return [vectors[k] for k in keys]
+
+
+def build_collection(client, chunks, *, article=False, cache_path=None):
     from qdrant_client import models
 
     name = corpus_id(chunks, article=article)
@@ -101,7 +138,8 @@ def build_collection(client, chunks, *, article=False):
         texts = ["title: " + p["title"] + " | text: " + p["body"].replace("## ", "") for p in chunks]
     else:
         texts = ["\n".join((c["title"], c["heading"], c["text"])) for c in chunks]
-    vectors = embed(texts, query=False, article=article)
+    vectors = (cached_documents(texts, cache_path, article=article) if cache_path is not None
+               else embed(texts, query=False, article=article))
     config = models.VectorParams(size=DIMENSIONS, distance=models.Distance.COSINE)
     client.create_collection(name, vectors_config=config)
     points = [models.PointStruct(id=i, vector=v, payload={"page": chunks[i]["id"]})

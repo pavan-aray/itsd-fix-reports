@@ -70,6 +70,8 @@ The local models, Qdrant and synthetic fixtures are isolated from the live Monda
 
 ## How to run it
 
+For synthetic section embeddings, the automatic runner reuses an exact Qdrant collection first. When a new collection is needed, `.qdrant/sections.sqlite3` reuses document vectors by the hash of the encoder, its digest, dimensions and exact formatted input. The first new collection after upgrading warms this cache. An unchanged section can move without being re-encoded. The new collection contains only currently selected sections. Historical snapshots remain isolated for replay. This cache stores numeric vectors and checksums, excludes queries and source strings, and stays outside Git. The Google-hosted workflow never accesses this cache.
+
 From the repository root, use the existing [benchmark environment](README.md#reproduce) with Python 3.12, Node, local Qdrant and the pinned EmbeddingGemma model in Ollama. The verification dependencies include NumPy, ONNX Runtime and tokenizers. The optional setup command checks existing files and downloads missing pinned model files from the public Hugging Face package repository. It sends no question or article text. The benchmark itself never downloads a model.
 
 ~~~powershell

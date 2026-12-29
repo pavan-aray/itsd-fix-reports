@@ -116,7 +116,7 @@ def dense(chunks, texts):
     docs = [{"id":c["id"],"title":c["title"],"body":c["heading"]+"\n"+c["text"]} for c in chunks]
     outputs = []
     with closing(QdrantClient(path=str(h.DB), check_compatibility=False)) as db:
-        name,_ = h.build_collection(db,docs,article=True)
+        name,_ = h.build_collection(db,docs,article=True,cache_path=h.DB / "sections.sqlite3")
         vectors = h.embed(texts,query=True,article=True)
         for v in vectors:
             hits = db.query_points(name, query=v, limit=len(chunks), with_payload=False).points
@@ -153,7 +153,7 @@ def probes_for(chunks,texts,rankings):
     h.check_model(article=True)
     docs = [{"id":c["id"],"title":c["title"],"body":c["heading"]+"\n"+c["text"]} for c in chunks]
     with closing(QdrantClient(path=str(h.DB),check_compatibility=False)) as db:
-        name,_ = h.build_collection(db,docs,article=True)
+        name,_ = h.build_collection(db,docs,article=True,cache_path=h.DB / "sections.sqlite3")
         vectors = h.embed([q for _,q in probes],query=True,article=True)
         for (i,_),v in zip(probes,vectors,strict=True):
             scores = h.dense_scores(db,name,v,docs)
