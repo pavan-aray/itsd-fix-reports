@@ -13,6 +13,7 @@ function onOpen() {
     .addItem('Restore generated review tabs', 'restoreReview')
     .addItem('Hold selected Draft row', 'holdSelected')
     .addItem('Recheck selected Held row', 'releaseSelected')
+    .addItem('Close empty week without publishing', 'closeEmptyWeek')
     .addItem('Approve displayed draft and publish', 'approveReview')
     .addSeparator()
     .addItem('Install Monday schedule', 'installWeekly')
@@ -130,8 +131,14 @@ function checkpoint_(cfg, state) {
 function checkHostedConnections() {
   const summary = locked_(true, cfg => {
     WeeklyFlow.check(cfg.fullKB, 'Set KB_MODE to FULL before checking the hosted review.');
-    const prepared = HostedKB.prepare(cfg,Date.now() + 120000);
-    JiraReader.create(cfg).search(WeeklyFlow.previousWeek(today_()));
+    const jira = JiraReader.create(cfg);
+    let prepared;
+    try {
+      prepared = HostedKB.prepare(cfg,Date.now() + 120000);
+    } catch (_) {
+      WeeklyFlow.check(false, 'Confluence check failed. Verify the numeric space ID, read token, cloud ID, page access and catalog limits.');
+    }
+    jira.search(WeeklyFlow.previousWeek(today_()));
     const target = WeeklySheets.target(cfg);
     return prepared.stats.indexedPages + ' of ' + prepared.stats.total +
       ' Confluence pages indexed. Jira search and destination checks passed. ' +
@@ -181,6 +188,7 @@ function process_(cfg, state, prepared, until) {
   }
   if (job.phase === 'publish' || job.phase === 'verify') {
     WeeklyFlow.check(!cfg.fullKB || cfg.publishEnabled, 'Publication is disabled.');
+    if (cfg.fullKB) WeeklySheets.checkReview(cfg,state);
     WeeklyFlow.check(job.approver === cfg.reviewer &&
       WeeklySheets.reviewId(cfg, state) === job.receipt, 'Approved draft changed. Check the private workbook.');
   }
@@ -309,11 +317,34 @@ function releaseSelected() {
   });
 }
 
+// When a rehearsal only saw previously reported keys, advance the private
+// cursor without replacing the public intake with an empty table.
+function closeEmptyWeek() {
+  const inspect = cfg => {
+    const state = loaded_(cfg), job = WeeklyFlow.active(state);
+    WeeklyFlow.check(job && job.phase === 'draft' && !job.current.length &&
+      (!cfg.fullKB || !HostedKB.pending(job)), 'Only a completed empty draft can be closed.');
+    if (cfg.fullKB) WeeklySheets.checkReview(cfg,state);
+    return {state, week:job.week.start, receipt:WeeklySheets.reviewId(cfg,state)};
+  };
+  const before = locked_(true, inspect);
+  if (!confirm_('Close the empty week starting ' + before.week +
+      ' without publishing? Existing holds and the shared report stay unchanged.')) return;
+  locked_(true, cfg => {
+    const after = inspect(cfg);
+    WeeklyFlow.check(before.receipt === after.receipt, 'The draft changed. Review again.');
+    after.state.closedEmpty = after.week;
+    after.state.jobs.shift();
+    checkpoint_(cfg,after.state);
+  });
+}
+
 function approval_(cfg) {
   const state = loaded_(cfg), job = WeeklyFlow.active(state);
   WeeklyFlow.check(job && job.phase === 'draft', 'Wait for a complete draft.');
   WeeklyFlow.check(!cfg.fullKB || (cfg.publishEnabled && !HostedKB.pending(job)),
     'Publication is disabled or the KB review is still pending.');
+  WeeklyFlow.check(!cfg.fullKB || job.current.length > 0, 'Close the empty week without publishing.');
   if (cfg.fullKB) WeeklySheets.checkReview(cfg,state);
   WeeklyFlow.check(WeeklySheets.target(cfg).baseline === state.baseline,
     'Shared intake changed outside the scanner. Reconcile before publication.');

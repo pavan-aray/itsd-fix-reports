@@ -218,6 +218,7 @@ var WeeklySheets = (function () {
       ['Last publication ID', state.last ? state.last.receipt : 'None'],
       ['Updated', new Date().toISOString()]
     ];
+    if (state.closedEmpty) info.push(['Last empty week closed privately', state.closedEmpty]);
     if (cfg.fullKB && job && job.kb) {
       info.push(['Confluence snapshot', job.kb.summary || 'Unavailable'],
         ['Snapshot time', job.kb.at || ''],

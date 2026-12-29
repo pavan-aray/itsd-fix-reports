@@ -4,9 +4,11 @@ The bundle runs in the reviewer's Google account. Google stores the time trigger
 
 ## Install once
 
+Use a [bound script](https://developers.google.com/apps-script/guides/bound) inside the new spreadsheet. No web app, **Deploy** button or public endpoint is needed.
+
 1. Create a **new, empty, owner-only spreadsheet** in the approved Google account. Keep the existing pilot workbook and the shared Weekly intake untouched. In the new sheet choose **Extensions → Apps Script**.
 2. Replace the blank editor file with the packaged `Code.gs`. Under **Project Settings**, show the manifest and replace `appsscript.json` with the supplied file. Save and verify Google Sheets v4 and Drive v3 under Services. The [advanced services guide](https://developers.google.com/apps-script/guides/services/advanced) explains the extra API enablement step for a standard Google Cloud project.
-3. Set the following **Script Properties** in Project Settings. Keep the project and workbook private. Anyone who can edit the project can access its properties. Use approved read-only Atlassian credentials. Keep tokens out of code, spreadsheets, chat and Git.
+3. In **Project Settings → Script Properties**, click **Add script property** for each required name and value below, then **Save script properties**. Keep the project and workbook private. Anyone who can edit the project can access its properties. Use approved read-only Atlassian credentials. Keep tokens out of code, spreadsheets, chat and Git. Leave unused properties absent.
 
 | Property | Value |
 | --- | --- |
@@ -28,11 +30,18 @@ The bundle runs in the reviewer's Google account. Google stores the time trigger
 
 The packaged script always uses full KB mode. Leave **PUBLISH_APPROVED_DRAFTS** unset during testing. Setting it to `yes` permits the manual approval flow. The schedule cannot grant approval.
 
+Spreadsheet IDs sit between `/d/` and `/edit` in Sheets URLs. Select the intake tab and use the digits following `gid=` for TARGET_GID. REVIEW_QUEUE_ID is a guard against writing to the decision queue. The job does not read that workbook.
+
+### Authorize both services
+
+* **Atlassian**. Use your organization's approved reader account and [API tokens](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/). The script uses the same account email for both products. With scoped tokens, provide the site cloud UUID for both gateway URLs and separate product credentials. Jira needs project search, issue fields, [issue properties](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-properties/), comments and changelogs. Include [service desk comment visibility](https://developer.atlassian.com/cloud/jira/service-desk/rest/api-group-request/) for fallback checks. The corresponding classic read scopes are `read:jira-work` and `read:servicedesk-request` where offered. For Confluence use `read:page:confluence` with permission to view the space. Rotate tokens in Script Properties before expiry.
+* **Google**. Save the editor and reload the spreadsheet. Use **Weekly review → Check hosted connections**. On the [authorization prompt](https://developers.google.com/apps-script/guides/services/authorization), review permissions, choose the account that owns the workbook, and allow the required scopes. They cover Sheets read/write, Drive metadata, external requests to Atlassian, triggers, the container UI and your email. Ask your Workspace administrator if access is blocked. A successful connection check writes no sheet data and installs no triggers.
+
 ## Validate before switching
 
-1. Reload the new workbook. Run **Weekly review → Check hosted connections** and authorize as the reviewer. The check reads the approved space, the first Jira search page and destination metadata and validates the intake. It shows counts only. It cannot establish visibility of every Jira issue or comment.
+1. Confirm the connection check shows page counts, successful Jira and destination checks and publication disabled. It reads the approved space, the first Jira search page, destination metadata and the intake. It cannot establish visibility of every Jira issue or comment.
 2. Choose **Prepare private workbook** once. The script creates new private tabs and refuses to take over existing ones. Use the **Import** instructions in [the operator guide](README.md#enroll-the-existing-report-once) to reconcile authorized prior keys and recommendations. The 16-column layout must match the scanner headers. The first eight accept short forms and case differences. An existing scanner ownership marker requires the original enrolled workbook.
-3. Select **Confirm import and destination** and verify both before confirming. Choose **Scan previous week**. Check **Run**, **Draft**, **Held** and **KB review**. For an unfinished manual run, use **Resume pending work**. Compare deduplication, counts, groups, citations and evidence with the known report. Validate the first new week privately.
+3. Select **Confirm import and destination** and verify both before confirming. Choose **Scan previous week**. Check **Run**, **Draft**, **Held** and **KB review**. For an unfinished manual run, use **Resume pending work**. Compare deduplication, counts, groups, citations and evidence with the known report. If all rows were already imported, check the held and skipped counts and choose **Close empty week without publishing**. This advances the private queue and preserves holds and the shared intake. A nonempty draft cannot be closed this way.
 4. Once the rehearsal and history checks pass, pause the old desktop task and check for other writers before choosing **Install Monday schedule**. Google schedules Monday around 19:30 in Asia/Kolkata, with [up to 15 minutes of variation](https://developers.google.com/apps-script/reference/script/clock-trigger-builder#nearMinute(Integer)). The reporting week remains Monday through Sunday in New York. A five-minute continuation checks a pending flag and resumes only unfinished work.
 5. Verify the first scheduled execution in **Apps Script → Executions**. Enable publication only after cutover. **Approve displayed draft and publish** still checks the reviewer, target, revision and ticket evidence. Approval replaces the shared A–P report and may expose redacted ticket links to its existing readers. The private KB review and holds stay private.
 

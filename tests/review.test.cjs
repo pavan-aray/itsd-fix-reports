@@ -204,6 +204,32 @@ test('standalone bundle runs full private review once, schedules in India and ke
   assert.equal(t.privateTab('KB review').data.length,1);
 });
 
+test('a duplicate-only cutover can close privately without erasing the intake or losing holds',()=>{
+  const t=sandbox(true);
+  t.add(1);
+  t.privateTab('Import').data.push(['SD-1']);
+  t.shared().data.push(['SD-1']);
+  t.records['SD-2']={kind:'hold',reason:'check_action_and_confirmation'};
+  t.app.enrollReview(); t.app.mondayScan();
+  t.props.PUBLISH_APPROVED_DRAFTS='yes';
+  assert.throws(t.app.approveReview,/empty week/);
+  t.yes=false; t.app.closeEmptyWeek();
+  assert.equal(t.state().jobs.length,1);
+  t.yes=true; t.app.closeEmptyWeek();
+  t.app.mondayScan();
+  assert.equal(t.state().jobs.length,0);
+  assert.equal(t.state().publications.length,0);
+  assert.ok(t.state().holds['SD-2']);
+  assert.equal(t.writes,0);
+  assert.equal(t.shared().data[1][0],'SD-1');
+  t.today='2030-01-14';
+  t.add(3,'2030-01-09');
+  t.app.mondayScan();
+  assert.equal(t.state().jobs[0].week.start,'2030-01-07');
+  assert.throws(t.app.closeEmptyWeek,/empty draft/);
+  assert.equal(t.privateTab('Draft').data[1][0],'SD-3');
+});
+
 test('a failed, partial or regressed Confluence read cannot replace a good baseline',()=>{
   const t = sandbox(true);
   officeDraft(t);
@@ -246,6 +272,9 @@ test('an outage leaves the private Jira draft available and an explicit retry re
   officeDraft(t);
   const ok=t.fetch;
   t.fetch=()=>{throw Error('Sensitive service output');};
+  assert.throws(t.app.checkHostedConnections, err=>
+    /Confluence check failed/.test(err.message) && !/Sensitive/.test(err.message));
+  assert.equal(t.state().jobs.length,0);
   t.app.mondayScan();
   assert.equal(t.privateTab('Draft').data.length,2);
   assert.match(t.state().jobs[0].kb.error,/unavailable/);
@@ -304,6 +333,21 @@ test('a related section never proves a conditional capability or a Dottie respon
   const r=t.privateTab('KB review').data[1];
   assert.equal(r[2],'Verify');
   assert.equal(r[10],'Untested');
+  assert.equal(t.writes,0);
+});
+
+test('edits to the private review during resumed verification block a public write',()=>{
+  const t=sandbox(true);
+  officeDraft(t);
+  for (let i=2;i<=101;i++) t.add(i);
+  t.app.mondayScan();
+  t.app.continueScan();
+  t.app.continueScan();
+  t.props.PUBLISH_APPROVED_DRAFTS='yes';
+  t.app.approveReview();
+  assert.equal(t.state().jobs[0].phase,'verify');
+  t.privateTab('KB review').data[1][2]='Changed';
+  assert.throws(t.app.continueScan,/Verify workbook/);
   assert.equal(t.writes,0);
 });
 
