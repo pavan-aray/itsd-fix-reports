@@ -44,6 +44,42 @@ test('a corrected report with an explicit title selector differs from a pending 
   assert.notEqual(reader.assess(key).kind,'eligible');
 });
 
+test('a single name after a report sign-off does not invalidate an explicit confirmation', () => {
+  const d = sample();
+  d.comments = [comment('analyst','The report has been corrected and has "Cobalt" in its title. Open this report.',0),
+    comment('employee','Hello Jordan,\nThe corrected report is now working!\nThank you,\nAvery',1)];
+  const {reader} = sandbox(d);
+  const first = reader.assess(key).candidate;
+  assert.equal(first.actor,'Shared');
+  assert.equal(first.explicit,true);
+  assert.doesNotMatch(first.solution,/Avery/);
+  d.comments[1].body = 'Yes, the new report is working.\n\nMany thanks,  \nÉlodie';
+  assert.equal(reader.assess(key).candidate.employeeLink,first.employeeLink);
+  d.comments.push(comment('employee','The problem returned.',2));
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a closing cannot hide a qualification, another sentence, or a third-party result', () => {
+  const d = sample();
+  d.comments = [comment('analyst','The report has been corrected and has "Cobalt" in its title. Open this report.',0),
+    comment('employee','',1)];
+  const {reader} = sandbox(d);
+  for (const reply of [
+    'The new report is working. Thanks,\nTemporarily',
+    'The new report is working. Thanks,\nSometimes',
+    'The new report is working. Thanks,\nAvery\nThere is a second problem.',
+    'The new report is working. Thanks,\nAre all records included?',
+    'The new report is working. Thanks,\nAvery thinks so.',
+    'The new report is working.\nAvery',
+    'Our partner says the updated report is working. Thanks,\nAvery',
+    'I doubt the updated report is working. Thanks,\nAvery',
+    'Thanks,\nAvery'
+  ]) {
+    d.comments[1].body = reply;
+    assert.notEqual(reader.assess(key).kind,'eligible',reply);
+  }
+});
+
 test('direct status verification must be requested and align with the completed IT change', () => {
   const d=sample();
   d.comments=[comment('analyst','I updated your Nimbus role. Please verify.',0),

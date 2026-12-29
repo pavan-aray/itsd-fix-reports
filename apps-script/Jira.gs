@@ -615,7 +615,13 @@ var JiraReader = (function () {
         /^(?:confirming|confirmed)[, ]+(?:it|this) (?:is|has been) (?:now )?updated[.!,\s]*(?:thanks?|thank you)?[.!,\s]*$/i.test(success)) return 'direct';
     if (REPORT_SELECTOR.test(pending.solution) && /\breport is (?:now )?working\b/i.test(success)) {
       const statement = success.replace(/^(?:hi|hey|hello)\b[^.!?\n]{0,45}[!,]?\s*\n+/i, '');
-      return /^(?:yes[,! ]+)?(?:the )?(?:updated|corrected|new) report is (?:now )?working(?: as of this (?:morning|afternoon))?[.!]\s*(?:(?:many )?(?:thanks|thank you)(?: so much)?[.!, ]*)?$/i.test(statement) ? 'direct' : '';
+      // A standalone first name may follow a closing. Keep any extra
+      // sentence, question or qualification in the text being checked.
+      const signature = statement.match(/\b(?:thanks|thank you)(?: so much)?,[ \t]*\n[ \t]*([^\n]+)$/i);
+      const signed = signature && /^\p{Lu}\p{Ll}{1,29}$/u.test(signature[1]) &&
+        !/^(?:again|almost|barely|blocked|briefly|broken|doubtful|error|failed|failing|help|incorrect|intermittent(?:ly)?|maybe|mostly|never|no|nope|occasionally|only|partial(?:ly)?|pending|rarely|sometimes|still|stopped|temporary|temporarily|unavailable|uncertain|unreliable|unresolved|unsure|wrong)$/i.test(signature[1]);
+      const confirmation = signed ? statement.slice(0, statement.lastIndexOf('\n')).trimEnd() : statement;
+      return /^(?:yes[,! ]+)?(?:the )?(?:updated|corrected|new) report is (?:now )?working(?: as of this (?:morning|afternoon))?[.!]\s*(?:(?:many )?(?:thanks|thank you)(?: so much)?[.!, ]*)?$/i.test(confirmation) ? 'direct' : '';
     }
     if (/\b(?:log|sign) in\b/i.test(pending.solution) &&
         LOGIN_SUCCESS.test(success) && TEAM_HISTORY.test(success) &&
