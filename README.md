@@ -1,5 +1,7 @@
 # ITSD fix reports
 
+For a Google-hosted Monday job independent of the desktop, use the [Apps Script deployment guide](apps-script/HOSTED.md). The package includes the scanner, private Confluence review and reviewer controls. Installing this package is a separate cutover. Keep a single active schedule.
+
 The connected Monday job [refreshes Confluence](connectors/kb-monitor.md) before scanning Jira. It compares article fingerprints with a private local baseline and builds the weekly BM25 index in memory.
 
 The [private knowledge review](connectors/README.md) reuses that index after draft verification. The separate [synthetic retrieval benchmark](benchmark/README.md) compares BM25, cosine search and hybrid retrieval in a local Qdrant database. Only the fictional test corpus enters the embedding model.

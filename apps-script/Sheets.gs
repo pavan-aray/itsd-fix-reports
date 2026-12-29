@@ -3,7 +3,8 @@
 var WeeklySheets = (function () {
   'use strict';
   const STATE = 'Scanner state', DRAFT = 'Draft', HELD = 'Held', RUN = 'Run';
-  const IMPORT = 'Import', GUIDANCE = 'Coverage';
+  const IMPORT = 'Import', GUIDANCE = 'Coverage', REVIEW = 'KB review';
+  const REVIEW_OWNER = 'weekly_private_kb_v1';
   const OWNER = 'itsd_weekly_v2', RECEIPT = 'itsd_weekly_receipt';
   const FIELDS = 'sheets(properties(sheetId,title,gridProperties),developerMetadata(metadataId,metadataKey,metadataValue))';
   const SEED = ['Ticket key','Resolved date','Redacted problem','Redacted solution','Conditions',
@@ -89,7 +90,8 @@ var WeeklySheets = (function () {
     const header = values[0] || [];
     const normalize = s => s.trim().toLowerCase().replace(/, redacted$| \(yes\/no\)$/g, '');
     // A human must enroll the exact existing tab. Never provision a substitute.
-    requireSheet(header.length === (owner ? 16 : 8));
+    requireSheet(owner ? header.length === 16 : header.length === 8 ||
+      (cfg.fullKB && header.length === 16));
     requireSheet(header.every((v, i) => normalize(v) === normalize(WeeklyRanking.headers[i])));
     const normalized = rectangular(values, header.length);
     requireSheet(normalized.every(row => row.every(cell => !cell.startsWith('='))));
@@ -135,6 +137,7 @@ var WeeklySheets = (function () {
   function setup(cfg) {
     const ss = SpreadsheetApp.openById(cfg.privateId);
     const names = [DRAFT, HELD, RUN, STATE, IMPORT, GUIDANCE];
+    if (cfg.fullKB) names.push(REVIEW);
     // Only use a new, empty, private workbook. No preexisting tab is adopted.
     requireSheet(ss.getSheets().length === 1 && !names.includes(ss.getSheets()[0].getName()) &&
       ss.getSheets()[0].getLastRow() === 0);
@@ -145,8 +148,10 @@ var WeeklySheets = (function () {
       title: name, hidden: name === STATE, gridProperties: {rowCount: 100,
         columnCount: 16, frozenRowCount: name === RUN || name === STATE ? 0 : 1}
     }}}));
-    write(cfg.privateId, tabs.concat(replace(tabs[4].addSheet, [SEED], SEED.length),
-      replace(tabs[5].addSheet, [KB], KB.length)));
+    const requests = tabs.concat(replace(tabs[4].addSheet, [SEED], SEED.length),
+      replace(tabs[5].addSheet, [KB], KB.length));
+    if (cfg.fullKB) requests.push(createMarker(tabs[6].addSheet.properties.sheetId, REVIEW_OWNER, cfg.identity));
+    write(cfg.privateId, requests);
   }
 
   function input(cfg, name, header) {
@@ -213,6 +218,13 @@ var WeeklySheets = (function () {
       ['Last publication ID', state.last ? state.last.receipt : 'None'],
       ['Updated', new Date().toISOString()]
     ];
+    if (cfg.fullKB && job && job.kb) {
+      info.push(['Confluence snapshot', job.kb.summary || 'Unavailable'],
+        ['Snapshot time', job.kb.at || ''],
+        ['KB review', job.kb.error || (job.kb.rows && job.kb.revision === job.revision ?
+          'Ready. Dottie response untested.' : 'Pending')],
+        ['Publication', cfg.publishEnabled ? 'Requires approval' : 'Disabled']);
+    }
     if (job && job.changes && job.changes.length) {
       info.push(['Last hold', 'Rank and ticket count changes'], ...job.changes);
     }
@@ -236,6 +248,13 @@ var WeeklySheets = (function () {
     const requests = replace(getTab(STATE), cells, 1)
       .concat(replace(getTab(DRAFT), view.draft, 16, true),
         replace(getTab(HELD), view.holds, HOLD.length), replace(getTab(RUN), view.info, 2));
+    if (cfg.fullKB) {
+      const review = getTab(REVIEW);
+      const owner = marker(review,REVIEW_OWNER);
+      requireSheet(owner && owner.metadataValue === cfg.identity);
+      const rows = HostedKB.view(WeeklyFlow.active(state));
+      requests.push(...replace(review,rows,rows[0].length,true));
+    }
     write(cfg.privateId, requests);
   }
 
@@ -248,5 +267,11 @@ var WeeklySheets = (function () {
     return digest([state.identity, state.baseline, job && job.week, job && job.revision, job && job.current, view.draft]);
   }
 
-  return {setup, load, save, seed, coverage, target, publish, digest, reviewId};
+  function checkReview(cfg,state) {
+    const rows = HostedKB.view(WeeklyFlow.active(state));
+    const visible = rectangular(grid(cfg.privateId, REVIEW), rows[0].length);
+    requireSheet(digest(visible) === digest(rows));
+  }
+
+  return {setup, load, save, seed, coverage, target, publish, digest, reviewId, checkReview};
 })();

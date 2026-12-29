@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const {createHash} = require('node:crypto');
 const {gzipSync, gunzipSync} = require('node:zlib');
 
-function sandbox() {
+function sandbox(hosted = false) {
   const props = {REVIEWER_EMAIL: 'user@example.invalid', PRIVATE_ID: 'private', TARGET_ID: 'shared',
     TARGET_GID: '32', REVIEW_QUEUE_ID: 'decisions', JIRA_SITE: 'https://example.atlassian.net',
     JIRA_PROJECT: 'SD', SLACK_LINK_FIELD: 'customfield_10010'};
@@ -111,15 +111,34 @@ function sandbox() {
         return {getHandlerFunction: () => handler, timeBased() {return this;},
           everyMinutes(n) {this.minutes = n; return this;}, inTimezone(tz) {this.zone = tz; return this;},
           onWeekDay(day) {this.day = day; return this;}, atHour(h) {this.hour = h; return this;},
+          nearMinute(m) {this.minute = m; return this;},
           everyWeeks(w) {this.weeks = w; return this;}, create() {control.triggers.push(this);}};
       }
     }
   });
-  for (const file of ['Workflow','Ranking','Sheets','Main']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script', file + '.gs'), 'utf8'), context);
+  if (hosted) {
+    Object.assign(props,{KB_MODE:'FULL',CONFLUENCE_SPACE_ID:'37',JIRA_EMAIL:props.REVIEWER_EMAIL,
+      JIRA_API_TOKEN:'fictional-test-token-for-reader'});
+    vm.runInContext(require('../apps-script/bundle.cjs').build()['Code.gs'],context);
+    control.reader = context.JiraReader;
+    control.kbCalls = [];
+    control.article = {spaceId:'37',id:'91',status:'current',title:'Microsoft 365 desktop',
+      version:{number:1},body:{storage:{value:'<h2>Excel</h2><p>Sign in with a work username. ' +
+        'Confirm the Okta credentials.</p><p>Private body marker.</p>'}}};
+    control.fetch = () => ({results:[control.article]});
+    context.UrlFetchApp = {fetch(url,options) {
+      control.kbCalls.push({url,options});
+      const data = control.fetch();
+      return {getResponseCode:()=>data.code || 200,getHeaders:()=>data.headers || {},
+        getContentText:()=>JSON.stringify(data)};
+    }};
+  } else {
+    for (const file of ['Workflow','Ranking','Sheets','Main']) {
+      vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script', file + '.gs'), 'utf8'), context);
+    }
+    context.WeeklyGuidance = {read: () => ({items: [], status: 'No external sources'})};
   }
   control.app = context;
-  context.WeeklyGuidance = {read: () => ({items: [], status: 'No external sources'})};
   context.JiraReader = {create: () => ({
     search: () => ({keys: Object.keys(control.records), next: ''}),
     assess(key) {control.calls++; return structuredClone(control.records[key]);}
@@ -137,6 +156,231 @@ function sandbox() {
   context.prepareReview();
   return control;
 }
+
+function officeDraft(t) {
+  t.add(1);
+  Object.assign(t.records['SD-1'].candidate,{problem:'Excel desktop',
+    solution:'Sign in with your Microsoft 365 username.'});
+  t.app.enrollReview();
+}
+
+test('standalone bundle runs full private review once, schedules in India and keeps the public tab locked',()=>{
+  const t = sandbox(true);
+  const official = Array.from(t.app.WeeklyRanking.headers);
+  t.shared().data[0] = official.slice(0,8).map(s=>s.toLowerCase()
+    .replace(/, redacted$| \(yes\/no\)$/g,'')).concat(official.slice(8));
+  officeDraft(t);
+  t.app.installWeekly();
+  t.app.installWeekly();
+  const trigger = t.triggers.find(x=>x.day==='MONDAY');
+  assert.deepEqual([t.triggers.length,trigger.zone,trigger.hour,trigger.minute],[2,'Asia/Kolkata',19,30]);
+  t.app.mondayScan();
+  t.app.mondayScan();
+  t.app.continueScan();
+  assert.equal(t.kbCalls.length,1);
+  assert.match(t.kbCalls[0].url,/body-format=storage/);
+  assert.equal(t.kbCalls[0].options.followRedirects,false);
+  const tab=t.privateTab('KB review').data;
+  assert.equal(tab.length,2);
+  const row=tab[1];
+  assert.equal(row[0],'2');
+  assert.equal(row[2],'Covered');
+  assert.equal(row[5],'https://example.atlassian.net/wiki/pages/viewpage.action?pageId=91');
+  assert.ok(Number(row[8])>0 && Number(row[8])<=1 && Number(row[9])>0 && Number(row[9])<=1);
+  assert.equal(row[10],'Untested');
+  assert.doesNotMatch(JSON.stringify(tab),/SD-1|Private body marker/);
+  assert.doesNotMatch(JSON.stringify(t.state()),/Private body marker|fictional-test-token-for-reader/);
+  assert.equal(t.state().kbLedger['91'][1].length,64);
+  assert.equal(t.props.WORK_PENDING,undefined);
+  assert.throws(t.app.approveReview,/disabled/);
+  assert.equal(t.writes,0);
+  t.props.PUBLISH_APPROVED_DRAFTS='yes';
+  t.yes=false; t.app.approveReview();
+  assert.equal(t.writes,0);
+  t.yes=true; t.app.approveReview();
+  assert.equal(t.writes,1);
+  assert.equal(t.shared().data[1].length,16);
+  assert.doesNotMatch(JSON.stringify(t.shared().data),/pageId=91|Private body marker|Untested/);
+  assert.equal(t.privateTab('KB review').data.length,1);
+});
+
+test('a failed, partial or regressed Confluence read cannot replace a good baseline',()=>{
+  const t = sandbox(true);
+  officeDraft(t);
+  t.article.version.number=3;
+  t.app.mondayScan();
+  const digest = t.state().kbLedger['91'][1];
+  const ok = t.fetch;
+  for (const bad of [() => ({code:403}),()=>({results:[]}),
+    ()=>({results:[t.article,t.article]}),
+    ()=>({results:[t.article],_links:{next:'https://wrong.invalid/?cursor=token'}}),
+    ()=>({results:[{...t.article,version:{number:1}}]}),
+    ()=>({results:[{...t.article,spaceId:'123'}]}),
+    ()=>({results:[{...t.article,body:{}}]})]) {
+    t.fetch=bad;
+    t.app.refreshPrivateKB();
+    assert.equal(t.state().kbLedger['91'][1],digest);
+    assert.match(t.state().jobs[0].kb.error,/unavailable/);
+    assert.equal(t.privateTab('KB review').data.length,1);
+    assert.equal(t.privateTab('Draft').data.length,2);
+  }
+  t.fetch=ok;
+  t.article.body.storage.value+='<a href="https://example.invalid/guide">See guide</a>';
+  t.app.refreshPrivateKB();
+  assert.notEqual(t.state().kbLedger['91'][1],digest);
+  assert.match(t.state().jobs[0].kb.summary,/1 changed/);
+  assert.equal(t.privateTab('KB review').data.length,2);
+  t.app.refreshPrivateKB();
+  assert.match(t.state().jobs[0].kb.summary,/0 changed/);
+  t.article.id='92';
+  t.app.refreshPrivateKB();
+  assert.match(t.state().jobs[0].kb.summary,/1 no longer visible/);
+  assert.equal(t.state().kbLedger['91'],undefined);
+  assert.match(t.privateTab('KB review').data[1][5],/pageId=92/);
+  assert.ok(t.kbCalls.every(x=>x.url.startsWith(t.props.JIRA_SITE+'/wiki/api/v2/spaces/37/pages?')));
+  assert.equal(t.writes,0);
+});
+
+test('an outage leaves the private Jira draft available and an explicit retry restores only KB review',()=>{
+  const t=sandbox(true);
+  officeDraft(t);
+  const ok=t.fetch;
+  t.fetch=()=>{throw Error('Sensitive service output');};
+  t.app.mondayScan();
+  assert.equal(t.privateTab('Draft').data.length,2);
+  assert.match(t.state().jobs[0].kb.error,/unavailable/);
+  assert.doesNotMatch(JSON.stringify(t.state()),/Sensitive/);
+  assert.equal(t.state().kbLedger,undefined);
+  t.fetch=ok;
+  t.app.refreshPrivateKB();
+  assert.equal(t.privateTab('KB review').data.length,2);
+  assert.equal(t.calls,1);
+  t.selected='Draft'; t.app.holdSelected();
+  assert.equal(t.privateTab('KB review').data.length,1);
+  t.app.continueScan();
+  assert.equal(t.state().jobs[0].kb.rows.length,0);
+  assert.equal(t.props.WORK_PENDING,undefined);
+  t.private=false;
+  assert.throws(t.app.refreshPrivateKB,/reviewer-only/);
+  assert.equal(t.writes,0);
+});
+
+test('continuation refuses a changed snapshot and waits for private refresh without rerunning Jira',()=>{
+  const t=sandbox(true);
+  officeDraft(t);
+  for (let i=2;i<=105;i++) t.records['SD-'+i]={kind:'excluded'};
+  t.app.mondayScan();
+  assert.equal(t.state().jobs[0].phase,'assess');
+  assert.equal(t.props.WORK_PENDING,'yes');
+  t.app.continueScan();
+  assert.equal(t.state().jobs[0].phase,'draft');
+  assert.equal(t.props.WORK_PENDING,'yes');
+  t.article.version.number++;
+  t.app.continueScan();
+  assert.match(t.state().jobs[0].kb.error,/changed/);
+  assert.equal(t.privateTab('KB review').data.length,1);
+  assert.equal(t.props.WORK_PENDING,undefined);
+  t.app.refreshPrivateKB();
+  assert.equal(t.privateTab('KB review').data[1][2],'Covered');
+  assert.equal(t.calls,105);
+  assert.equal(t.writes,0);
+});
+
+test('an image-only page prevents a false gap without suppressing the rest of the catalog',()=>{
+  const t=sandbox(true);
+  t.add(1);
+  t.fetch=()=>({results:[t.article,{...t.article,id:'93',body:{storage:{value:'<ac:image />'}}}]});
+  t.app.enrollReview(); t.app.mondayScan();
+  assert.match(t.state().jobs[0].kb.summary,/1 of 2 articles indexed/);
+  assert.equal(t.privateTab('KB review').data[1][2],'Verify');
+  assert.equal(t.writes,0);
+});
+
+test('a related section never proves a conditional capability or a Dottie response',()=>{
+  const t=sandbox(true);
+  officeDraft(t);
+  t.records['SD-1'].candidate.problem='Excel desktop only when at home';
+  t.app.mondayScan();
+  const r=t.privateTab('KB review').data[1];
+  assert.equal(r[2],'Verify');
+  assert.equal(r[10],'Untested');
+  assert.equal(t.writes,0);
+});
+
+test('the hosted path rejects unrecognized expanded headers and unmanaged review tabs',()=>{
+  const t=sandbox(true);
+  t.shared().data[0]=Array.from(t.app.WeeklyRanking.headers);
+  t.shared().data[0][14]='Foreign data';
+  assert.throws(t.app.enrollReview);
+  t.shared().data[0]=Array.from(t.app.WeeklyRanking.headers);
+  t.privateTab('KB review').developerMetadata=[];
+  assert.throws(t.app.enrollReview);
+  assert.equal(t.writes,0);
+});
+
+test('packaged program reads paginated storage, Jira evidence and both confirmations without the desktop host',()=>{
+  const t=sandbox(true), app=t.app;
+  delete t.props.KB_MODE;
+  app.JiraReader=t.reader;
+  const when='2030-01-02T10:00:00.000-0500';
+  app.Utilities.formatDate=(_,zone,fmt)=>fmt==='yyyy-MM-dd'?'2030-01-07':when;
+  const assignee={accountId:'a',accountType:'atlassian'},reporter={accountId:'r',accountType:'atlassian'};
+  const comments=[
+    {id:'1',author:assignee,body:'I granted Nimbus access.',jsdPublic:true,created:'2030-01-02T12:30:00Z'},
+    {id:'2',author:reporter,body:'I can now access Nimbus.',jsdPublic:true,created:'2030-01-02T12:40:00Z'}
+  ];
+  const visited=[];
+  const route='/wiki/api/v2/spaces/37/pages';
+  const fakeKB=app.UrlFetchApp.fetch;
+  t.fetch=()=>t.kbCalls.length%2 ?
+    {results:[t.article],_links:{next:route+'?cursor=more%2Fpage'}} :
+    {results:[{...t.article,id:'93',title:'Nimbus login',body:{storage:{value:
+      '<h2>Nimbus</h2><p>Request Nimbus access from the owner before opening the app.</p>'}}}]};
+  app.UrlFetchApp.fetch=(url,options)=>{
+    const u=new URL(url), path=u.pathname;
+    visited.push(path);
+    if (path===route) return fakeKB(url,options);
+    let data;
+    if (path.endsWith('/search/jql')) {
+      assert.equal(options.method,'post');
+      data={isLast:true,issues:[{key:'SD-3',fields:{resolutiondate:when}}]};
+    } else {
+      assert.equal(options.method,'get');
+      if (path.endsWith('SD-3')) data={key:'SD-3',properties:{'request.channel.type':{value:'portal'}},
+        fields:{assignee,reporter,summary:'Nimbus access',description:'',resolutiondate:when,
+          [t.props.SLACK_LINK_FIELD]:null,status:{statusCategory:{key:'done'}}}};
+      else if (path.endsWith('/comment')) data={startAt:0,total:2,comments};
+      else if (path.endsWith('/changelog')) data={startAt:0,total:0,values:[]};
+      else data=comments.find(c=>path.endsWith('/comment/'+c.id));
+    }
+    return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(data)};
+  };
+  app.checkHostedConnections();
+  assert.equal(t.state(),null);
+  assert.equal(t.writes,0);
+  visited.length=0;
+  app.enrollReview();
+  app.mondayScan();
+  assert.deepEqual(visited.slice(0,3),[route,route,'/rest/api/3/search/jql']);
+  assert.match(t.kbCalls[1].url,/body-format=storage&cursor=more%2Fpage$/);
+  assert.equal(visited.filter(s=>/\/comment\/\d+$/.test(s)).length,2);
+  assert.deepEqual(Object.keys(t.state().kbLedger),['91','93']);
+  assert.equal(t.privateTab('Draft').data[1][0],'SD-3');
+  assert.equal(t.privateTab('KB review').data[1][2],'IT review');
+  assert.throws(app.approveReview,/disabled/);
+  assert.equal(t.writes,0);
+});
+
+test('a manual KB edit or a review change during approval cannot be published',()=>{
+  const t=sandbox(true);
+  officeDraft(t); t.app.mondayScan(); t.props.PUBLISH_APPROVED_DRAFTS='yes';
+  t.privateTab('KB review').data[1][2]='Unknown';
+  assert.throws(t.app.approveReview);
+  t.app.restoreReview();
+  t.duringPrompt=()=>{t.article.version.number++; t.app.refreshPrivateKB();};
+  assert.throws(t.app.approveReview,/changed/);
+  assert.equal(t.writes,0);
+});
 
 test('owner enrolls the private workbook, schedules once and publishes only after approval', () => {
   const t = sandbox(), app = t.app;

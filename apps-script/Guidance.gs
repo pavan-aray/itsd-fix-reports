@@ -22,35 +22,47 @@ var WeeklyGuidance = (function () {
     return tokens[0] || '';
   }
 
-  function confluence(cfg) {
+  // The standalone full review consumes bodies only in the current invocation.
+  // Keep the title-only reader compatible with existing deployments.
+  function confluence(cfg, visit, deadline) {
     const site = cfg.site.replace(/\/$/, ''), token = cfg.confluenceToken || cfg.token;
     check(/^https:\/\/[a-z0-9][a-z0-9-]*\.atlassian\.net$/.test(site) &&
       (!cfg.cloudId || /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(cfg.cloudId)) &&
       cfg.email && token && /^[1-9]\d*$/.test(cfg.spaceId));
     const base = cfg.cloudId ? 'https://api.atlassian.com/ex/confluence/' + cfg.cloudId : site;
     const path = '/wiki/api/v2/spaces/' + cfg.spaceId + '/pages';
-    const url = base + path + '?status=current&limit=100';
+    const size = visit ? 25 : 100;
+    const url = base + path + '?status=current&limit=' + size + (visit ? '&body-format=storage' : '');
     const options = {
       method: 'get', followRedirects: false, muteHttpExceptions: true,
       headers: {Accept: 'application/json', Authorization: 'Basic ' + Utilities.base64Encode(cfg.email + ':' + token)}
     };
     const items = [], ids = new Set(), seen = new Set();
     let after = '';
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (visit ? 100 : 5); i++) {
+      if (visit) check(Date.now() < deadline);
       const response = UrlFetchApp.fetch(url + (after ? '&cursor=' + encodeURIComponent(after) : ''), options);
       check(response.getResponseCode() === 200);
       const data = JSON.parse(response.getContentText());
-      check(Array.isArray(data.results) && data.results.length <= 100);
+      check(Array.isArray(data.results) && data.results.length <= size);
+      if (visit) check(data.results.length > 0);
       for (const page of data.results) {
         check(page.status === 'current' && String(page.spaceId) === String(cfg.spaceId) &&
           /^[1-9]\d*$/.test(page.id) && !ids.has(String(page.id)) &&
           typeof page.title === 'string' && page.title.trim() && page.title.length <= 512);
         ids.add(String(page.id));
         const title = page.title.trim();
-        const words = (title.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
-          .filter(w => w.length > 2 && !/^(?:the|and|for|how|you|your|with|from|this|that|are|can|using|use|guide|help)$/.test(w));
-        items.push({title, url: site + '/wiki/pages/viewpage.action?pageId=' + page.id,
-          keywords: [...new Set(words)].join(',')});
+        const link = site + '/wiki/pages/viewpage.action?pageId=' + page.id;
+        if (visit) {
+          check(ids.size <= 2000 && page.version && Number.isSafeInteger(page.version.number) &&
+            page.version.number > 0 && page.body && page.body.storage &&
+            typeof page.body.storage.value === 'string');
+          visit({id: String(page.id), title, url: link, version:page.version.number, html:page.body.storage.value});
+        } else {
+          const words = (title.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
+            .filter(w => w.length > 2 && !/^(?:the|and|for|how|you|your|with|from|this|that|are|can|using|use|guide|help)$/.test(w));
+          items.push({title, url:link, keywords: [...new Set(words)].join(',')});
+        }
       }
       after = cursor(response.getHeaders(), data, [path, path.slice(5), site + path, base + path]);
       if (!after) return items;
@@ -98,5 +110,5 @@ var WeeklyGuidance = (function () {
     return {items, status: 'Confluence ' + space + ' · FAQ ' + sheet};
   }
 
-  return {read};
+  return {read, confluence};
 })();

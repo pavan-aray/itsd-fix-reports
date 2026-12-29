@@ -1,5 +1,7 @@
 # Weekly intake operator guide
 
+For the Google-hosted bundle, follow [the hosted setup](HOSTED.md) first. It adds the private full-text KB check, accepts the existing 16-column intake after header validation, schedules in India time and starts with publication disabled. The original source installation below uses the title-only lookup and the New York schedule.
+
 A reviewer-owned Google Apps Script reads Jira and prepares a draft in a private Google Sheet. The shared **Weekly intake** stays at its existing URL. Only the reviewer can approve a specific week, revision, destination and set of rows. The scanner has no action that changes an issue, sends a message, edits the review queue or updates guidance.
 
 ## Before enabling a schedule
@@ -18,7 +20,7 @@ First rehearse these steps in an approved test environment using fictional ticke
 ## Connect the services
 
 1. Create a blank **private** spreadsheet in the reviewer's My Drive with one empty tab. Only that account may have access. Bind the script here through **Extensions → Apps Script**. Anyone who can edit the project can read its credentials. Never share this workbook or put the project in the destination file.
-2. Copy the six `.gs` files into the bound project. In project settings show the manifest and copy [appsscript.json](appsscript.json). It declares V8, New York time, Sheets v4, Drive v3 and OAuth scopes. Verify the [advanced services](https://developers.google.com/apps-script/guides/services/advanced) are enabled in the associated Cloud project.
+2. For the original title-only installation, copy Guidance, Jira, Main, Ranking, Sheets and Workflow as separate `.gs` files. For the hosted bundle use only the generated `Code.gs`. In project settings show the manifest and copy [appsscript.json](appsscript.json). It declares V8, New York time, Sheets v4, Drive v3 and OAuth scopes. Verify the [advanced services](https://developers.google.com/apps-script/guides/services/advanced) are enabled in the associated Cloud project.
 3. Enter the settings below under **Project Settings → Script Properties**, using approved credentials and storage. Never paste secrets into source, cells, logs or a pull request. Authorize as the reviewer and reload the private workbook to see **Weekly review**.
 4. Check the scanner can see all in-scope issues. It uses [Jira issue search](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/) and reads fields, request channel, comments, individual evidence and change history. When Jira omits public visibility, it also checks the service desk request comment. A restricted account can silently miss records even when pagination succeeds.
 

@@ -4,6 +4,8 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Weekly review')
     .addItem('Prepare private workbook', 'prepareReview')
     .addItem('Confirm import and destination', 'enrollReview')
+    .addItem('Check hosted connections', 'checkHostedConnections')
+    .addItem('Refresh private KB review', 'refreshPrivateKB')
     .addSeparator()
     .addItem('Scan previous week', 'scanPreviousWeek')
     .addItem('Resume pending work', 'resumeReview')
@@ -42,11 +44,17 @@ function settings_(manual) {
     cloudId: p.JIRA_CLOUD_ID || '', slackField: p.SLACK_LINK_FIELD, sourceField: p.SOURCE_FIELD || '',
     analystIds: (p.ANALYST_IDS || '').split(',').map(s => s.trim()).filter(Boolean),
     spaceId: p.CONFLUENCE_SPACE_ID || '', confluenceToken: p.CONFLUENCE_API_TOKEN || '',
-    faqId: p.FAQ_ID || '', faqTab: p.FAQ_TAB || ''
+    faqId: p.FAQ_ID || '', faqTab: p.FAQ_TAB || '',
+    fullKB: p.KB_MODE === 'FULL' || typeof WEEKLY_HOSTED !== 'undefined' && WEEKLY_HOSTED === true,
+    publishEnabled: p.PUBLISH_APPROVED_DRAFTS === 'yes'
   };
+  WeeklyFlow.check(!p.KB_MODE || p.KB_MODE === 'FULL', 'Unknown KB mode.');
+  WeeklyFlow.check(!cfg.fullKB || (cfg.spaceId && typeof HostedKB !== 'undefined' &&
+    typeof KBReview !== 'undefined' && typeof KBIndex !== 'undefined'), 'Check the full KB deployment and space.');
   WeeklyFlow.check(cfg.project && /^[A-Z][A-Z0-9_]*$/.test(cfg.project), 'Check project key.');
   cfg.identity = WeeklySheets.digest([cfg.privateId, cfg.targetId, cfg.gid, reviewer, cfg.site, cfg.project,
     cfg.cloudId, cfg.email, cfg.slackField, cfg.sourceField, cfg.analystIds]);
+  if (cfg.fullKB) cfg.identity = WeeklySheets.digest([cfg.identity,'full-kb-v1',cfg.spaceId,cfg.faqId,cfg.faqTab]);
   return cfg;
 }
 
@@ -111,19 +119,68 @@ function loaded_(cfg) {
 }
 
 function checkpoint_(cfg, state) {
+  if (cfg.fullKB) WeeklyFlow.check(settings_(false).identity === cfg.identity, 'Private review settings changed.');
   const props = PropertiesService.getScriptProperties();
-  if (WeeklyFlow.needsWork(state)) props.setProperty('WORK_PENDING', 'yes');
+  const pending = WeeklyFlow.needsWork(state) || (cfg.fullKB && HostedKB.pending(WeeklyFlow.active(state)));
+  if (pending) props.setProperty('WORK_PENDING', 'yes');
   WeeklySheets.save(cfg, state);
-  if (!WeeklyFlow.needsWork(state)) props.deleteProperty('WORK_PENDING');
+  if (!pending) props.deleteProperty('WORK_PENDING');
 }
 
-function process_(cfg, state) {
+function checkHostedConnections() {
+  const summary = locked_(true, cfg => {
+    WeeklyFlow.check(cfg.fullKB, 'Set KB_MODE to FULL before checking the hosted review.');
+    const prepared = HostedKB.prepare(cfg,Date.now() + 120000);
+    JiraReader.create(cfg).search(WeeklyFlow.previousWeek(today_()));
+    const target = WeeklySheets.target(cfg);
+    return prepared.stats.indexedPages + ' of ' + prepared.stats.total +
+      ' Confluence pages indexed. Jira search and destination checks passed. ' +
+      target.keys.length + ' current intake keys. Publication ' + (cfg.publishEnabled ? 'requires approval.' : 'disabled.');
+  });
+  SpreadsheetApp.getUi().alert(summary);
+}
+
+function reviewKB_(cfg,state,prepared,refresh) {
   const job = WeeklyFlow.active(state);
+  WeeklyFlow.check(cfg.fullKB && job && job.phase === 'draft', 'Wait for a completed draft.');
+  const receipt = WeeklySheets.reviewId(cfg,state);
+  try {
+    // A resumed job has no cached document text. Rebuild against the exact
+    // original snapshot or require an explicit refresh if the corpus changed.
+    const source = prepared || HostedKB.prepare(cfg,Date.now() + 120000);
+    if (refresh) job.kb = HostedKB.snapshot(state,source);
+    if (source.fingerprint !== job.kb.fingerprint) {
+      job.kb.error = 'Source changed. Refresh private KB review.';
+    } else {
+      job.kb.rows = source.review(WeeklyFlow.plan(state,job.coverage).rows,job.current);
+      delete job.kb.error;
+    }
+  } catch (_) {
+    job.kb.error = 'KB unavailable. Check access and refresh private KB review.';
+  }
+  if (job.kb.error) delete job.kb.rows;
+  job.kb.revision = job.revision;
+  WeeklyFlow.check(WeeklySheets.reviewId(cfg,state) === receipt,
+    'Settings or draft changed during KB review.');
+  checkpoint_(cfg,state);
+}
+
+function refreshPrivateKB() {
+  locked_(true, cfg => reviewKB_(cfg,loaded_(cfg),null,true));
+}
+
+function process_(cfg, state, prepared, until) {
+  const job = WeeklyFlow.active(state);
+  if (cfg.fullKB && HostedKB.pending(job)) {
+    reviewKB_(cfg,state,null,false);
+    return;
+  }
   if (!job || !WeeklyFlow.needsWork(state)) {
     PropertiesService.getScriptProperties().deleteProperty('WORK_PENDING');
     return;
   }
   if (job.phase === 'publish' || job.phase === 'verify') {
+    WeeklyFlow.check(!cfg.fullKB || cfg.publishEnabled, 'Publication is disabled.');
     WeeklyFlow.check(job.approver === cfg.reviewer &&
       WeeklySheets.reviewId(cfg, state) === job.receipt, 'Approved draft changed. Check the private workbook.');
   }
@@ -139,18 +196,25 @@ function process_(cfg, state) {
   }
   if (job.phase !== 'publish') {
     const reader = JiraReader.create(cfg);
-    const until = Date.now() + 210000;
+    until = until || Date.now() + 210000;
     // Checkpoints cap repeated work after a network or time limit interruption.
     for (let i = 0; i < 100 && Date.now() < until && WeeklyFlow.step(state, reader); i++) {
       if ((i + 1) % 40 === 0) checkpoint_(cfg, state);
     }
     checkpoint_(cfg, state);
+    if (cfg.fullKB && prepared && HostedKB.pending(job) && Date.now() < until) {
+      reviewKB_(cfg,state,prepared,false);
+    }
   }
   if (job.phase !== 'publish') return;
   // Persist the intent above before the cross-workbook write. A retry can
   // then reconcile a successful write whose response was lost.
   WeeklyFlow.check(WeeklySheets.reviewId(cfg, state) === job.receipt, 'Approval is out of date.');
   const result = WeeklyFlow.plan(state, job.coverage);
+  if (cfg.fullKB) {
+    const current = settings_(false);
+    WeeklyFlow.check(current.identity === cfg.identity && current.publishEnabled, 'Publication settings changed.');
+  }
   const baseline = WeeklySheets.publish(cfg, state, result, job.receipt);
   WeeklyFlow.finish(state, result, job.receipt, baseline);
   checkpoint_(cfg, state);
@@ -158,19 +222,33 @@ function process_(cfg, state) {
 
 function start_(manual) {
   locked_(manual, cfg => {
+    const until = Date.now() + 210000;
+    let prepared, snapshot;
     const state = loaded_(cfg);
     const previous = state.jobs.length;
     WeeklyFlow.enqueue(state, WeeklyFlow.previousWeek(today_()));
     if (state.jobs.length !== previous) {
-      const guidance = WeeklyGuidance.read(cfg);
+      if (cfg.fullKB) {
+        try {
+          prepared = HostedKB.prepare(cfg,Date.now() + 120000);
+          snapshot = HostedKB.snapshot(state,prepared);
+        } catch (_) {
+          prepared = null;
+          snapshot = {error:'KB unavailable. Check access and refresh private KB review.'};
+        }
+      }
+      // In FULL mode the catalog is private. Public coverage continues to
+      // use explicitly curated references, never raw KB bodies.
+      const guidance = WeeklyGuidance.read(cfg.fullKB ? {...cfg,spaceId:''} : cfg);
       const index = WeeklySheets.coverage(cfg).concat(guidance.items);
       for (const job of state.jobs.slice(previous)) {
         job.coverage = index;
-        job.guidanceStatus = guidance.status;
+        job.guidanceStatus = cfg.fullKB ? guidance.status.replace('Confluence off','Private KB review') : guidance.status;
+        if (cfg.fullKB) job.kb = {...snapshot};
       }
       checkpoint_(cfg, state);
     }
-    process_(cfg, state);
+    process_(cfg, state, prepared, until);
   });
 }
 
@@ -234,9 +312,13 @@ function releaseSelected() {
 function approval_(cfg) {
   const state = loaded_(cfg), job = WeeklyFlow.active(state);
   WeeklyFlow.check(job && job.phase === 'draft', 'Wait for a complete draft.');
+  WeeklyFlow.check(!cfg.fullKB || (cfg.publishEnabled && !HostedKB.pending(job)),
+    'Publication is disabled or the KB review is still pending.');
+  if (cfg.fullKB) WeeklySheets.checkReview(cfg,state);
   WeeklyFlow.check(WeeklySheets.target(cfg).baseline === state.baseline,
     'Shared intake changed outside the scanner. Reconcile before publication.');
-  return {state, job, receipt: WeeklySheets.reviewId(cfg, state)};
+  return {state, job, receipt: WeeklySheets.reviewId(cfg, state),
+    kbReceipt: cfg.fullKB ? WeeklySheets.digest(job.kb) : ''};
 }
 
 function approveReview() {
@@ -244,11 +326,12 @@ function approveReview() {
   const prompt = 'Publish ' + j.week.start + ' through ' + j.week.end + ', revision ' + j.revision +
     ', with ' + j.current.length + ' tickets? ' + Object.keys(before.state.holds).length +
     ' held. This replaces the existing Weekly intake after evidence verification.' +
-    (j.current.length ? '' : ' The new report will have only a header.');
+    (j.current.length ? '' : ' The new report will have only a header.') +
+    (j.kb && j.kb.error ? ' Private KB check unavailable. ' + j.kb.error : '');
   if (!confirm_(prompt)) return;
   locked_(true, cfg => {
-    const {state, job, receipt} = approval_(cfg);
-    WeeklyFlow.check(receipt === before.receipt, 'Draft changed. Review the latest revision.');
+    const {state, job, receipt, kbReceipt} = approval_(cfg);
+    WeeklyFlow.check(receipt === before.receipt && kbReceipt === before.kbReceipt, 'Draft changed. Review the latest revision.');
     WeeklyFlow.approve(state, receipt);
     job.approver = cfg.reviewer;
     job.approvedAt = new Date().toISOString();
@@ -273,7 +356,12 @@ function installWeekly() {
     JiraReader.create(cfg); // validate settings without issuing a request
     removeTriggers_();
     ScriptApp.newTrigger('continueScan').timeBased().everyMinutes(5).create();
-    ScriptApp.newTrigger('mondayScan').timeBased().inTimezone('America/New_York')
-      .onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(9).everyWeeks(1).create();
+    const clock = ScriptApp.newTrigger('mondayScan').timeBased();
+    if (cfg.fullKB) {
+      clock.inTimezone('Asia/Kolkata').onWeekDay(ScriptApp.WeekDay.MONDAY)
+        .atHour(19).nearMinute(30).everyWeeks(1).create();
+    } else {
+      clock.inTimezone('America/New_York').onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(9).everyWeeks(1).create();
+    }
   });
 }

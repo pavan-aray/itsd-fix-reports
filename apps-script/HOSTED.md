@@ -1,0 +1,58 @@
+# Monday scanner on Google Apps Script
+
+The bundle runs in the reviewer's Google account. Google stores the time triggers and the private workbook holds checkpoints. Once activated, the scanner can run with the computer off. It uses no Codex task, local files, Cloud Run, external embedding service or GitHub runner. It starts in private draft mode.
+
+## Install once
+
+1. Create a **new, empty, owner-only spreadsheet** in the approved Google account. Keep the existing pilot workbook and the shared Weekly intake untouched. In the new sheet choose **Extensions → Apps Script**.
+2. Replace the blank editor file with the packaged `Code.gs`. Under **Project Settings**, show the manifest and replace `appsscript.json` with the supplied file. Save and verify Google Sheets v4 and Drive v3 under Services. The [advanced services guide](https://developers.google.com/apps-script/guides/services/advanced) explains the extra API enablement step for a standard Google Cloud project.
+3. Set the following **Script Properties** in Project Settings. Keep the project and workbook private. Anyone who can edit the project can access its properties. Use approved read-only Atlassian credentials. Keep tokens out of code, spreadsheets, chat and Git.
+
+| Property | Value |
+| --- | --- |
+| REVIEWER_EMAIL | Account that owns the new workbook and installs the triggers |
+| PRIVATE_ID | New owner-only spreadsheet ID |
+| TARGET_ID | Existing intake spreadsheet ID |
+| TARGET_GID | Numeric ID of its existing Weekly intake tab |
+| REVIEW_QUEUE_ID | Separate decision queue spreadsheet ID, excluded from writes |
+| JIRA_SITE | Approved HTTPS site origin ending in .atlassian.net |
+| JIRA_PROJECT | Service project key |
+| JIRA_EMAIL | Atlassian reader account |
+| JIRA_API_TOKEN | Approved read credential for Jira |
+| SLACK_LINK_FIELD | Jira custom field ID for Slack handoffs |
+| CONFLUENCE_SPACE_ID | Numeric ID of the approved space |
+| CONFLUENCE_API_TOKEN | Separate approved page read token if the Jira credential cannot read this space |
+| JIRA_CLOUD_ID | Cloud UUID when using scoped token gateway URLs |
+| SOURCE_FIELD, ANALYST_IDS | Optional verified source field and analyst account IDs |
+| FAQ_ID, FAQ_TAB | Optional approved title, URL and keyword catalog for possible coverage |
+
+The packaged script always uses full KB mode. Leave **PUBLISH_APPROVED_DRAFTS** unset during testing. Setting it to `yes` permits the manual approval flow. The schedule cannot grant approval.
+
+## Validate before switching
+
+1. Reload the new workbook. Run **Weekly review → Check hosted connections** and authorize as the reviewer. The check reads the approved space, the first Jira search page and destination metadata and validates the intake. It shows counts only. It cannot establish visibility of every Jira issue or comment.
+2. Choose **Prepare private workbook** once. The script creates new private tabs and refuses to take over existing ones. Use the **Import** instructions in [the operator guide](README.md#enroll-the-existing-report-once) to reconcile authorized prior keys and recommendations. The 16-column layout must match the scanner headers. The first eight accept short forms and case differences. An existing scanner ownership marker requires the original enrolled workbook.
+3. Select **Confirm import and destination** and verify both before confirming. Choose **Scan previous week**. Check **Run**, **Draft**, **Held** and **KB review**. For an unfinished manual run, use **Resume pending work**. Compare deduplication, counts, groups, citations and evidence with the known report. Validate the first new week privately.
+4. Once the rehearsal and history checks pass, pause the old desktop task and check for other writers before choosing **Install Monday schedule**. Google schedules Monday around 19:30 in Asia/Kolkata, with [up to 15 minutes of variation](https://developers.google.com/apps-script/reference/script/clock-trigger-builder#nearMinute(Integer)). The reporting week remains Monday through Sunday in New York. A five-minute continuation checks a pending flag and resumes only unfinished work.
+5. Verify the first scheduled execution in **Apps Script → Executions**. Enable publication only after cutover. **Approve displayed draft and publish** still checks the reviewer, target, revision and ticket evidence. Approval replaces the shared A–P report and may expose redacted ticket links to its existing readers. The private KB review and holds stay private.
+
+## Reading and recovering the review
+
+The [Confluence pages API](https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/#api-spaces-id-pages-get) supplies visible current pages. The script fingerprints the title and storage markup, including link destinations, before Jira starts. It compares IDs, versions and SHA-256 hashes with the last complete private snapshot. The first run establishes a new baseline. A missing page can reflect lost access. No action deletes the source.
+
+The runtime builds a heading-based BM25 index and sparse TF-IDF word vectors. Cosine measures shared vocabulary. The question score uses the redacted problem. The fix score compares the confirmed fix with the same candidate section. The two scores describe a candidate, not confidence in the answer. A procedure checklist determines coverage, and an unverified condition stays under review. A covered IT request route does not turn an admin action into an employee step. Dottie's actual answer remains untested.
+
+Article bodies and word vectors stay in memory. The state holds private scanner records, review results, revision metadata and digests. The private KB review follows the active draft and clears when it closes. Only curated Coverage and optional FAQ entries supply possible links in the shared report. The scanner writes neither Confluence nor Jira.
+
+If the scan spans several executions, the script rebuilds the index and compares its fingerprint before using it. A changed snapshot, access failure, oversized catalog or failed refresh leaves the Jira draft available. Inspect **Run** and choose **Refresh private KB review** to retry against the current source without repeating Jira. Partial catalogs with image-only pages cannot establish a missing article. Limits are 2,000 pages, 100 response batches, 16 million storage characters, 20,000 sections and a two-minute soft budget for fetching and indexing. Check [Google execution and daily quotas](https://developers.google.com/apps-script/guides/services/quotas) against actual volume.
+
+To roll back, choose **Remove schedule** and confirm both triggers have stopped. Reconcile any approved write before reactivating the old job. Keep the new workbook and its history private.
+
+## Rebuild from source
+
+The prepared archive already includes the program and manifest. To reproduce them from the repository, use Node once with an empty output directory.
+
+~~~sh
+node apps-script/bundle.cjs local-only/weekly-hosted
+node --test tests/*.test.cjs
+~~~
