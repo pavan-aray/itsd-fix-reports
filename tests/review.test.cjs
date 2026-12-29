@@ -15,7 +15,7 @@ function sandbox(hosted = false) {
     JIRA_PROJECT: 'SD', SLACK_LINK_FIELD: 'customfield_10010'};
   const control = {owner: props.REVIEWER_EMAIL, yes: true, writes: 0, calls: 0, selected: '', row: 2,
     private: true, triggers: [], pages: [], records: {}};
-  let metaId = 1;
+  let metaId = 1, timerId = 0;
   const tab = (title, sheetId, cols) => ({properties: {sheetId, title,
     gridProperties: {rowCount: 10, columnCount: cols}}, developerMetadata: [], data: []});
   const books = {private: [tab('Sheet1', 1, 26)], shared: [tab('Weekly intake', 32, 8), tab('Notes', 33, 8)]};
@@ -86,9 +86,20 @@ function sandbox(hosted = false) {
     }},
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({getId: () => 'private'}),
+      flush() {},
       openById: id => ({getSheets: () => books[id].map(t => ({
         getName: () => t.properties.title, getSheetId: () => t.properties.sheetId, getLastRow: () => t.data.length
-      }))}),
+      })), getSheetByName(name) {
+        assert.equal(id, 'private');
+        assert.equal(name, 'Run');
+        return {getRange(range) {
+          assert.equal(range, 'D1:E6');
+          return {setValues(values) {
+            assert.ok(values.length === 6 && values.every(r => r.length === 2));
+            find(id, name).timers = Object.fromEntries(values);
+          }};
+        }};
+      }}),
       getActiveRange: () => ({getRow: () => control.row, getNumRows: () => 1, getSheet: selectedSheet}),
       getUi: () => ({Button: {YES: 1}, ButtonSet: {YES_NO: 1}, alert() {
         if (control.duringPrompt) control.duringPrompt();
@@ -106,13 +117,20 @@ function sandbox(hosted = false) {
     LockService: {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})},
     ScriptApp: {
       getProjectTriggers: () => control.triggers.slice(), WeekDay: {MONDAY: 'MONDAY'},
+      EventType: {CLOCK: 'CLOCK'},
       deleteTrigger: t => control.triggers.splice(control.triggers.indexOf(t), 1),
       newTrigger(handler) {
+        const id = String(++timerId);
         return {getHandlerFunction: () => handler, timeBased() {return this;},
+          getUniqueId: () => id, getEventType: () => 'CLOCK',
           everyMinutes(n) {this.minutes = n; return this;}, inTimezone(tz) {this.zone = tz; return this;},
           onWeekDay(day) {this.day = day; return this;}, atHour(h) {this.hour = h; return this;},
           nearMinute(m) {this.minute = m; return this;},
-          everyWeeks(w) {this.weeks = w; return this;}, create() {control.triggers.push(this);}};
+          everyWeeks(w) {this.weeks = w; return this;}, create() {
+            if (control.failTrigger === handler) throw Error('Service error with private details');
+            control.triggers.push(this);
+            return this;
+          }};
       }
     }
   });
@@ -141,7 +159,11 @@ function sandbox(hosted = false) {
   control.app = context;
   context.JiraReader = {create: () => ({
     search: () => ({keys: Object.keys(control.records), next: ''}),
-    assess(key) {control.calls++; return structuredClone(control.records[key]);}
+    assess(key) {
+      control.calls++;
+      if (control.fault) control.fault(key);
+      return structuredClone(control.records[key]);
+    }
   })};
   books.shared[0].data = [Array.from(context.WeeklyRanking.headers.slice(0,8))];
   control.state = () => context.WeeklySheets.load(context.settings_(true));
@@ -202,6 +224,169 @@ test('standalone bundle runs full private review once, schedules in India and ke
   assert.equal(t.shared().data[1].length,16);
   assert.doesNotMatch(JSON.stringify(t.shared().data),/pageId=91|Private body marker|Untested/);
   assert.equal(t.privateTab('KB review').data.length,1);
+});
+
+function rehearsal(dated = true, missing = false) {
+  const t = sandbox(true);
+  t.add(1);
+  t.privateTab('Import').data.push(dated
+    ? ['SD-1','','','','','','','','','2029-12-31'] : ['SD-1']);
+  t.shared().data.push(['SD-1']);
+  if (missing) {
+    t.privateTab('Import').data.push(['SD-4','','','','','','','','','2029-12-31']);
+    t.shared().data.push(['SD-4']);
+  }
+  t.records['SD-2'] = {kind:'hold', reason:'check_action_and_confirmation'};
+  t.app.enrollReview();
+  t.app.mondayScan();
+  return t;
+}
+
+test('verified clocks advance only the imported rehearsal and keep the next week private', () => {
+  const t = rehearsal(), app = t.app, before = t.state();
+  const other = app.ScriptApp.newTrigger('other').timeBased().everyMinutes(10).create();
+  app.installWeekly();
+  const pair = t.triggers.slice(1);
+  assert.equal(pair.length, 2);
+  assert.equal(pair[0].minutes, 5);
+  assert.equal(pair[1].weeks, 1);
+  const current = t.state();
+  assert.equal(current.closedEmpty, '2029-12-31');
+  assert.equal(current.jobs.length, 0);
+  for (const field of ['published','recommendations','holds','kbLedger','baseline']) {
+    assert.deepEqual(current[field], before[field]);
+  }
+  app.installWeekly();
+  assert.deepEqual(t.triggers, [other,...pair]);
+  const receipt = t.privateTab('Run').timers;
+  assert.equal(receipt['Google schedule'], 'Enabled');
+  assert.equal(receipt['Publishing at check'], 'Disabled');
+  assert.match(receipt['Verified timers'], /1 Monday.*1 five-minute/);
+  t.today = '2030-01-14';
+  t.add(3,'2030-01-09');
+  app.mondayScan();
+  assert.equal(t.state().jobs[0].week.start, '2030-01-07');
+  assert.equal(t.privateTab('Draft').data[1][0], 'SD-3');
+  assert.equal(t.privateTab('KB review').data.length, 2);
+  assert.deepEqual(t.privateTab('Run').timers, receipt);
+  assert.throws(app.approveReview, /disabled/);
+  app.removeWeekly();
+  assert.deepEqual(t.triggers, [other]);
+  assert.equal(t.privateTab('Run').timers['Google schedule'], 'Off');
+  assert.equal(t.writes, 0);
+});
+
+test('a failed timer install rolls back only new clocks and keeps the initial draft', () => {
+  const t = rehearsal(), app = t.app, before = t.state();
+  const other = app.ScriptApp.newTrigger('other').timeBased().everyMinutes(10).create();
+  t.failTrigger = 'mondayScan';
+  assert.throws(app.installWeekly, /Weekly review paused/);
+  assert.deepEqual(t.triggers, [other]);
+  assert.deepEqual(t.state(), before);
+  t.failTrigger = '';
+  t.shared().data.push(['SD-3']);
+  assert.throws(app.installWeekly, /imported week/);
+  assert.deepEqual(t.triggers, [other]);
+  assert.deepEqual(t.state(), before);
+  assert.equal(t.writes, 0);
+});
+
+test('existing partial or duplicate triggers are reported without adding more', () => {
+  const t = sandbox(true), app = t.app;
+  app.enrollReview();
+  const timer = app.ScriptApp.newTrigger('continueScan').timeBased().everyMinutes(5).create();
+  assert.throws(app.installWeekly, /incomplete schedule/);
+  assert.deepEqual(t.triggers, [timer]);
+  app.ScriptApp.newTrigger('continueScan').timeBased().everyMinutes(5).create();
+  app.checkWeeklySchedule();
+  assert.equal(t.privateTab('Run').timers['Google schedule'], 'Check triggers');
+  assert.throws(app.installWeekly, /incomplete schedule/);
+  app.removeWeekly();
+  t.props.PUBLISH_APPROVED_DRAFTS = 'yes';
+  assert.throws(app.installWeekly, /publication disabled/);
+  delete t.props.PUBLISH_APPROVED_DRAFTS;
+  t.props.CONFLUENCE_API_TOKEN = 'REPLACE_IN_GOOGLE';
+  assert.throws(app.installWeekly, /read credentials/);
+  delete t.props.CONFLUENCE_API_TOKEN;
+  t.private = false;
+  assert.throws(app.installWeekly, /reviewer-only/);
+  assert.equal(t.triggers.length, 0);
+  assert.equal(t.writes, 0);
+});
+
+test('undated history and nonempty or edited drafts cannot be silently closed', () => {
+  const missing = rehearsal(true, true);
+  assert.throws(missing.app.installWeekly, /imported week/);
+  assert.equal(missing.state().jobs.length, 1);
+  assert.equal(missing.triggers.length, 0);
+  const t = rehearsal(false);
+  t.app.installWeekly();
+  assert.equal(t.state().jobs.length, 1);
+  const other = rehearsal();
+  other.privateTab('Draft').data.push(['SD-3']);
+  assert.throws(other.app.installWeekly, /Verify workbook/);
+  assert.equal(other.triggers.length, 0);
+  assert.equal(other.privateTab('Draft').data.length, 2);
+  const live = sandbox(true);
+  officeDraft(live);
+  live.app.mondayScan();
+  live.app.installWeekly();
+  assert.equal(live.state().jobs[0].current.length, 1);
+  assert.equal(live.writes, 0);
+});
+
+function recordFault() {
+  throw Object.assign(Error('Malformed field'), {weeklySafe:true, holdReason:'required_field_missing'});
+}
+
+test('one malformed record is held across continuations and later fixes reach private review', () => {
+  const t = sandbox(true), app = t.app;
+  for (let i = 1; i <= 105; i++) t.records['SD-' + i] = {kind:'excluded'};
+  t.add(106);
+  t.fault = key => {
+    assert.ok(t.kbCalls.length > 0);
+    if (key === 'SD-99') recordFault();
+  };
+  app.enrollReview();
+  app.mondayScan();
+  assert.equal(t.state().jobs[0].phase, 'assess');
+  assert.equal(t.state().holds['SD-99'].reason, 'required_field_missing');
+  app.continueScan();
+  app.continueScan();
+  assert.equal(t.state().jobs[0].incomplete, 1);
+  assert.equal(t.privateTab('Draft').data[1][0], 'SD-106');
+  assert.equal(t.privateTab('KB review').data.length, 2);
+  assert.equal(t.writes, 0);
+});
+
+test('repeated bad records, failed pages and authorization errors stop private processing', () => {
+  for (const [fault, message] of [
+    [recordFault, /Multiple Jira records/],
+    [key => { if (+key.slice(3) % 2) recordFault(); }, /Multiple Jira records/],
+    [() => { throw Object.assign(Error('Incomplete Jira response.'), {weeklySafe:true}); }, /Incomplete Jira/],
+    [() => { throw Object.assign(Error('Access denied'), {weeklySafe:true,status:403}); }, /Access denied/]
+  ]) {
+    const t = sandbox(true);
+    for (let i = 1; i <= 20; i++) t.records['SD-' + i] = {kind:'excluded'};
+    t.fault = fault;
+    t.app.enrollReview();
+    assert.throws(t.app.mondayScan, message);
+    assert.equal(t.privateTab('Draft').data.length, 1);
+    assert.equal(t.props.WORK_PENDING, 'yes');
+    assert.equal(t.writes, 0);
+  }
+});
+
+test('a record error during approval cannot be converted into a private hold or a public write', () => {
+  const t = sandbox(true);
+  officeDraft(t);
+  t.app.mondayScan();
+  t.props.PUBLISH_APPROVED_DRAFTS = 'yes';
+  t.fault = recordFault;
+  assert.throws(t.app.approveReview, /Malformed field/);
+  assert.equal(t.state().jobs[0].phase, 'verify');
+  assert.equal(Object.keys(t.state().holds).length, 0);
+  assert.equal(t.writes, 0);
 });
 
 test('a duplicate-only cutover can close privately without erasing the intake or losing holds',()=>{

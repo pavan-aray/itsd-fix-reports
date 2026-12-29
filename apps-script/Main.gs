@@ -1,6 +1,7 @@
 // Bind these files only to the reviewer's private spreadsheet.
 // Scheduled entry points can prepare and verify drafts, never grant approval.
 function onOpen() {
+  const hosted = typeof WEEKLY_HOSTED !== 'undefined' && WEEKLY_HOSTED;
   SpreadsheetApp.getUi().createMenu('Weekly review')
     .addItem('Prepare private workbook', 'prepareReview')
     .addItem('Confirm import and destination', 'enrollReview')
@@ -16,7 +17,8 @@ function onOpen() {
     .addItem('Close empty week without publishing', 'closeEmptyWeek')
     .addItem('Approve displayed draft and publish', 'approveReview')
     .addSeparator()
-    .addItem('Install Monday schedule', 'installWeekly')
+    .addItem(hosted ? 'Enable Monday private drafts' : 'Install Monday schedule', 'installWeekly')
+    .addItem('Check schedule', 'checkWeeklySchedule')
     .addItem('Remove schedule', 'removeWeekly')
     .addToUi();
 }
@@ -176,6 +178,29 @@ function refreshPrivateKB() {
   locked_(true, cfg => reviewKB_(cfg,loaded_(cfg),null,true));
 }
 
+function draftReader_(cfg, state) {
+  const reader = JiraReader.create(cfg);
+  if (!cfg.fullKB || cfg.publishEnabled) return reader;
+  return {search: reader.search, assess(key) {
+    // A previous week may already be waiting for approval.
+    const job = state.jobs.find(j => j.phase !== 'draft');
+    if (!job || job.phase !== 'assess') return reader.assess(key);
+    try {
+      const result = reader.assess(key);
+      job.consecutiveIncomplete = 0;
+      return result;
+    } catch (error) {
+      if (!error || !error.weeklySafe || !error.holdReason) throw error;
+      // A run of bad records may indicate a schema or permission change.
+      WeeklyFlow.check((job.consecutiveIncomplete || 0) < 2 && (job.incomplete || 0) < 8,
+        'Multiple Jira records are incomplete. Check read access and field settings.');
+      job.consecutiveIncomplete = (job.consecutiveIncomplete || 0) + 1;
+      job.incomplete = (job.incomplete || 0) + 1;
+      return {kind: 'hold', reason: error.holdReason};
+    }
+  }};
+}
+
 function process_(cfg, state, prepared, until) {
   const job = WeeklyFlow.active(state);
   if (cfg.fullKB && HostedKB.pending(job)) {
@@ -203,7 +228,7 @@ function process_(cfg, state, prepared, until) {
     }
   }
   if (job.phase !== 'publish') {
-    const reader = JiraReader.create(cfg);
+    const reader = draftReader_(cfg, state);
     until = until || Date.now() + 210000;
     // Checkpoints cap repeated work after a network or time limit interruption.
     for (let i = 0; i < 100 && Date.now() < until && WeeklyFlow.step(state, reader); i++) {
@@ -371,28 +396,104 @@ function approveReview() {
   });
 }
 
-function removeTriggers_() {
-  for (const trigger of ScriptApp.getProjectTriggers()) {
-    if (['mondayScan', 'continueScan'].includes(trigger.getHandlerFunction())) {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  }
+function weeklyTimers_() {
+  return ScriptApp.getProjectTriggers().filter(t =>
+    ['mondayScan', 'continueScan'].includes(t.getHandlerFunction()));
 }
 
-function removeWeekly() { locked_(true, () => removeTriggers_()); }
+function timersReady_(timers) {
+  return timers.length === 2 && timers.every(t => t.getEventType() === ScriptApp.EventType.CLOCK) &&
+    new Set(timers.map(t => t.getHandlerFunction())).size === 2;
+}
 
-function installWeekly() {
+// Run A:B belongs to the scanner. The timer receipt survives later checkpoints.
+function scheduleStatus_(cfg, timers) {
+  const ready = timersReady_(timers);
+  const status = ready ? 'Enabled' : timers.length ? 'Check triggers' : 'Off';
+  const tab = SpreadsheetApp.openById(cfg.privateId).getSheetByName('Run');
+  const when = cfg.fullKB ? 'Monday around 7:30 PM IST' : 'Monday during the 9 AM hour in New York';
+  tab.getRange('D1:E6').setValues([
+    ['Google schedule', status],
+    ['Configured start', ready ? when : status],
+    ['Weekly order', cfg.fullKB ? 'Confluence refresh, Jira scan, private draft' : 'Jira scan, private draft'],
+    ['Verified timers', ready ? '1 Monday start and 1 five-minute continuation' : String(timers.length)],
+    ['Publishing at check', cfg.fullKB && !cfg.publishEnabled ? 'Disabled' : 'Requires owner approval'],
+    ['Checked UTC', new Date().toISOString()]
+  ]);
+  SpreadsheetApp.flush();
+}
+
+function checkWeeklySchedule() {
   locked_(true, cfg => {
     loaded_(cfg);
+    scheduleStatus_(cfg, weeklyTimers_());
+  });
+}
+
+function removeWeekly() {
+  locked_(true, cfg => {
+    for (const timer of weeklyTimers_()) ScriptApp.deleteTrigger(timer);
+    const remaining = weeklyTimers_();
+    if (WeeklySheets.load(cfg)) scheduleStatus_(cfg, remaining);
+    WeeklyFlow.check(!remaining.length, 'Check the remaining Google clock triggers.');
+  });
+}
+
+// Only advance a first, completed rehearsal for a week already present in
+// both the dated import and the unchanged intake. Keep every hold and digest.
+function closeImportedRehearsal_(cfg, state) {
+  const job = WeeklyFlow.active(state);
+  if (state.last || state.closedEmpty || state.jobs.length !== 1 || job.phase !== 'draft' ||
+      job.current.length || job.cursor !== job.keys.length || !job.skipped ||
+      !job.kb || !job.kb.rows || job.kb.error || HostedKB.pending(job)) return;
+  const dated = Object.keys(state.published).filter(key => state.published[key] === job.week.start);
+  if (!dated.length) return;
+  const target = WeeklySheets.target(cfg);
+  const seen = new Set(job.keys), shared = new Set(target.keys);
+  WeeklyFlow.check(target.baseline === state.baseline && dated.every(key => seen.has(key) && shared.has(key)),
+    'Check the imported week against the shared intake before enabling the schedule.');
+  WeeklySheets.reviewId(cfg, state);
+  WeeklySheets.checkReview(cfg, state);
+  state.closedEmpty = job.week.start;
+  state.jobs.shift();
+  checkpoint_(cfg, state);
+}
+
+function installWeekly() {
+  const hosted = locked_(true, cfg => {
+    const state = loaded_(cfg);
+    WeeklyFlow.check(!cfg.fullKB || (!cfg.publishEnabled &&
+      !state.jobs.some(job => ['verify', 'publish'].includes(job.phase))),
+      'Enable private drafts only with publication disabled and no pending approvals.');
+    WeeklyFlow.check(!cfg.fullKB || ![cfg.token, cfg.confluenceToken].includes('REPLACE_IN_GOOGLE'),
+      'Finish configuring the read credentials before enabling private drafts.');
     JiraReader.create(cfg); // validate settings without issuing a request
-    removeTriggers_();
-    ScriptApp.newTrigger('continueScan').timeBased().everyMinutes(5).create();
-    const clock = ScriptApp.newTrigger('mondayScan').timeBased();
-    if (cfg.fullKB) {
-      clock.inTimezone('Asia/Kolkata').onWeekDay(ScriptApp.WeekDay.MONDAY)
-        .atHour(19).nearMinute(30).everyWeeks(1).create();
-    } else {
-      clock.inTimezone('America/New_York').onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(9).everyWeeks(1).create();
+    const existing = weeklyTimers_();
+    if (existing.length) {
+      scheduleStatus_(cfg, existing);
+      WeeklyFlow.check(timersReady_(existing), 'Remove the incomplete schedule before enabling it again.');
+      return cfg.fullKB;
+    }
+    const created = [];
+    try {
+      created.push(ScriptApp.newTrigger('continueScan').timeBased().everyMinutes(5).create());
+      const clock = ScriptApp.newTrigger('mondayScan').timeBased();
+      const monday = ScriptApp.WeekDay.MONDAY;
+      created.push(cfg.fullKB
+        ? clock.inTimezone('Asia/Kolkata').onWeekDay(monday).atHour(19).nearMinute(30).everyWeeks(1).create()
+        : clock.inTimezone('America/New_York').onWeekDay(monday).atHour(9).everyWeeks(1).create());
+      const current = weeklyTimers_();
+      WeeklyFlow.check(timersReady_(current) &&
+        created.every(t => current.some(c => c.getUniqueId() === t.getUniqueId())),
+        'Google could not verify both clock triggers.');
+      if (cfg.fullKB) closeImportedRehearsal_(cfg, state);
+      scheduleStatus_(cfg, current);
+      return cfg.fullKB;
+    } catch (error) {
+      for (const timer of created) ScriptApp.deleteTrigger(timer);
+      throw error;
     }
   });
+  if (hosted) SpreadsheetApp.getUi().alert(
+    'Monday private drafts enabled. See Run columns D and E. Publication is disabled.');
 }

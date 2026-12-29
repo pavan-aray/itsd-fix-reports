@@ -398,7 +398,11 @@ test('the original channel and Slack field are both required, including rich-tex
   }
   const data = sample();
   delete data.issue.fields[config.slackField];
-  assert.throws(() => sandbox(data).reader.assess(key), /field missing/);
+  assert.throws(() => sandbox(data).reader.assess(key), e =>
+    /field missing/.test(e.message) && e.holdReason === 'required_field_missing');
+  const changed = sample();
+  changed.issue.key = 'LAB-998';
+  assert.throws(() => sandbox(changed).reader.assess(key), e => e.holdReason === 'issue_changed');
 });
 
 test('missing property is read separately, empty ADF is blank, and portal is eligible', () => {
@@ -461,7 +465,7 @@ test('malformed comment and history pages cannot silently truncate evidence', ()
     const {reader} = sandbox(sample(), (p) => p.endsWith(path) ? {body:{
       startAt:0, total:2, comments:[], values:[]
     }} : null);
-    assert.throws(() => reader.assess(key),/Incomplete/);
+    assert.throws(() => reader.assess(key), e => /Incomplete/.test(e.message) && !e.holdReason);
   }
 });
 
@@ -511,7 +515,7 @@ test('malformed or unavailable evidence never leaks source material', () => {
   const data = sample();
   data.comments[1].body={type:'doc', content:'private content'};
   assert.throws(() => sandbox(data).reader.assess(key),e =>
-    e.weeklySafe && e.message === 'Incomplete Jira response.');
+    e.weeklySafe && e.message === 'Incomplete Jira response.' && e.holdReason === 'incomplete_issue_data');
   const forbidden = sandbox(sample(),path=>path.endsWith('/comment/2') ? {status:403} : null);
   assert.equal(forbidden.reader.assess(key).kind,'hold');
   for (const status of [401,403]) {

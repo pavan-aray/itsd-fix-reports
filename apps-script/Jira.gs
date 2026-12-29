@@ -30,6 +30,15 @@ var JiraReader = (function () {
     if (!ok) throw failure(message || 'Incomplete Jira response.');
   }
 
+  // Only faults in a single record can become draft holds. A bad page,
+  // transport error or unexpected exception must still stop the scan.
+  function requireRecord(ok, reason = 'incomplete_issue_data', message = 'Incomplete Jira response.') {
+    if (ok) return;
+    const error = failure(message);
+    error.holdReason = reason;
+    throw error;
+  }
+
   function isoDate(value) {
     requireRead(typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) &&
       Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value);
@@ -37,11 +46,11 @@ var JiraReader = (function () {
   }
 
   function time(value) {
-    requireRead(typeof value === 'string' &&
+    requireRecord(typeof value === 'string' &&
       /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)$/.test(value));
     isoDate(value.slice(0, 10));
     const t = Date.parse(value.replace(/([+-]\d\d)(\d\d)$/, '$1:$2'));
-    requireRead(Number.isFinite(t));
+    requireRecord(Number.isFinite(t));
     return t;
   }
 
@@ -55,7 +64,7 @@ var JiraReader = (function () {
     if (!value || typeof value !== 'object') return '';
     switch (value.type) {
       case 'text':
-        requireRead(typeof value.text === 'string');
+        requireRecord(typeof value.text === 'string');
         return value.text;
       case 'mention': return '[person]';
       case 'media': case 'mediaInline': return '[media]';
@@ -63,7 +72,7 @@ var JiraReader = (function () {
       case 'hardBreak': return '\n';
       case 'blockquote': case 'codeBlock': return '\n';
     }
-    requireRead(value.content == null || Array.isArray(value.content));
+    requireRecord(value.content == null || Array.isArray(value.content));
     const body = (value.content || []).map(adf).join('');
     return /^(paragraph|heading|listItem|tableCell)$/.test(value.type) ? body + '\n' : body;
   }
@@ -548,7 +557,7 @@ var JiraReader = (function () {
   function lastReopen(history) {
     let reopened = -Infinity;
     for (const change of history) {
-      requireRead(Array.isArray(change.items));
+      requireRecord(Array.isArray(change.items));
       for (const item of change.items) {
         const field = String(item.fieldId || item.field).toLowerCase();
         // Missing Jira "toString" must not resolve to Object.prototype.toString.
@@ -988,10 +997,11 @@ var JiraReader = (function () {
       const fields = ['summary', 'description', 'assignee', 'reporter', 'resolutiondate',
         'status', cfg.slackField, cfg.sourceField].filter(Boolean);
       const issue = read(path + '?properties=' + CHANNEL + '&fields=' + fields.join(','));
-      requireRead(issue && issue.key === key && issue.fields, 'Issue key changed during scan.');
+      requireRecord(issue && issue.key === key, 'issue_changed', 'Issue key changed during scan.');
       const f = issue.fields;
-      requireRead(typeof f === 'object' && cfg.slackField in f && (!cfg.sourceField || cfg.sourceField in f) &&
-        f.status && f.status.statusCategory && f.status.statusCategory.key, 'Required Jira field missing.');
+      requireRecord(f && typeof f === 'object' && cfg.slackField in f && (!cfg.sourceField || cfg.sourceField in f) &&
+        f.status && f.status.statusCategory && f.status.statusCategory.key,
+        'required_field_missing', 'Required Jira field missing.');
       if (f.status.statusCategory.key !== 'done') return {kind: 'excluded', reason: 'open'};
       if (populated(f[cfg.slackField])) return {kind: 'excluded', reason: 'slack_link'};
       let channel = issue.properties && issue.properties[CHANNEL];
