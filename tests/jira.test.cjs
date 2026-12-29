@@ -16,6 +16,127 @@ const config = {
 const week = {start:'2030-03-04', end:'2030-03-10'};
 const key = 'LAB-17';
 
+test('completed membership plus an explicit retry is IT work and needs employee success', () => {
+  const d=sample();
+  d.comments=[comment('analyst',"You've now been added. Try again!",0),
+    comment('employee','This works now!',1)];
+  const {reader}=sandbox(d);
+  assert.equal(reader.assess(key).candidate.actor,'IT');
+  d.comments[1].body='Thank you.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+  d.comments[1].body='That worked!';
+  d.comments[0].body='Once you have been added, try again.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a corrected report with an explicit title selector differs from a pending request', () => {
+  const d=sample();
+  d.comments=[comment('analyst','The report has been corrected and has "Awaiting Review" in its title. Use that report.',0),
+    comment('employee','The corrected report is now working. Thanks!',1)];
+  const {reader}=sandbox(d);
+  assert.equal(reader.assess(key).candidate.actor,'Shared');
+  assert.equal(reader.assess(key).candidate.solution, 'The report has been corrected and has "Awaiting Review" in its title.' +
+    '\nUse that report.');
+  d.comments[1].body='The updated report is working. But some pages are still broken.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+  d.comments[1].body='It works!';
+  d.comments[0].body='The report is pending approval. Try that one.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('direct status verification must be requested and align with the completed IT change', () => {
+  const d=sample();
+  d.comments=[comment('analyst','I updated your Nimbus role. Please verify.',0),
+    comment('employee','Confirmed, this has been updated!',1)];
+  const {reader}=sandbox(d);
+  assert.equal(reader.assess(key).candidate.actor,'IT');
+  d.comments[1].body='Confirming it is updated, but I cannot use it.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+  d.comments[1].body='Confirmed, this has been updated!';
+  d.comments[0].body='I reset your Nimbus access. Please verify.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('successful login survives a historical coworker aside and a routine closure only', () => {
+  const d=sample();
+  d.comments=[comment('analyst','Please logout and login again using Nimbus and let us know if there are errors.',0),
+    comment('employee','The login worked! Other users on my team had the same problem.',1),
+    comment('analyst',"We'll mark it as solved.",2)];
+  const {reader}=sandbox(d);
+  const candidate=reader.assess(key).candidate;
+  assert.equal(candidate.actor,'Employee');
+  assert.equal(candidate.solution,'log out and log in again using Nimbus');
+  for(const extra of [' I still have the same issue.', ' It stopped working.', ' It only worked briefly.']) {
+    const original=d.comments[1].body;
+    d.comments[1].body+=extra;
+    assert.notEqual(reader.assess(key).kind,'eligible');
+    d.comments[1].body=original;
+  }
+  d.comments[2].body='I will mark it as solved and then reset your permissions.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('a coworker or partner is not evidence of the employee’s own recovery', () => {
+  const d=sample();
+  d.comments=[comment('analyst','Please login with Nimbus.',0),
+    comment('employee',"My colleague's login worked. Other people on my team experienced the same issue.",1)];
+  const {reader}=sandbox(d);
+  assert.notEqual(reader.assess(key).kind,'eligible');
+  d.comments[1].body='My login worked! Other people on my team experienced the same issue.';
+  assert.equal(reader.assess(key).kind,'eligible');
+  d.comments[0].body='The report has been updated and has "Indigo" in its title. Open this report.';
+  for (const reply of ['I doubt the updated report is working.', 'Our partner says the updated report is working.',
+    'Does anyone know whether the updated report is working?']) {
+    d.comments[1].body=reply;
+    assert.notEqual(reader.assess(key).kind,'eligible',reply);
+  }
+  d.comments[1].body='Hello Jordan,\nYes, the updated report is working. Many thanks!';
+  assert.equal(reader.assess(key).kind,'eligible');
+});
+
+test('only the confirmed restart is credited when later steps remain untried', () => {
+  const d=sample();
+  d.comments=[comment('analyst',"If you haven't restarted your device since the upgrade, save your work and select Start > Power > Restart. Open Nimbus and update the client.",0),
+    comment('employee','I restarted my laptop twice and that did the trick! If I have trouble again, I will follow the follow-up steps suggested. Thanks!',1)];
+  const {reader}=sandbox(d);
+  const candidate=reader.assess(key).candidate;
+  assert.match(candidate.solution,/Restart\./);
+  assert.doesNotMatch(candidate.solution,/Nimbus/);
+  assert.match(candidate.conditions,/upgrade/);
+  d.comments[1].body='I rebooted my device and that did the trick!';
+  assert.equal(reader.assess(key).candidate.solution,candidate.solution);
+  d.comments.push(comment('employee','The problem returned.',2));
+  assert.notEqual(reader.assess(key).kind,'eligible');
+  d.comments.pop();
+  d.comments[1].body+=' Still having the same issue.';
+  assert.notEqual(reader.assess(key).kind,'eligible');
+});
+
+test('unanswered images and ordinary thanks do not qualify as confirmed screenshot fixes', () => {
+  const d=sample();
+  d.comments=[comment('analyst','Follow the instructions in the screenshot.',0)];
+  const {reader}=sandbox(d);
+  assert.equal(reader.assess(key).kind,'excluded');
+  d.comments.push(comment('employee','Thanks!',1));
+  assert.equal(reader.assess(key).kind,'excluded');
+  d.comments[1].body='That worked!';
+  assert.equal(reader.assess(key).reason,'screenshot_only');
+});
+
+test('a confirmation next to a bot reopen stays on hold, even for a clear action', () => {
+  const d=sample();
+  d.comments=[comment('analyst','Could you try connecting to Nimbus?',0), comment('employee','This works!',1)];
+  const {reader}=sandbox(d);
+  assert.equal(reader.assess(key).candidate.actor,'Employee');
+  d.history=[{id:'77',author:people.bot,created:'2030-03-09T20:01:01Z',items:[{field:'resolution',from:'1',to:null}]}];
+  assert.equal(reader.assess(key).reason,'check_reopen_reply');
+  d.comments.push(comment('employee','Thank you very much!',2));
+  d.history[0].created='2030-03-09T20:02:01Z';
+  assert.equal(reader.assess(key).reason,'check_reopen_reply');
+  d.history[0].author=people.analyst;
+  assert.equal(reader.assess(key).kind,'excluded');
+});
+
 test('custom completed status can explicitly reopen and invalidate old evidence', () => {
   const d = sample();
   d.history = [{id:'10', created:'2030-03-09T20:02:00Z',
@@ -211,6 +332,17 @@ test('rate limits retry within bounds; transport and response bodies stay privat
   assert.equal(b.calls.length,3);
   const c = sandbox(sample(), () => { throw new Error('private content'); });
   assert.throws(() => c.reader.assess(key), /^Error: Jira transport failed\. Retry the scan\.$/);
+  assert.equal(c.calls.length,3);
+});
+
+test('a transient transport failure retries the same read and preserves the evidence', () => {
+  let attempts=0;
+  const fixture=sandbox(sample(),path=>{
+    if (path.endsWith('/comment/2') && ++attempts < 3) throw Error('unavailable');
+    return null;
+  });
+  assert.equal(fixture.reader.assess(key).kind,'eligible');
+  assert.equal(attempts,3);
 });
 
 test('the original channel and Slack field are both required, including rich-text links', () => {
