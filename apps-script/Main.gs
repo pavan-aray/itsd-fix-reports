@@ -2,7 +2,7 @@
 // Scheduled entry points can prepare and verify drafts, never grant approval.
 function onOpen() {
   const hosted = typeof WEEKLY_HOSTED !== 'undefined' && WEEKLY_HOSTED;
-  SpreadsheetApp.getUi().createMenu('Weekly review')
+  const menu = SpreadsheetApp.getUi().createMenu('Weekly review')
     .addItem('Prepare private workbook', 'prepareReview')
     .addItem('Confirm import and destination', 'enrollReview')
     .addItem('Check hosted connections', 'checkHostedConnections')
@@ -19,8 +19,11 @@ function onOpen() {
     .addSeparator()
     .addItem(hosted ? 'Enable Monday private drafts' : 'Install Monday schedule', 'installWeekly')
     .addItem('Check schedule', 'checkWeeklySchedule')
-    .addItem('Remove schedule', 'removeWeekly')
-    .addToUi();
+    .addItem('Remove schedule', 'removeWeekly');
+  if (hosted) menu.addSeparator()
+    .addItem('Run both private tests', 'runPrivateTests')
+    .addItem('Cancel private tests', 'cancelPrivateTests');
+  menu.addToUi();
 }
 
 function settings_(manual) {

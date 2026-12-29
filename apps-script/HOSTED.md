@@ -62,6 +62,17 @@ During private draft scans, a malformed individual record goes to **Held**. The 
 
 To roll back, choose **Remove schedule** and confirm both triggers have stopped. Reconcile any approved write before reactivating the old job. Keep the new workbook and its history private.
 
+## Recheck two weeks privately
+
+Use **Run both private tests** during initial rollout, before the first live publication. The helper accepts a completed empty rehearsal or its closed week. Keep publishing disabled. A closed rehearsal requires the original two weekly clocks to be present. An open rehearsal can also be tested before installing the clocks.
+
+1. Keep the enrolled **Weekly intake** unchanged. Its rows for the rehearsal week must contain complete evidence links, actor and screenshot flags.
+2. In the owner-only workbook, select the saved, plain-text private draft for the immediately preceding week. Use the scanner's 16-column layout with one row per confirmed fix. Leave the live **Draft** tab alone.
+3. Choose **Weekly review → Run both private tests** once. The helper creates a numbered **Private tests** tab and a temporary one-minute clock. The two searches start with empty histories. Previously reported keys are eligible for both replays.
+4. Check **Caught** against **Expected**. **Both links** counts the fixes with matching analyst and employee evidence. **Actors** and **Flags** count matching attribution and screenshot judgments. **Extra** counts candidates outside the reference set. **Matched** requires complete agreement for both weeks, zero extra candidates and unchanged live state, reference data and weekly clock IDs. This verifies known examples only.
+
+The helper saves aggregate counts, cursors and fingerprints. It leaves the live queue and weekly clocks alone. It repeats the search on resume and stops if the ticket set changes. Use **Cancel private tests** between batches to remove the test clock. If a run stops early, check access, the references and the schedule before starting a new run.
+
 ## Rebuild from source
 
 The prepared archive already includes the program and manifest. To reproduce them from the repository, use Node once with an empty output directory.
