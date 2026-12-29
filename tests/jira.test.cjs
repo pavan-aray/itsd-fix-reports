@@ -754,6 +754,92 @@ test('accept positive verification after a completed IT action and reject a plan
   }
 });
 
+test('an inline image alone does not make a written IT action screenshot-only', () => {
+  const d=sample();
+  d.comments=[comment('analyst','I granted Nimbus access. Please confirm.\n[media]\n[media]',0),
+    comment('employee','I can access Nimbus now.',1)];
+  const result=sandbox(d).reader.assess(key);
+  assert.equal(result.candidate.actor,'IT');
+  assert.equal(result.candidate.screenshot,'No');
+  d.comments[0].body='I granted Nimbus access. See below for steps.\n[media]';
+  assert.equal(sandbox(d).reader.assess(key).candidate.screenshot,'Yes');
+  d.comments[0].body='[media]';
+  assert.notEqual(sandbox(d).reader.assess(key).kind,'eligible');
+});
+
+test('an inline image cannot supply the missing object of a fix or required settings', () => {
+  for (const text of ['I granted ', 'I enabled Nimbus access. Apply these settings: ', 'Please use these values:\n']) {
+    const d = sample();
+    d.comments = [comment('analyst', {
+      type: 'doc', content: [{type: 'paragraph', content: [
+        {type: 'text', text}, {type: 'mediaInline'}
+      ]}]
+    }, 0), comment('employee', 'That worked!', 1)];
+    assert.equal(sandbox(d).reader.assess(key).reason, 'screenshot_only', text);
+  }
+});
+
+function unassignedWorkflow() {
+  const d=sample();
+  d.issue.fields.assignee=null;
+  d.issue.fields.resolutiondate='2030-03-09T20:10:00.000Z';
+  d.comments=[comment('analyst','I enabled Nimbus access. Please confirm.\n[media]',0),
+    comment('employee','I can access Nimbus now.',2)];
+  const status=(to,toString)=>({fieldId:'status',to,toString});
+  d.history=[
+    {id:'20',created:'2030-03-09T20:01:00Z',author:people.analyst,items:[status('2','Waiting for customer')]},
+    {id:'21',created:'2030-03-09T20:02:05Z',author:people.bot,items:[status('3','Waiting for support')]},
+    {id:'22',created:'2030-03-09T20:10:00.078Z',author:people.analyst,
+      items:[{fieldId:'resolution',from:null,to:'1',toString:'Done'},status('4','Closed')]}
+  ];
+  return d;
+}
+
+test('an unassigned public fix requires the same human to request verification and resolve after confirmation', () => {
+  const d=unassignedWorkflow();
+  const original=sandbox(d).reader.assess(key);
+  assert.equal(original.kind,'eligible');
+  assert.equal(original.candidate.actor,'IT');
+  assert.equal(original.candidate.screenshot,'No');
+  d.history.reverse();
+  assert.equal(sandbox(d).reader.assess(key).candidate.stamp,original.candidate.stamp);
+  d.history[0].id='29';
+  assert.notEqual(sandbox(d).reader.assess(key).candidate.stamp,original.candidate.stamp);
+});
+
+test('an unassigned ticket needs a positive, newly set resolution', () => {
+  for (const change of [{fromString: 'Cancelled'}, {toString: "Won't fix"}, {toString: 'Not completed'},
+    {toString: 'Duplicate'}, {toString: null}]) {
+    const d = unassignedWorkflow();
+    Object.assign(d.history[2].items[0], change);
+    assert.notEqual(sandbox(d).reader.assess(key).kind, 'eligible', JSON.stringify(change));
+  }
+});
+
+test('unassigned workflow cannot replace a confirmation, override another owner or rely on closure alone', () => {
+  for(const change of [
+    d=>d.history.shift(), d=>d.history.pop(), d=>d.history[2].items.shift(),
+    d=>d.history[0].author=people.other, d=>d.history[2].author=people.bot,
+    d=>d.history[2].author=people.other, d=>d.history[0].author=people.employee,
+    d=>d.history[0].created='2030-03-09T20:03:00Z',
+    d=>d.history[2].created='2030-03-09T20:01:50Z',
+    d=>d.history[2].created='2030-03-09T21:10:00Z',
+    d=>d.history[1].items.push({field:'assignee',to:'o'}),
+    d=>d.issue.fields.assignee=people.other, d=>delete d.issue.fields.assignee,
+    d=>d.comments[0].jsdPublic=false, d=>d.comments[1].jsdPublic=false,
+    d=>d.comments[1].body='Thanks!', d=>d.comments[1].body='That did not work.',
+    d=>d.comments[0].body='I enabled Nimbus access. See screenshot for steps.',
+    d=>d.comments[0].body='I will enable Nimbus access tomorrow.',
+    d=>d.comments[0].body='Please open Nimbus and sign in again.',
+    d=>d.comments[1].updated='2030-03-09T20:11:00Z',
+    d=>d.comments.push(comment('employee','It stopped working again.',5))
+  ]){
+    const d=unassignedWorkflow();
+    change(d);
+    assert.notEqual(sandbox(d).reader.assess(key).kind,'eligible',String(change));
+  }
+});
+
 test('first reply on an unassigned issue requires assignment before confirmation', () => {
   const data=sample();
   data.history=[{id:'20',created:'2030-03-09T20:00:30Z',
