@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function build() {
-  const files = ['Workflow','Ranking','Jira','Guidance','KBIndex','HostedKB','Sheets','Main'];
+  const files = ['Workflow','Ranking','Jira','Guidance','KBIndex','HostedKB','Sheets','Main','PrivateTests'];
   const read = name => fs.readFileSync(path.join(__dirname,name),'utf8').replace(/\r\n/g,'\n');
   const classifier = read('../connectors/kb-review.cjs')
     .replace('const KBReview =','var KBReview =')

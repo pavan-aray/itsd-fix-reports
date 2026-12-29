@@ -389,6 +389,191 @@ test('a record error during approval cannot be converted into a private hold or 
   assert.equal(t.writes, 0);
 });
 
+function pairedHost(closed = true) {
+  const t = sandbox(true), app = t.app;
+  const headers = Array.from(app.WeeklyRanking.headers);
+  function reference(n) {
+    const c = t.records['SD-' + n].candidate;
+    return [c.key,c.resolved,'',c.problem,c.solution,c.analystLink,c.employeeLink,'Yes',
+      '','','','',c.actor,c.screenshot,'',''];
+  }
+  t.add(1);
+  t.shared().data = [headers, reference(1)];
+  t.privateTab('Import').data.push(['SD-1','','','','','','','','','2029-12-31']);
+  app.enrollReview();
+  app.mondayScan();
+  if (closed) app.installWeekly();
+  assert.equal(!!t.state().closedEmpty, closed);
+  t.add(2, '2029-12-26');
+  const tabs = [];
+  function insertSheet(name) {
+    const id = 100 + tabs.length;
+    const tab = {data: [], getName: () => name, getSheetId: () => id, getLastRow: () => tab.data.length,
+      getRange: () => ({
+        getValues: () => structuredClone(tab.data), getFormulas: () => [[t.formula || '']],
+        setValues(rows) {
+          assert.match(name, /^Private tests \d+$/);
+          tab.data = structuredClone(rows);
+        }
+      })};
+    tabs.push(tab);
+    return tab;
+  }
+  const source = insertSheet('Older draft');
+  source.data = [headers, reference(2)];
+  app.SpreadsheetApp.getActiveSpreadsheet = () => ({getId: () => 'private', getActiveSheet: () => source});
+  app.SpreadsheetApp.openById = id => {
+    assert.equal(id, 'private');
+    return {getId: () => id, getSheets: () => tabs, insertSheet,
+      getSheetByName: name => tabs.find(tab => tab.getName() === name)};
+  };
+  app.LockService.getUserLock = () => ({tryLock: () => !t.busy, releaseLock() {}});
+  const reader = app.JiraReader.create;
+  app.JiraReader.create = cfg => ({...reader(cfg), search(week) {
+    const keys = week.start === '2029-12-31' ? ['SD-1'] : ['SD-2'];
+    return {keys: keys.concat(t.more || []), next: ''};
+  }});
+  const event = () => ({triggerUid: t.triggers.find(x =>
+    x.getHandlerFunction() === 'continuePrivateTests').getUniqueId()});
+  return Object.assign(t, {tabs, source, event, tick: () => app.continuePrivateTests(event())});
+}
+
+test('both references are scored independently before and after closing an empty rehearsal', () => {
+  for (const closed of [false,true]) {
+    const t = pairedHost(closed), app = t.app;
+    const other = app.ScriptApp.newTrigger('other').timeBased().everyMinutes(10).create();
+    const original = t.triggers.slice(), live = t.state(), shared = structuredClone(t.shared());
+    const props = {...t.props};
+    app.runPrivateTests();
+    assert.throws(app.runPrivateTests, /already queued/);
+    assert.equal(t.tabs.length, 2);
+    assert.equal(t.triggers.length, original.length + 1);
+    const event = t.event();
+    app.continuePrivateTests({triggerUid: other.getUniqueId()});
+    t.busy = true; t.tick(); t.busy = false;
+    assert.equal(t.tabs[1].data[0][1], 'Queued');
+    app.LockService.getScriptLock = () => assert.fail('test worker took the Monday lock');
+    t.tick();
+    assert.equal(t.tabs[1].data[0][1], 'Running');
+    assert.doesNotMatch(t.props.PRIVATE_REPLAY_JOB, /SD-\d|https:|Nimbus|fictional|@/);
+    t.tick();
+    app.continuePrivateTests(event);
+    const result = t.tabs[1].data;
+    assert.equal(result[0][1], 'Matched');
+    assert.equal(result[0][5], 'Unchanged');
+    assert.equal(result[0][7], 'Removed');
+    for (const row of result.slice(2)) assert.deepEqual(row.slice(1), ['1','1','1','1','1','1','1','0','0','0']);
+    assert.doesNotMatch(JSON.stringify(result), /SD-\d|https:|Nimbus|fictional|@/);
+    assert.deepEqual(t.triggers, original);
+    assert.deepEqual(t.props, props);
+    assert.deepEqual(t.state(), live);
+    assert.deepEqual(t.shared(), shared);
+    assert.equal(t.writes, 0);
+  }
+});
+
+test('matching totals cannot mask a replacement fix or a changed evidence pair', () => {
+  const t = pairedHost();
+  t.add(3);
+  t.more = ['SD-3'];
+  t.records['SD-1'] = {kind:'hold',reason:'private'};
+  const c = t.records['SD-2'].candidate;
+  c.employeeLink = c.analystLink;
+  c.actor = 'IT';
+  c.screenshot = 'Yes';
+  t.app.runPrivateTests();
+  t.tick(); t.tick();
+  const rows = t.tabs[1].data;
+  assert.equal(rows[0][1], 'Review differences');
+  assert.deepEqual(rows[2].slice(4,10), ['0','0','0','0','1','1']);
+  assert.deepEqual(rows[3].slice(4,8), ['1','0','0','0']);
+  assert.equal(t.writes, 0);
+});
+
+test('test setup rejects unlocked publication, missing clocks, pending work and unsafe references', () => {
+  for (const change of [
+    t => { t.props.PUBLISH_APPROVED_DRAFTS = 'yes'; },
+    t => { t.private = false; },
+    t => { t.props.WORK_PENDING = 'yes'; },
+    t => { t.triggers.pop(); },
+    t => { t.source.data[1][1] = '2030-01-01'; },
+    t => { t.source.data[1][6] = t.source.data[1][5]; },
+    t => { t.source.data.push(t.source.data[1]); },
+    t => { t.formula = '=1'; }
+  ]) {
+    const t = pairedHost();
+    change(t);
+    const original = t.triggers.slice();
+    assert.throws(t.app.runPrivateTests);
+    assert.equal(t.tabs.length, 1);
+    assert.deepEqual(t.triggers, original);
+    assert.equal(t.props.PRIVATE_REPLAY_JOB, undefined);
+  }
+});
+
+test('test cancellation and late events cannot delete another test or weekly timer', () => {
+  const t = pairedHost(), timers = t.triggers.slice();
+  t.app.runPrivateTests();
+  const stale = t.event();
+  t.app.cancelPrivateTests();
+  assert.equal(t.tabs[1].data[0][1], 'Cancelled');
+  assert.deepEqual(t.triggers, timers);
+  t.app.runPrivateTests();
+  t.app.continuePrivateTests(stale);
+  assert.equal(t.tabs[2].data[0][1], 'Queued');
+  t.tick(); t.tick();
+  assert.equal(t.tabs[2].data[0][1], 'Matched');
+  assert.deepEqual(t.triggers, timers);
+});
+
+test('replays stop on timer replacement, access loss, source or live changes and Jira failures', () => {
+  for (const change of [
+    t => { t.triggers.shift(); t.app.ScriptApp.newTrigger('continueScan').timeBased().everyMinutes(5).create(); },
+    t => { t.private = false; },
+    t => { t.props.PUBLISH_APPROVED_DRAFTS = 'yes'; },
+    t => { t.source.data[1][4] = 'Changed'; },
+    t => { t.shared().data[1][4] = 'Changed'; },
+    t => { const live = t.state(); live.trackingStart = '2030-01-07';
+      t.app.WeeklySheets.save(t.app.settings_(true), live); },
+    t => { t.fault = () => { throw Error('private Jira diagnostics'); }; }
+  ]) {
+    const t = pairedHost();
+    t.app.runPrivateTests();
+    t.tick();
+    change(t);
+    const keep = t.triggers.filter(x => x.getHandlerFunction() !== 'continuePrivateTests');
+    assert.throws(t.tick, /Private tests stopped/);
+    assert.deepEqual(t.triggers, keep);
+    assert.equal(t.props.PRIVATE_REPLAY_JOB, undefined);
+    assert.doesNotMatch(JSON.stringify(t.tabs[1].data), /Matched|private Jira diagnostics/);
+    assert.equal(t.writes, 0);
+  }
+});
+
+test('a partial replay resumes by fingerprint without retaining tickets or double counting', () => {
+  for (const drift of [false,true]) {
+    const t = pairedHost();
+    let now = 0;
+    t.app.Date = class extends Date { static now() { return now; } };
+    t.records['SD-3'] = {kind:'excluded'};
+    t.more = ['SD-3'];
+    t.fault = () => { now += 170000; };
+    t.app.runPrivateTests();
+    t.tick();
+    assert.equal(t.tabs[1].data[2][2], '1');
+    if (drift) {
+      t.more = ['SD-4'];
+      assert.throws(t.tick, /Private tests stopped/);
+    } else {
+      t.tick(); t.tick(); t.tick();
+      assert.equal(t.tabs[1].data[0][1], 'Matched');
+      assert.deepEqual(t.tabs[1].data[2].slice(1), ['1','2','2','1','1','1','1','0','0','1']);
+    }
+    assert.equal(t.triggers.length, 2);
+    assert.equal(t.writes, 0);
+  }
+});
+
 test('a duplicate-only cutover can close privately without erasing the intake or losing holds',()=>{
   const t=sandbox(true);
   t.add(1);

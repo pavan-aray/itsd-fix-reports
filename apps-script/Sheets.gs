@@ -77,7 +77,7 @@ var WeeklySheets = (function () {
     return list[0];
   }
 
-  function target(cfg) {
+  function target(cfg, includeRows = false) {
     requireSheet(cfg.privateId !== cfg.targetId);
     const access = Drive.Files.get(cfg.targetId, {fields: 'capabilities(canEdit)', supportsAllDrives: true});
     requireSheet(access.capabilities && access.capabilities.canEdit === true);
@@ -98,7 +98,7 @@ var WeeklySheets = (function () {
     const keys = normalized.slice(1).filter(row => row.some(Boolean)).map(row => row[0]);
     const keyPattern = new RegExp('^' + cfg.project + '-[1-9][0-9]*$');
     requireSheet(keys.every(k => keyPattern.test(k)) && keys.length === new Set(keys).size);
-    return {tab, keys, owner, receipt, header, hash: digest(normalized),
+    return {tab, keys, owner, receipt, header, rows: includeRows ? normalized : undefined, hash: digest(normalized),
       baseline: digest([cfg.targetId, cfg.gid, owner ? owner.metadataId : null,
         receipt ? receipt.metadataValue : null, normalized])};
   }
