@@ -178,6 +178,7 @@ function reviewKB_(cfg,state,prepared,refresh) {
     delete kb.rowKeys;
   }
   kb.revision = job.revision;
+  kb.routingVersion = 1;
   // Validate the old review before replacing it. The next checkpoint saves
   // the private details and its derived draft suggestions in one batch.
   WeeklyFlow.check(WeeklySheets.reviewId(cfg,state) === receipt,
@@ -292,7 +293,7 @@ function start_(manual) {
       for (const job of state.jobs.slice(previous)) {
         job.coverage = index;
         job.guidanceStatus = cfg.fullKB ? guidance.status.replace('Confluence off','Private KB review') : guidance.status;
-        if (cfg.fullKB) job.kb = {...snapshot};
+        if (cfg.fullKB) job.kb = {...snapshot, routingVersion:1};
       }
       checkpoint_(cfg, state);
     }

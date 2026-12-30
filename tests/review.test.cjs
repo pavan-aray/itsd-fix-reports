@@ -1016,6 +1016,26 @@ test('a lost response reconciles the same publication and never duplicates histo
   assert.equal(t.state().publications.length, 1);
 });
 
+test('an older hosted receipt reconciles without silently replacing its original suggestion', () => {
+  const t=sandbox(true);
+  officeDraft(t);
+  t.app.mondayScan();
+  const state=t.state(), cfg=t.app.settings_(true);
+  delete state.jobs[0].kb.routingVersion;
+  delete state.jobs[0].kb.rowKeys;
+  t.app.WeeklySheets.save(cfg,state);
+  const suggestion=t.privateTab('Draft').data[1][15];
+  assert.equal(suggestion,'Check whether the confirmed steps belong in employee guidance.');
+  t.props.PUBLISH_APPROVED_DRAFTS='yes';
+  t.timeout=true;
+  assert.throws(t.app.approveReview);
+  assert.equal(t.state().jobs[0].phase,'publish');
+  t.app.continueScan();
+  assert.equal(t.shared().data[1][15],suggestion);
+  assert.equal(t.writes,1);
+  assert.equal(t.state().publications.length,1);
+});
+
 test('a rejected write preserves the prior sheet, history and approved intent', () => {
   const t = sandbox(), app = t.app;
   t.add(1); app.enrollReview(); app.mondayScan();

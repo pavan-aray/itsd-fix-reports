@@ -80,8 +80,11 @@ var WeeklyFlow = (function () {
     const expected = new Set(job.current.map(c => c.key));
     check(result.rows.length === expected.size && result.recommendations.length <= 5);
     const kb = job.kb;
-    const reviewed = kb && kb.rowKeys && !kb.error && kb.revision === job.revision;
-    if (reviewed) check(kb.rows && kb.rows.length === result.rows.length &&
+    // A pre-upgrade approval hashes the original column P. Adopt routing
+    // only for a new job or an explicit review, never mid-reconciliation.
+    const routed = kb && kb.routingVersion === 1;
+    const reviewed = routed && !kb.error && kb.revision === job.revision;
+    if (reviewed) check(Array.isArray(kb.rowKeys) && kb.rows && kb.rows.length === result.rows.length &&
       kb.rowKeys.length === result.rows.length, 'Incomplete KB review. Refresh before approval.');
     for (const [i,row] of result.rows.entries()) {
       check(row.length === 16 && row.every(x => typeof x === 'string') &&
@@ -95,7 +98,7 @@ var WeeklyFlow = (function () {
       }
       // Only the final classification selects a fixed recommendation in P.
       // Keep column O curated and never copy private text, scores or URLs.
-      if (kb) row[15] = WeeklyRanking.route(row[12],row[13],reviewed ? kb.rows[i][2] : '').join(' — ');
+      if (routed) row[15] = WeeklyRanking.route(row[12],row[13],reviewed ? kb.rows[i][2] : '').join(' — ');
     }
     return result;
   }

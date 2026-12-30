@@ -164,9 +164,11 @@ var JiraReader = (function () {
   const PICTURED_VALUE = new RegExp(
     String.raw`\b(?:apply|use|copy|enter|type|paste|select|choose|match) (?:the |these |those )?` +
     String.raw`(?:settings?|options?|values?|codes?|configuration|parameters?) (?:as )?` +
-    String.raw`(?:(?:shown|highlighted|pictured|listed|specified) )?(?:` +
-    String.raw`(?:in|on|from) (?:the )?(?:attached )?(?:screen ?shots?|screen capture|image|picture|attachment)\b` +
-    String.raw`|(?:below\s*)?[:.-]?\s*\[media\])`, 'i');
+    String.raw`(?:(?:shown|highlighted|pictured|listed|specified) )?(?:below )?(?:` +
+    String.raw`(?:in|on|from) (?:the |this |that )?(?:attached )?(?:screen ?shots?|screen capture|image|picture|attachment)\b` +
+    String.raw`|(?:below\s*)?[:.-]?\s*\[media\])` +
+    // A short explicit value after a colon can supply the missing object.
+    String.raw`(?!\s*:\s*(?!(?:see|below|attached|here)\b)[\w-]+[.!]?(?=\n|$))`, 'i');
 
   function needsImage(body) {
     if (PICTURED_VALUE.test(body)) return true;
@@ -219,7 +221,7 @@ var JiraReader = (function () {
     const method = s.match(/\byou(?:'re|'ll)?\b[^.?!\n]{0,36}?\b(?:able to|can|should|need to) ((?:add|remove|update|change|edit|submit|open|install|use) [^.!?\n]{1,100}\b(?:using|by clicking|by selecting|via) \S+.*)$/i);
     if (method && !/\?|\b(?:if|whether|tell me|let me know|wondering|checking|confirm|unsure|not|tried|hope|might|you would|you said|you told|earlier|used to|previously|you tried|you did)\b/i.test(s)) return method[1];
     const part = s.replace(/^(?:step \d+|solution|workaround|instructions|next|first) *[:.)-] */i, '')
-      .replace(/^(?:then )?you must (?!not\b)/i, '')
+      .replace(/^(?:then )?you(?: must|'ll need to| will need to| need to) (?!not\b)/i, '')
       .replace(/^(?:you can|you should be able to|you should now be able to|you are able to) (?:now )?(?=(?:add|remove|edit|update|submit|install) .{1,95}\b(?:using|by|via) )/i, '')
       .replace(/^(?:for (?:this|that)|in this case|to (?:do|resolve|fix) (?:that|this)|as a workaround|alternatively),? +/i, '')
       .replace(/^you(?:(?: should| will) (?:now )?be|'re| are) (?:now )?able to (?=(?:add|edit|open|update|submit|install|remove) .{1,95}\b(?:by |using |through |via ))/i, '')
@@ -250,7 +252,7 @@ var JiraReader = (function () {
     const steps = [], conditions = [];
     const clauses = body.split(/\n|;\s*|(?<=[.!?])\s+|,?\s+and\s+(?=please\s+)/i)
       .flatMap(s => ACTIVE.test(s.trim()) || PASSIVE.test(s)
-        ? s.split(/,\s+(?=then |please )|,?\s+and\s+(?:then\s+)?(?=you(?:'ll need to| will need to| need to| must) )/i)
+        ? s.split(/,\s+(?=then |please )|,?\s+and\s+(?:then\s+)?(?=you(?:'ll need to| will need to| need to| must) (?!not\b|never\b))/i)
         : [s]);
     for (let index = 0; index < clauses.length; index++) {
       let part = clauses[index];
@@ -267,6 +269,12 @@ var JiraReader = (function () {
         part = part.replace(/(?:[, –—-]+(?:and |so )?)(?=(?:please )?(?:let me know|can you (?:now |confirm)|you should|if you (?:still |have |need )|i can (?:close|resolve)|we can (?:close|resolve))\b).*$/i, '').trim();
       }
       if (/^once you(?:'re| are) back in,/i.test(part)) continue;
+      // Preserve an explicit prohibition following a completed action.
+      if (assisted && /^(?:then )?you must (?:not|never) \S+/i.test(part)) {
+        conditions.push(part);
+        steps.push(part);
+        continue;
+      }
       if (UNSUCCESSFUL.test(part)) continue;
       // A completed membership change plus a retry request is IT work.
       // Do not infer the target group or credit a proposed change.

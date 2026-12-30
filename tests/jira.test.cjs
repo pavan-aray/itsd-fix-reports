@@ -224,6 +224,8 @@ test('an employee confirmation cannot supply missing configuration values in a p
   for (const step of [
     'Enter the values shown in the screenshot.',
     'Choose the option highlighted in the attached image.',
+    'Select the option highlighted in this screenshot.',
+    'Enter the values as shown below in the screenshot.',
     'Use the settings from the screen shot.',
     'Copy the code shown below: [media]',
     'Enter the value in the attachment.'
@@ -240,6 +242,7 @@ test('an employee confirmation cannot supply missing configuration values in a p
 test('written values and supporting pictures preserve the confirmed fix', () => {
   for (const step of [
     'Enter the value Blue as shown in the screenshot.',
+    'Enter the value shown in the screenshot: Blue.',
     'Choose the Nimbus option highlighted in the screenshot.',
     'Enter the values listed below. Choose Blue. Attach a screenshot of the error.'
   ]) {
@@ -273,9 +276,22 @@ test('explicit employee handoff after an IT action is independent of punctuation
 
 test('a request to confirm access does not transfer responsibility to the employee', () => {
   const d = sample();
-  d.comments = [comment('analyst','I granted Nimbus access and you need to confirm access.',0),
-    comment('employee','That worked!',1)];
-  assert.equal(sandbox(d).reader.assess(key).candidate.actor,'IT');
+  for (const step of ['confirm access.', 'check your access now.', 'verify permissions.']) {
+    d.comments = [comment('analyst','I granted Nimbus access and you need to ' + step,0),
+      comment('employee','That worked!',1)];
+    assert.equal(sandbox(d).reader.assess(key).candidate.actor,'IT');
+  }
+});
+
+test('an employee prohibition stays attached to IT work', () => {
+  for (const sep of [' and ', '. ', ', then ']) {
+    const d = sample();
+    d.comments = [comment('analyst','I granted Nimbus access' + sep + 'you must not restart the app.',0),
+      comment('employee','That worked!',1)];
+    const fix = sandbox(d).reader.assess(key).candidate;
+    assert.equal(fix.actor,'IT');
+    assert.match(fix.solution,/must not restart/);
+  }
 });
 
 test('opening an app does not supply missing steps shown only in a screenshot', () => {
