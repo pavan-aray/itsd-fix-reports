@@ -32,6 +32,28 @@ function build(current, options = {}) {
   return JSON.parse(JSON.stringify(result));
 }
 
+test('suggestions follow the verified actor and final coverage with no private text', () => {
+  for (const [actor,flag,coverage,category] of [
+    ['Employee','No','Partial','Knowledge improvement'],
+    ['Employee','No','No match','Knowledge improvement'],
+    ['Employee','No','Covered','Dottie evaluation'],
+    ['IT','No','Partial','Platform improvement'],
+    ['IT','No','Covered','Platform improvement'],
+    ['Shared','No','Covered','Platform improvement'],
+    ['Employee','No','IT review','Platform improvement'],
+    ['Employee','Yes','Covered','Verify'],
+    ['Employee','Unknown','Covered','Verify'],
+    ['Unclear','No','Partial','Verify'],
+    ['IT','No','Conflict','Verify'],
+    ['Employee','No','Verify','Verify'],
+    ['Employee','No','Private information','Verify']
+  ]) {
+    const [label,next] = ranking.route(actor,flag,coverage);
+    assert.equal(label,category,[actor,flag,coverage].join('/'));
+    assert.doesNotMatch(next,/Private information|https?:|pageId=/);
+  }
+});
+
 test('matches shared Python examples, with one rank per group and independent evidence', () => {
   const current = fixtures.map((f, i) => ticket(i + 1, f));
   const {rows, recommendations} = build(current);
@@ -134,9 +156,27 @@ test('matches only compatible actors, roles, platforms, settings and prerequisit
     assert.deepEqual(build([ticket(1,a), ticket(2,b)]).recommendations, [], JSON.stringify([a,b]));
 });
 
+test('opposite settings mid-sentence cannot confer recurrence or recommendation history', () => {
+  const setting = value => 'Set the Nimbus alert toggle to ' + value + ' in Settings.';
+  for (const [oldValue, newValue] of [['off','on'], ['on','off']]) {
+    const prior = ticket(9, {solution:setting(oldValue), resolved:'2030-02-28'});
+    const past = {history:[prior], recommendations:[prior]};
+    const fresh = ticket(1, {solution:setting(newValue)});
+    const result = build([fresh], past);
+    assert.equal(result.rows[0][2], '');
+    assert.deepEqual(result.rows[0].slice(8,12), ['', 'No recorded recommendation', '1', '1']);
+    assert.deepEqual(result.recommendations, []);
+
+    const repeat = ticket(2, {solution:setting(oldValue.toUpperCase())});
+    assert.deepEqual(build([repeat], past).rows[0].slice(8,12), ['1', 'Returning', '1', '2']);
+    assert.deepEqual(build([fresh, repeat]).recommendations, []);
+  }
+});
+
 test('an earlier paraphrase counts once without republishing its key', () => {
   const pairs = [
     ['Restart the Nimbus app.', 'Reboot Nimbus application.'],
+    ['Open Nimbus on the desktop.', 'Open Nimbus from the desktop.'],
     ['Open Nimbus preferences and enable alerts.', 'Launch the Nimbus settings. Turn on alerts.'],
     ['I granted you access to Nimbus.', 'Nimbus access has been granted.', 'IT'],
     ['We granted Nimbus admin access.', 'Granted you access to Nimbus administrator.', 'IT']

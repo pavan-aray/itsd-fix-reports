@@ -226,6 +226,60 @@ test('standalone bundle runs full private review once, schedules in India and ke
   assert.equal(t.privateTab('KB review').data.length,1);
 });
 
+test('approval uses the current fixed advice without copying KB text or changing curated links',()=>{
+  const t=sandbox(true);
+  officeDraft(t);
+  t.add(2);
+  Object.assign(t.records['SD-2'].candidate,{problem:'Excel desktop',
+    solution:'Sign in with your Microsoft 365 username.'});
+  t.app.mondayScan();
+  const draft = () => t.privateTab('Draft').data.slice(1);
+  const before = draft().map(row=>row.slice(0,15));
+  assert.equal(before.length,2);
+  assert.ok(before.every(r=>r[8]==='1' && r[14]==='Unknown'));
+  assert.ok(draft().every(r=>r[15].startsWith('Dottie evaluation')));
+  assert.match(t.privateTab('KB review').data[1][7],/^Dottie evaluation/);
+  const state=t.state();
+  state.jobs[0].kb.rowKeys.reverse();
+  assert.throws(()=>t.app.WeeklyFlow.plan(state,[]),/no longer matches/);
+  const ok=t.fetch;
+  t.fetch=()=>{throw Error('private marker');};
+  t.app.refreshPrivateKB();
+  assert.deepEqual(draft().map(r=>r.slice(0,15)),before);
+  assert.ok(draft().every(r=>r[15].startsWith('Verify')));
+  assert.equal(t.privateTab('KB review').data.length,1);
+  t.fetch=ok;
+  t.app.refreshPrivateKB();
+  assert.deepEqual(draft().map(r=>r.slice(0,15)),before);
+  assert.equal(t.calls,2);
+  assert.equal(t.writes,0);
+  const approved = draft().map(r=>Array.from(r));
+  t.props.PUBLISH_APPROVED_DRAFTS='yes';
+  t.app.approveReview();
+  assert.deepEqual(t.shared().data.slice(1).map(r=>Array.from(r)),approved);
+  assert.doesNotMatch(JSON.stringify(t.shared().data),/pageId=|private marker|Private body marker|Untested/);
+  assert.equal(t.state().recommendations.length,1);
+});
+
+test('a hold invalidates KB advice until the reranked draft has its own review',()=>{
+  const t=sandbox(true);
+  officeDraft(t);
+  t.add(2);
+  Object.assign(t.records['SD-2'].candidate,{problem:'Excel desktop',
+    solution:'Sign in with your Microsoft 365 username.'});
+  t.app.mondayScan();
+  t.selected='Draft';
+  t.app.holdSelected();
+  assert.match(t.privateTab('Draft').data[1][15],/^Verify/);
+  assert.equal(t.privateTab('KB review').data.length,1);
+  t.app.continueScan();
+  const row=t.privateTab('Draft').data[1];
+  assert.equal(row[0],'SD-2');
+  assert.equal(row[8],'');
+  assert.match(row[15],/^Dottie evaluation/);
+  assert.equal(t.writes,0);
+});
+
 function rehearsal(dated = true, missing = false) {
   const t = sandbox(true);
   t.add(1);
@@ -703,6 +757,8 @@ test('a related section never proves a conditional capability or a Dottie respon
   const r=t.privateTab('KB review').data[1];
   assert.equal(r[2],'Verify');
   assert.equal(r[10],'Untested');
+  assert.match(t.privateTab('Draft').data[1][15],/^Verify/);
+  assert.match(r[7],/^Verify/);
   assert.equal(t.writes,0);
 });
 
@@ -781,6 +837,7 @@ test('packaged program reads paginated storage, Jira evidence and both confirmat
   assert.deepEqual(Object.keys(t.state().kbLedger),['91','93']);
   assert.equal(t.privateTab('Draft').data[1][0],'SD-3');
   assert.equal(t.privateTab('KB review').data[1][2],'IT review');
+  assert.match(t.privateTab('Draft').data[1][15],/^Platform improvement/);
   assert.throws(app.approveReview,/disabled/);
   assert.equal(t.writes,0);
 });
@@ -952,10 +1009,31 @@ test('a lost response reconciles the same publication and never duplicates histo
   assert.equal(t.state().jobs[0].phase, 'publish');
   assert.equal(t.writes, 1);
   assert.equal(Object.keys(t.state().published).length, 0);
+  t.fault = () => { throw Error('Jira unavailable after committed write'); };
   app.continueScan();
   assert.equal(t.writes, 1);
   assert.equal(t.state().published['SD-1'], '2029-12-31');
   assert.equal(t.state().publications.length, 1);
+});
+
+test('an older hosted receipt reconciles without silently replacing its original suggestion', () => {
+  const t=sandbox(true);
+  officeDraft(t);
+  t.app.mondayScan();
+  const state=t.state(), cfg=t.app.settings_(true);
+  delete state.jobs[0].kb.routingVersion;
+  delete state.jobs[0].kb.rowKeys;
+  t.app.WeeklySheets.save(cfg,state);
+  const suggestion=t.privateTab('Draft').data[1][15];
+  assert.equal(suggestion,'Check whether the confirmed steps belong in employee guidance.');
+  t.props.PUBLISH_APPROVED_DRAFTS='yes';
+  t.timeout=true;
+  assert.throws(t.app.approveReview);
+  assert.equal(t.state().jobs[0].phase,'publish');
+  t.app.continueScan();
+  assert.equal(t.shared().data[1][15],suggestion);
+  assert.equal(t.writes,1);
+  assert.equal(t.state().publications.length,1);
 });
 
 test('a rejected write preserves the prior sheet, history and approved intent', () => {
@@ -981,6 +1059,83 @@ test('a failed write cannot be retried with stale evidence after the ticket reop
   assert.equal(t.state().jobs[0].receipt, undefined);
   assert.equal(t.privateTab('Held').data.length, 2);
   assert.equal(t.state().publications.length, 0);
+});
+
+function interruptedApproval(hosted = false) {
+  const t = sandbox(hosted);
+  for (let i = 1; i <= 41; i++) t.add(i);
+  t.app.enrollReview();
+  t.app.mondayScan();
+  if (hosted) t.props.PUBLISH_APPROVED_DRAFTS = 'yes';
+  t.fault = key => { if (key === 'SD-41') throw Error('offline'); };
+  assert.throws(t.app.approveReview, /Weekly review paused/);
+  t.fault = null;
+  const job = t.state().jobs[0];
+  assert.equal(job.phase, 'verify');
+  assert.equal(job.verifyIndex, 40);
+  assert.equal(t.props.WORK_PENDING, 'yes');
+  assert.equal(t.writes, 0);
+  return t;
+}
+
+test('a reopened ticket before a saved verification cursor invalidates hosted approval', () => {
+  const t = interruptedApproval(true);
+  t.records['SD-1'] = {kind:'excluded', reason:'open'};
+  delete t.props.PUBLISH_APPROVED_DRAFTS;
+  assert.throws(t.app.continueScan, /Publication is disabled/);
+  assert.equal(t.writes, 0);
+  t.props.PUBLISH_APPROVED_DRAFTS = 'yes';
+  t.app.continueScan();
+  const state = t.state(), job = state.jobs[0];
+  assert.equal(job.phase, 'draft');
+  assert.equal(job.revision, 2);
+  assert.equal(job.current.length, 40);
+  for (const field of ['receipt','verifyIndex','approver','approvedAt']) assert.equal(job[field], undefined);
+  assert.equal(state.holds['SD-1'].reason, 'Evidence changed after review');
+  assert.equal(state.holds['SD-1'].resolved, '2030-01-02T10:00:00-05:00');
+  assert.equal(t.privateTab('Held').data[1][0], 'SD-1');
+  assert.equal(state.publications.length, 0);
+  assert.equal(Object.keys(state.published).length, 0);
+  t.app.continueScan(); // refresh KB for the revised draft
+  assert.equal(t.writes, 0);
+  assert.equal(t.shared().data.length, 1);
+  t.app.approveReview();
+  assert.equal(t.writes, 1);
+  assert.equal(t.state().last.count, 40);
+  assert.equal(t.state().published['SD-1'], undefined);
+});
+
+test('failed prefix reads never persist write intent and retry verifies every key', () => {
+  const t = interruptedApproval();
+  t.fault = key => { if (key === 'SD-20') throw Error('offline'); };
+  assert.throws(t.app.resumeReview, /Weekly review paused/);
+  assert.equal(t.writes, 0);
+  assert.equal(t.state().jobs[0].phase, 'verify');
+  assert.equal(t.state().jobs[0].verifyIndex, 40);
+  const reads = [];
+  t.fault = key => reads.push(key);
+  t.app.continueScan();
+  assert.deepEqual(reads.sort(), Object.keys(t.records).sort());
+  assert.equal(t.writes, 1);
+  assert.equal(t.state().last.count, 41);
+});
+
+test('running out of time during a final recheck returns the approval to draft', () => {
+  const t = interruptedApproval();
+  let now = Date.now();
+  t.app.Date = class extends Date { static now() { return now; } };
+  t.fault = key => { if (key === 'SD-1') now += 210000; };
+  assert.throws(t.app.continueScan, /verification timed out/);
+  const job = t.state().jobs[0];
+  assert.equal(job.phase, 'draft');
+  assert.equal(job.receipt, undefined);
+  assert.equal(job.current.length, 41);
+  assert.equal(Object.keys(t.state().holds).length, 0);
+  t.app.continueScan();
+  assert.equal(t.writes, 0);
+  t.fault = null;
+  t.app.approveReview();
+  assert.equal(t.writes, 1);
 });
 
 test('review queue cannot be enrolled as a report or an index', () => {
@@ -1035,7 +1190,14 @@ test('queued work resumes at the saved cursor with no early publication', () => 
   assert.equal(t.state().jobs[0].phase, 'draft');
   app.approveReview();
   assert.equal(t.writes, 0);
+  assert.equal(t.state().jobs[0].verifyIndex, 100);
+  const reads = [];
+  t.fault = key => reads.push(key);
   app.continueScan();
+  assert.deepEqual(reads.sort(), Object.keys(t.records).sort());
   assert.equal(t.writes, 1);
   assert.equal(t.shared().data.length, 102);
+  app.continueScan();
+  assert.equal(t.writes, 1);
+  assert.equal(t.state().publications.length, 1);
 });
