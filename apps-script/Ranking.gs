@@ -62,6 +62,10 @@ var WeeklyRanking = (function () {
   const products = /\b(?:slack|teams|gmail|outlook|onedrive|dropbox|zoom|chatgpt|adobe|acrobat|photoshop|chrome|safari|firefox|excel|word|powerpoint|workday|jira|github)\b/g;
   const platforms = /\b(?:mac|windows|ios|android|linux|aws|azure|gcp|salesforce|jira|github)\b/g;
   const negations = /\b(?:do not|don.t|never|without)\s+[a-z]+/g;
+  // Keep ordered switch values before stop-word filtering drops "on".
+  // "To on" and "from on" carry a value even when more instructions follow.
+  // An ordinary preposition such as "on the desktop" can still be ignored.
+  const directions = /\boff\b|(?<=\b(?:to|from) )on\b|\bon(?=[.!?,;\n]|$)/g;
 
   const desktop = 'Sign in to a Microsoft 365 desktop app with a company username';
   const tileGrant = 'IT assigned an app tile in Okta';
@@ -165,7 +169,7 @@ var WeeklyRanking = (function () {
       unique(scope.match(platforms)), unique(context.match(negations)),
       unique(problem.match(roles)), context.match(roles) || [], unique(context.match(parameters)),
       routine === tileGrant ? 'assign tile' : catalog ? 'install' : unique(steps.match(changes)), unique(context.match(/\bbefore\b/g)),
-      steps.match(/\b(?:on|off)(?=[.!?,;\n]|$)/g) || []];
+      steps.match(directions) || []];
     if (routine !== dashboard)
       controls.push(unique((scope.match(products) || []).filter(name =>
         !(catalog && name === 'adobe') && !(routine === desktop && /^(word|excel|powerpoint)$/.test(name)))));
@@ -242,6 +246,26 @@ var WeeklyRanking = (function () {
       return 'Check whether a shared default or analyst checklist could prevent repeat work.';
     }
     return 'Check whether the confirmed steps belong in employee guidance.';
+  }
+
+  // Public-safe, fixed wording only. A KB hit never establishes what the
+  // assistant retrieved, answered or did for an employee.
+  function route(actor, screenshot, classification) {
+    const verify = action => ['Verify', action];
+    if (screenshot !== 'No') return verify('Obtain the complete written steps before reuse.');
+    if (!['IT','Employee','Shared'].includes(actor)) return verify('Confirm who performed each step.');
+    if (classification === 'Conflict') return verify('Resolve conflicting instructions with the service owner.');
+    if (!['Covered','Partial','No match','IT review'].includes(classification))
+      return verify('Check the procedure and its prerequisites before recommending a change.');
+    if (actor === 'Shared')
+      return ['Platform improvement','Separate employee steps from the IT handoff and check permissions.'];
+    if (actor === 'IT' || classification === 'IT review')
+      return ['Platform improvement','Review the IT action, required access and automation options with the owner.'];
+    if (classification === 'Covered')
+      return ['Dottie evaluation','Test retrieval and the answer against the documented procedure.'];
+    return ['Knowledge improvement', classification === 'Partial'
+      ? 'Verify the missing steps or prerequisites before proposing an update.'
+      : 'Check approved FAQs and the service owner’s guidance before proposing new content.'];
   }
 
   // One older description can fit two groups that don't fit each other.
@@ -342,5 +366,5 @@ var WeeklyRanking = (function () {
     return {rows, recommendations: suggested};
   }
 
-  return {headers, build};
+  return {headers, build, route};
 })();

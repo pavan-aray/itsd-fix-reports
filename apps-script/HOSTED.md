@@ -56,9 +56,22 @@ The runtime builds a heading-based BM25 index and sparse TF-IDF word vectors. Co
 
 Article bodies and word vectors stay in memory. The state holds private scanner records, review results, revision metadata and digests. The private KB review follows the active draft and clears when it closes. Only curated Coverage and optional FAQ entries supply possible links in the shared report. The scanner writes neither Confluence nor Jira.
 
+Column P suggests the next action for each confirmed ticket. The private KB review uses the same category with more specific guidance. A refresh replaces both views together. A hold invalidates the previous row mapping. Group order, eligibility, recommendation history and the five-group cap are independent of these categories.
+
+| Category | When to use it |
+| --- | --- |
+| Knowledge improvement | An employee procedure is partial or has no verified match. Check the approved FAQ and owner before proposing an edit. |
+| Dottie evaluation | The documented employee procedure is covered. Test retrieval and answer quality separately. Dottie's response remains untested. |
+| Platform improvement | Review IT work, shared handoffs, permissions or automation with the service owner. |
+| Verify | Resolve an uncertain actor, missing written steps, conflicting instructions, ambiguous match or unavailable review first. |
+
+Only fixed recommendation text can reach column P on approval. Private article identifiers, links, excerpts, match scores and diagnostic details stay out of that column. Column O remains limited to approved links. Two rows in a group can need different follow-up.
+
 If the scan spans several executions, the script rebuilds the index and compares its fingerprint before using it. A changed snapshot, access failure, oversized catalog or failed refresh leaves the Jira draft available. Inspect **Run** and choose **Refresh private KB review** to retry against the current source without repeating Jira. Partial catalogs with image-only pages cannot establish a missing article. Limits are 2,000 pages, 100 response batches, 16 million storage characters, 20,000 sections and a two-minute soft budget for fetching and indexing. Check [Google execution and daily quotas](https://developers.google.com/apps-script/guides/services/quotas) against actual volume.
 
 During private draft scans, a malformed individual record goes to **Held**. The third consecutive or ninth total malformed record in a week stops processing for investigation. Failed searches, incomplete pages and access failures still interrupt the scan. Correct the issue before resuming. Approval verification always uses the strict reader.
+
+When approval verification resumes, the execution that prepares the write rechecks every ticket verified by earlier executions. A changed ticket goes to **Held** and invalidates the approval. If the final verification cannot fit in the 210-second budget, the draft requires fresh review and approval. Investigate repeated timeouts before retrying. A matching destination receipt still reconciles a previously committed write without repeating it. Evidence reads and a Sheets write are separate operations, so Jira can change between them.
 
 To roll back, choose **Remove schedule** and confirm both triggers have stopped. Reconcile any approved write before reactivating the old job. Keep the new workbook and its history private.
 

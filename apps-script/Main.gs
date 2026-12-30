@@ -156,24 +156,33 @@ function reviewKB_(cfg,state,prepared,refresh) {
   const job = WeeklyFlow.active(state);
   WeeklyFlow.check(cfg.fullKB && job && job.phase === 'draft', 'Wait for a completed draft.');
   const receipt = WeeklySheets.reviewId(cfg,state);
+  const draft = WeeklyFlow.plan(state,job.coverage).rows;
+  let kb = {...job.kb};
   try {
     // A resumed job has no cached document text. Rebuild against the exact
     // original snapshot or require an explicit refresh if the corpus changed.
     const source = prepared || HostedKB.prepare(cfg,Date.now() + 120000);
-    if (refresh) job.kb = HostedKB.snapshot(state,source);
-    if (source.fingerprint !== job.kb.fingerprint) {
-      job.kb.error = 'Source changed. Refresh private KB review.';
+    if (refresh) kb = HostedKB.snapshot(state,source);
+    if (source.fingerprint !== kb.fingerprint) {
+      kb.error = 'Source changed. Refresh private KB review.';
     } else {
-      job.kb.rows = source.review(WeeklyFlow.plan(state,job.coverage).rows,job.current);
-      delete job.kb.error;
+      kb.rows = source.review(draft,job.current);
+      kb.rowKeys = draft.map(row => row[0]);
+      delete kb.error;
     }
   } catch (_) {
-    job.kb.error = 'KB unavailable. Check access and refresh private KB review.';
+    kb.error = 'KB unavailable. Check access and refresh private KB review.';
   }
-  if (job.kb.error) delete job.kb.rows;
-  job.kb.revision = job.revision;
+  if (kb.error) {
+    delete kb.rows;
+    delete kb.rowKeys;
+  }
+  kb.revision = job.revision;
+  // Validate the old review before replacing it. The next checkpoint saves
+  // the private details and its derived draft suggestions in one batch.
   WeeklyFlow.check(WeeklySheets.reviewId(cfg,state) === receipt,
     'Settings or draft changed during KB review.');
+  job.kb = kb;
   checkpoint_(cfg,state);
 }
 
@@ -233,11 +242,14 @@ function process_(cfg, state, prepared, until) {
   if (job.phase !== 'publish') {
     const reader = draftReader_(cfg, state);
     until = until || Date.now() + 210000;
+    // Verification freshness is local to this execution, even on a retry.
+    const pass = {until};
     // Checkpoints cap repeated work after a network or time limit interruption.
-    for (let i = 0; i < 100 && Date.now() < until && WeeklyFlow.step(state, reader); i++) {
+    for (let i = 0; i < 100 && Date.now() < until && WeeklyFlow.step(state, reader, pass); i++) {
       if ((i + 1) % 40 === 0) checkpoint_(cfg, state);
     }
     checkpoint_(cfg, state);
+    WeeklyFlow.check(!pass.expired, 'Evidence verification timed out. Review and approve the draft again.');
     if (cfg.fullKB && prepared && HostedKB.pending(job) && Date.now() < until) {
       reviewKB_(cfg,state,prepared,false);
     }

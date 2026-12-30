@@ -159,7 +159,17 @@ var JiraReader = (function () {
       !/\b(?:send|take|share|provide|attach|upload)\b.{0,45}\b(?:screenshot|image|picture)|\b(?:screenshot|image)\b.{0,30}\b(?:confirms?|proof|shows? the error)\b/i.test(s));
   }
 
+  // A generic object pointing straight to an image leaves the value
+  // unspecified. A named value followed by an illustration can stand alone.
+  const PICTURED_VALUE = new RegExp(
+    String.raw`\b(?:apply|use|copy|enter|type|paste|select|choose|match) (?:the |these |those )?` +
+    String.raw`(?:settings?|options?|values?|codes?|configuration|parameters?) (?:as )?` +
+    String.raw`(?:(?:shown|highlighted|pictured|listed|specified) )?(?:` +
+    String.raw`(?:in|on|from) (?:the )?(?:attached )?(?:screen ?shots?|screen capture|image|picture|attachment)\b` +
+    String.raw`|(?:below\s*)?[:.-]?\s*\[media\])`, 'i');
+
   function needsImage(body) {
+    if (PICTURED_VALUE.test(body)) return true;
     if (!picturedSteps(body)) return false;
     return /\b(?:follow|use|repeat|complete|perform|apply) (?:the |these )?(?:steps|instructions|settings)\b[^.!?\n]{0,65}\b(?:screen ?shot|image|picture|attachment)\b/i.test(body) ||
       /\b(?:apply|use|copy|enter|select|choose|match) (?:these|those|the following) (?:settings|options|values|configuration)\s*[:.-]?\s*\[media\]/i.test(body);
@@ -209,6 +219,7 @@ var JiraReader = (function () {
     const method = s.match(/\byou(?:'re|'ll)?\b[^.?!\n]{0,36}?\b(?:able to|can|should|need to) ((?:add|remove|update|change|edit|submit|open|install|use) [^.!?\n]{1,100}\b(?:using|by clicking|by selecting|via) \S+.*)$/i);
     if (method && !/\?|\b(?:if|whether|tell me|let me know|wondering|checking|confirm|unsure|not|tried|hope|might|you would|you said|you told|earlier|used to|previously|you tried|you did)\b/i.test(s)) return method[1];
     const part = s.replace(/^(?:step \d+|solution|workaround|instructions|next|first) *[:.)-] */i, '')
+      .replace(/^(?:then )?you must (?!not\b)/i, '')
       .replace(/^(?:you can|you should be able to|you should now be able to|you are able to) (?:now )?(?=(?:add|remove|edit|update|submit|install) .{1,95}\b(?:using|by|via) )/i, '')
       .replace(/^(?:for (?:this|that)|in this case|to (?:do|resolve|fix) (?:that|this)|as a workaround|alternatively),? +/i, '')
       .replace(/^you(?:(?: should| will) (?:now )?be|'re| are) (?:now )?able to (?=(?:add|edit|open|update|submit|install|remove) .{1,95}\b(?:by |using |through |via ))/i, '')
@@ -238,7 +249,9 @@ var JiraReader = (function () {
     let assisted = false, advised = false;
     const steps = [], conditions = [];
     const clauses = body.split(/\n|;\s*|(?<=[.!?])\s+|,?\s+and\s+(?=please\s+)/i)
-      .flatMap(s => ACTIVE.test(s.trim()) || PASSIVE.test(s) ? s.split(/,\s+(?=then |please )/i) : [s]);
+      .flatMap(s => ACTIVE.test(s.trim()) || PASSIVE.test(s)
+        ? s.split(/,\s+(?=then |please )|,?\s+and\s+(?:then\s+)?(?=you(?:'ll need to| will need to| need to| must) )/i)
+        : [s]);
     for (let index = 0; index < clauses.length; index++) {
       let part = clauses[index];
       // A media node is never the written object of an action.

@@ -220,6 +220,64 @@ test('neither a mistake nor a failed change is a completed intervention', () => 
   }
 });
 
+test('an employee confirmation cannot supply missing configuration values in a picture', () => {
+  for (const step of [
+    'Enter the values shown in the screenshot.',
+    'Choose the option highlighted in the attached image.',
+    'Use the settings from the screen shot.',
+    'Copy the code shown below: [media]',
+    'Enter the value in the attachment.'
+  ]) {
+    const d = sample();
+    d.comments = [comment('analyst','Open Nimbus settings. ' + step,0),
+      comment('employee','That worked!',1)];
+    const result = sandbox(d).reader.assess(key);
+    assert.equal(result.kind,'hold',step);
+    assert.equal(result.reason,'screenshot_only',step);
+  }
+});
+
+test('written values and supporting pictures preserve the confirmed fix', () => {
+  for (const step of [
+    'Enter the value Blue as shown in the screenshot.',
+    'Choose the Nimbus option highlighted in the screenshot.',
+    'Enter the values listed below. Choose Blue. Attach a screenshot of the error.'
+  ]) {
+    const d = sample();
+    d.comments = [comment('analyst','Open Nimbus settings. ' + step,0),
+      comment('employee','That worked!',1)];
+    const result = sandbox(d).reader.assess(key);
+    assert.equal(result.kind,'eligible',step);
+    assert.equal(result.candidate.screenshot,'No',step);
+  }
+});
+
+test('explicit employee handoff after an IT action is independent of punctuation', () => {
+  for (const subject of ['you need to', "you'll need to", 'you will need to', 'you must']) {
+    const d = sample();
+    const result = separator => {
+      d.comments = [comment('analyst','I granted Nimbus access' + separator + subject +
+        ' restart the Nimbus application.',0), comment('employee','That worked!',1)];
+      return sandbox(d).reader.assess(key).candidate;
+    };
+    const separate = result('. ');
+    for (const separator of [' and ', ', and ', ', then ', ' and then ']) {
+      const joined = result(separator);
+      assert.equal(joined.actor,'Shared',subject + separator);
+      assert.equal(separate.actor,joined.actor);
+      assert.match(joined.solution,/granted Nimbus access/i);
+      assert.match(joined.solution,/restart the Nimbus application/i);
+    }
+  }
+});
+
+test('a request to confirm access does not transfer responsibility to the employee', () => {
+  const d = sample();
+  d.comments = [comment('analyst','I granted Nimbus access and you need to confirm access.',0),
+    comment('employee','That worked!',1)];
+  assert.equal(sandbox(d).reader.assess(key).candidate.actor,'IT');
+});
+
 test('opening an app does not supply missing steps shown only in a screenshot', () => {
   const d = sample();
   d.comments[0].body = 'Open Nimbus and follow the steps shown in the screenshot.';

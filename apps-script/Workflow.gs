@@ -79,10 +79,23 @@ var WeeklyFlow = (function () {
     });
     const expected = new Set(job.current.map(c => c.key));
     check(result.rows.length === expected.size && result.recommendations.length <= 5);
-    for (const row of result.rows) {
+    const kb = job.kb;
+    const reviewed = kb && kb.rowKeys && !kb.error && kb.revision === job.revision;
+    if (reviewed) check(kb.rows && kb.rows.length === result.rows.length &&
+      kb.rowKeys.length === result.rows.length, 'Incomplete KB review. Refresh before approval.');
+    for (const [i,row] of result.rows.entries()) {
       check(row.length === 16 && row.every(x => typeof x === 'string') &&
         !state.published[row[0]] && !state.holds[row[0]] && expected.delete(row[0]),
         'Invalid output or duplicate ticket.');
+      if (reviewed) {
+        const review = kb.rows[i];
+        check(kb.rowKeys[i] === row[0] && review[0] === String(i + 2) &&
+          review[1] === (row[8] === 'Late addition' ? '' : row[8]) && review[3] === row[12],
+          'KB review no longer matches the draft.');
+      }
+      // Only the final classification selects a fixed recommendation in P.
+      // Keep column O curated and never copy private text, scores or URLs.
+      if (kb) row[15] = WeeklyRanking.route(row[12],row[13],reviewed ? kb.rows[i][2] : '').join(' — ');
     }
     return result;
   }
@@ -235,8 +248,44 @@ var WeeklyFlow = (function () {
     if (job.phase === 'verify' || job.phase === 'publish') job.phase = 'draft';
   }
 
-  // A call performs at most one search page or one issue evaluation.
-  function step(state, reader) {
+  function recheck(state, job, reader, candidate) {
+    const result = reader.assess(candidate.key);
+    if (result.kind === 'eligible' && result.candidate.key === candidate.key &&
+        result.candidate.stamp === candidate.stamp && result.candidate.resolved === candidate.resolved) return true;
+    recordHold(state, job, candidate.key, 'Evidence changed after review', candidate.resolved);
+    return false;
+  }
+
+  // Only the current invocation's reads count toward publication. Continue
+  // the saved cursor in ordinary batches, then recheck the entire saved
+  // prefix before persisting write intent. Never checkpoint that final pass.
+  function verify(state, job, reader, pass) {
+    check(job === active(state) && Number.isSafeInteger(job.verifyIndex) &&
+      job.verifyIndex >= 0 && job.verifyIndex <= job.current.length, 'Invalid verification cursor.');
+    if (pass.from === undefined) pass.from = job.verifyIndex;
+    const candidate = job.current[job.verifyIndex];
+    if (candidate && !recheck(state, job, reader, candidate)) return false;
+    if (job.verifyIndex + 1 < job.current.length) {
+      job.verifyIndex++;
+      return true;
+    }
+    let i = 0;
+    for (; i < pass.from && Date.now() < pass.until; i++) {
+      if (!recheck(state, job, reader, job.current[i])) return false;
+    }
+    if (i < pass.from || Date.now() >= pass.until) {
+      invalidate(job);
+      pass.expired = true;
+      return false;
+    }
+    job.verifyIndex = job.current.length;
+    job.phase = 'publish';
+    return false;
+  }
+
+  // The host supplies a fresh in-memory pass for each invocation. A caller
+  // taking a single step must recheck all earlier reads before publication.
+  function step(state, reader, pass = {until: Infinity}) {
     const job = state.jobs.find(j => j.phase !== 'draft');
     if (!job || job.phase === 'publish') return false;
     if (job.phase === 'search') {
@@ -259,23 +308,8 @@ var WeeklyFlow = (function () {
         job.cursor++;
       }
       if (job.cursor === job.keys.length) job.phase = 'draft';
-    } else if (job.phase === 'verify') {
-      check(job === active(state));
-      const c = job.current[job.verifyIndex];
-      if (c) {
-        const recheck = reader.assess(c.key);
-        if (recheck.kind !== 'eligible' || recheck.candidate.stamp !== c.stamp ||
-            recheck.candidate.resolved !== c.resolved) {
-          recordHold(state, job, c.key, 'Evidence changed after review', c.resolved);
-          return false;
-        }
-        job.verifyIndex++;
-      }
-      if (job.verifyIndex === job.current.length) {
-        job.phase = 'publish';
-        return false;
-      }
-    } else throw new Error('Unknown scanner phase.');
+    } else if (job.phase === 'verify') return verify(state, job, reader, pass);
+    else throw new Error('Unknown scanner phase.');
     return true;
   }
 

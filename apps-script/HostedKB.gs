@@ -118,7 +118,11 @@ var HostedKB = (function () {
           reason = 'A procedure matched, but the requested condition needs verification.';
           action = 'Confirm that the documented procedure applies under the requested condition.';
         }
-        return [String(r.row),r.rank,label,r.actor,r.topic,link,reason,action,
+        const [category, next] = WeeklyRanking.route(r.actor, input.screenshot, label);
+        // Keep the procedure-specific check private. Prioritize evaluation
+        // or the handoff when the documented route is already complete.
+        const advice = label === 'Covered' ? next : action;
+        return [String(r.row),r.rank,label,r.actor,r.topic,link,reason,category + ' — ' + advice,
           link ? score.q.toFixed(4) : '',link ? score.f.toFixed(4) : '', 'Untested'];
       });
     }

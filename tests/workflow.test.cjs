@@ -288,6 +288,26 @@ test('changed evidence invalidates approval and a wrong publication receipt cann
   assert.deepEqual(Object.keys(state.published),['LAB-1']);
 });
 
+test('resumed verification checks the earlier keys against the exact approved evidence', () => {
+  const state = init(), first = issue('LAB-1'), last = issue('LAB-2');
+  const source = reader([first,last]);
+  flow.enqueue(state,week);
+  run(state,source);
+  flow.approve(state,'receipt');
+  assert.equal(flow.step(state,source),true);
+  assert.equal(flow.active(state).verifyIndex,1);
+  for (const change of [{stamp:'edited'}, {resolved:'2030-03-09T17:00:00-05:00'}, {key:last.key}]) {
+    const resumed = plain(state);
+    const result = key => key === first.key ? {...first,...change} : last;
+    run(resumed,{assess:key=>({kind:'eligible',candidate:result(key)})});
+    assert.equal(flow.active(resumed).phase,'draft');
+    assert.equal(flow.active(resumed).receipt,undefined);
+    assert.equal(resumed.holds[first.key].resolved,first.resolved);
+    assert.deepEqual(Array.from(plan(resumed).rows,row=>row[0]),[last.key]);
+    assert.equal(resumed.publications.length,0);
+  }
+});
+
 test('a later hold reranks the active draft and repeated releases cannot double count', () => {
   const state = init();
   const original = reader([issue('LAB-1'),issue('LAB-2')]);
